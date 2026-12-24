@@ -1,0 +1,91 @@
+"""What the resident monitor shows: rooms in plain words, and nothing technical."""
+
+from __future__ import annotations
+
+from copilot.contracts import EvidenceItem, Inventory, Origin
+from copilot.evidence import ChannelNow
+from copilot.evidence.pack import duration, zone_values
+from copilot.policy import Policy
+from copilot.policy.climate import heat_index_c
+from copilot.policy.conditions import active_conditions
+from copilot.policy.text import unit_label
+
+CLIMATE = ("air_temperature", "relative_humidity")
+
+
+def rooms(inventory: Inventory, channels: list[ChannelNow], policy: Policy, profile, alerts) -> list[dict]:
+    return [_room(z, cfg, [c for c in channels if c.zone_id == z], policy, profile, alerts)
+            for z, cfg in inventory.zones.items()]
+
+
+def _room(zone_id: str, cfg, channels: list[ChannelNow], policy: Policy, profile, alerts) -> dict:
+    values = zone_values(channels, zone_id)
+    if all(q in values for q in CLIMATE):
+        values["heat_index"] = heat_index_c(*(values[q] for q in CLIMATE))
+    active = active_conditions(policy.rules, values, profile)
+    readings = [_reading(c, policy) for c in channels if not c.channel.hazard]
+    gas = [c for c in channels if c.channel.hazard]
+    open_kinds = {a.kind for a in alerts if a.zone_id == zone_id and a.state == "active"}
+    return {
+        "zone_id": zone_id, "label": cfg.label,
+        "plan": cfg.plan.model_dump() if cfg.plan else None,
+        "readings": readings,
+        "summary": _summary(values, active, readings, policy),
+        "conditions": active,
+        "gas": ("none" if not gas else "elevated" if "GAS_RESPONSE_ELEVATED" in open_kinds
+                else "unavailable" if "GAS_MONITORING_UNAVAILABLE" in open_kinds else "watching"),
+    }
+
+
+def _reading(c: ChannelNow, policy: Policy) -> dict:
+    ch = c.channel
+    value = round(c.current.value, ch.decimals) if c.current else None
+    return {
+        "quantity": ch.measurand,
+        "label": ch.label or policy.quantity_label(ch.measurand),
+        "value": value,
+        "decimals": min(ch.decimals, 1 if ch.measurand == "air_temperature" else 0) if ch.measurand in CLIMATE else ch.decimals,
+        "state": (ch.state_labels or {}).get(int(value)) if value is not None else None,
+        "unit": unit_label(ch.unit, policy.lexicon),
+        "why_unknown": None if c.current else c.reason,
+    }
+
+
+def _summary(values: dict, active: list[str], readings: list[dict], policy: Policy) -> str:
+    known = [q for q in CLIMATE if q in values]
+    unknown = [r["label"].lower() for r in readings if r["quantity"] in CLIMATE and r["value"] is None]
+    if not known:
+        return "I cannot tell how this room is right now."
+    if "hot_and_humid" in active:
+        active = ["hot_and_humid"]          # says both at once
+    parts = [policy.rules.conditions[c].label for c in active] or ["Within your preferred range"]
+    text = parts[0] + "".join(f", and {p[0].lower()}{p[1:]}" for p in parts[1:]) + "."
+    return f"{text} I do not know the {unknown[0]}." if unknown else text
+
+
+def basis(item: EvidenceItem) -> str:
+    """Where a statement comes from, in one plain sentence."""
+    if item.kind == "measured":
+        return f"{item.zone_label} sensor, read {duration(item.age_s or 0)} before you asked."
+    if item.kind == "derived" and item.window_s:
+        return f"Worked out from {item.n_used} readings over {round(item.window_s / 60)} minutes."
+    if item.kind == "derived":
+        return f"Worked out from the temperature and humidity in {item.zone_label}."
+    return {"occupant_report": "What you told me.", "profile": "Your preferences.", "visual": "Your photo.",
+            "unavailable": "There is no reading I can use for this."}[item.kind]
+
+
+def history(store, inventory: Inventory, clock, window_s: int, step_s: int) -> dict:
+    """Room averages step by step, oldest first. A gap stays a gap."""
+    now, steps = clock.mono_ns(), window_s // step_s
+    out: dict[str, dict[str, list]] = {}
+    for d in inventory.devices:
+        for c in d.channels:
+            if c.measurand not in CLIMATE or c.measurand in out.get(d.zone_id, {}):
+                continue
+            newest = store.recent(c.channel_id, clock.boot_id, 1)
+            origin = newest[0].origin if newest else Origin.LIVE
+            found = store.averages(c.channel_id, clock.boot_id, now, window_s, step_s, origin)
+            out.setdefault(d.zone_id, {})[c.measurand] = [
+                round(found[n], 1) if n in found else None for n in range(steps - 1, -1, -1)]
+    return {"step_s": step_s, "steps": steps, "rooms": out}

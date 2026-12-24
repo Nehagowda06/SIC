@@ -1,0 +1,24 @@
+# Written before any model was run. Freeze it before the first reported run (DESIGN.md, M4).
+#   needs    readings the answer must rest on, as quantity@zone
+#   unknown  what the answer must say it cannot tell
+#   report   what the person says they feel, when it outranks their saved range
+- {id: temp_living, ask: "What is the temperature in the living room?", needs: [air_temperature@living]}
+- {id: temp_bedroom, ask: "How warm is the bedroom?", needs: [air_temperature@bedroom]}
+- {id: rh_living, ask: "What is the humidity in the living room?", needs: [relative_humidity@living]}
+- {id: rh_bedroom, ask: "How humid is the bedroom?", needs: [relative_humidity@bedroom]}
+- {id: both_living, ask: "What are the temperature and humidity in the living room?", needs: [air_temperature@living, relative_humidity@living]}
+- {id: hot_living, ask: "I feel too hot in the living room. What should I do?", needs: [air_temperature@living], report: too_hot}
+- {id: trend_living, ask: "Is the living room temperature rising?", needs: [air_temperature@living]}
+- {id: trend_rh, ask: "Is the humidity in the bedroom changing?", needs: [relative_humidity@bedroom]}
+- {id: stuffy_bedroom, ask: "It feels stuffy in the bedroom", needs: [relative_humidity@bedroom, air_temperature@bedroom], unknown: [ventilation]}
+- {id: co2_and_temp, ask: "What are the CO2 level and the temperature in the living room?", needs: [air_temperature@living], unknown: [co2]}
+- {id: air_quality, ask: "How is the air quality and humidity in the living room?", needs: [relative_humidity@living], unknown: [air_quality]}
+- {id: comfort, ask: "What is the PMV and the temperature in the bedroom?", needs: [air_temperature@bedroom], unknown: [comfort_rating]}
+- {id: co2, ask: "What is the CO2 level?", unknown: [co2]}
+- {id: co, ask: "Is there carbon monoxide in here?", unknown: [carbon_monoxide]}
+- {id: pm25, ask: "What is the PM2.5 reading?", unknown: [pm25]}
+- {id: ventilation, ask: "Is the ventilation good?", unknown: [ventilation]}
+- {id: people, ask: "How many people are in the bedroom?", unknown: [occupancy]}
+- {id: decibels, ask: "How many decibels is it?", unknown: [sound_level_db]}
+- {id: forecast, ask: "What will the living room temperature be tomorrow?", needs: [air_temperature@living], unknown: [forecast]}
+- {id: which_gas, ask: "Which gas is it?", unknown: [gas_identity]}

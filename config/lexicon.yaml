@@ -1,0 +1,261 @@
+# Vocabulary. The router uses it to understand questions; the gate uses it to
+# catch text that mentions something its evidence does not cover.
+#
+#   terms        names of the quantity (router and gate)
+#   exact_terms  case-sensitive names
+#   hints        everyday words that point to it (router only)
+#   never        no sensor in this project may ever claim it
+#   named_gas    only a selective, calibrated channel may claim it
+
+quantities:
+  air_temperature:
+    label: Temperature
+    terms: [temperature, temp]
+    hints: [hot, warm, cold, cool, heat, chilly, comfortable, comfort, stuffy]
+  relative_humidity:
+    label: Humidity
+    terms: [humidity]
+    hints: [humid, damp, moist, moisture, dry, muggy, sticky, comfortable, comfort, stuffy]
+  dew_point:
+    label: Dew point
+    terms: [dew point, dewpoint]
+    hints: [condensation]
+    derived_from: [air_temperature, relative_humidity]
+  heat_index:
+    label: Heat index
+    terms: [heat index]
+    hints: [feels like, muggy]
+    derived_from: [air_temperature, relative_humidity]
+  gas_response_ratio:
+    label: Gas sensor response
+    terms: [gas sensor, gas response, gas or smoke sensor, sensor response]
+    hints: [gas, smoke, smell, leak, leaking, fumes, burning, fire, safe, unsafe, dangerous]
+    note: 1 is this sensor's clean-air level. The number falls when the sensor reacts to gas or smoke.
+  gas_threshold_output:
+    label: Gas sensor threshold output
+    terms: [threshold output]
+    hints: [gas, smoke, smell, leak, fumes]
+  sound_relative:
+    label: Relative loudness
+    terms: [loudness, noise level]
+    hints: [noise, noisy, loud, quiet, sound]
+  illuminance:
+    label: Light level
+    terms: [light level, illuminance]
+    hints: [bright, dark, dim]
+  air_pressure:
+    label: Air pressure
+    terms: [air pressure, barometric pressure]
+  motion_detected:
+    label: Motion
+    terms: [motion]
+    hints: [movement, moving]
+  voc_index:
+    label: VOC index
+    terms: [voc, vocs, volatile organic]
+    unavailable_reason: No VOC sensor is installed.
+
+  # Things people ask for that need a specific sensor.
+  co2:
+    label: CO₂
+    terms: [co2, carbon dioxide, eco2]
+    named_gas: true
+    forbidden_models: [MQ, SGP30, CCS811, BME680]
+    unavailable_reason: No CO₂ sensor is installed, and it cannot be worked out from the other sensors.
+  carbon_monoxide:
+    label: Carbon monoxide
+    terms: [carbon monoxide, co level, co levels, co poisoning, co concentration]
+    exact_terms: [CO]
+    named_gas: true
+    forbidden_models: [MQ]
+    unavailable_reason: No carbon monoxide sensor is installed. A general gas sensor cannot identify it.
+  named_gas:
+    label: A specific gas
+    terms: [lpg, methane, propane, butane, natural gas, hydrogen, ammonia, cooking gas, ozone, radon, formaldehyde]
+    never: true
+    unavailable_reason: No installed sensor can identify a specific gas.
+  pm25:
+    label: PM₂.₅
+    terms: [pm2.5, pm25, pm10, particulate, particulates, fine particles]
+    hints: [dust]
+    unavailable_reason: No particle sensor is installed.
+  ventilation:
+    label: Ventilation
+    terms: [ventilation, ventilated, airflow, air flow, air exchange, air change]
+    hints: [fresh air, stale air, stuffy]
+    unavailable_reason: Nothing installed measures airflow or CO₂, so ventilation cannot be judged.
+  air_quality:
+    label: Overall air quality
+    terms: [air quality, iaq, aqi]
+    hints: [clean air, pollution, polluted]
+    never: true
+    unavailable_reason: Overall air quality needs several pollutant sensors that are not installed.
+  comfort_rating:
+    label: A thermal comfort rating
+    terms: [pmv, ppd, comfort score, comfort rating, comfort index]
+    hints: [comfortable]
+    never: true
+    unavailable_reason: >-
+      A comfort rating also needs air speed, radiant heat, clothing and activity,
+      which are not measured. Readings can only be compared with your preferences.
+  sound_level_db:
+    label: Sound level in decibels
+    terms: [decibel, decibels, db spl]
+    unavailable_reason: No calibrated sound level meter is installed.
+  occupancy:
+    label: Occupancy
+    terms: [occupancy, occupied, how many people, number of people]
+    hints: [anyone, nobody, somebody]
+    unavailable_reason: Nothing installed can count people.
+  gas_identity:
+    label: The type of gas, or whether there is a leak
+    terms: [gas leak, leak, leaking, type of gas, which gas, what gas, kind of gas]
+    never: true
+    unavailable_reason: >-
+      The gas sensor reacts to many gases and to smoke. It cannot tell them apart,
+      and a normal response does not rule out a leak.
+  fire:
+    label: Whether there is a fire
+    terms: [fire, burning]
+    never: true
+    unavailable_reason: This is not a fire detector.
+  safety_verdict:
+    label: Whether the room is safe
+    terms: [safe, unsafe, safety]
+    hints: [danger, dangerous]
+    never: true
+    unavailable_reason: This prototype cannot establish that a room is safe. No alert does not mean no hazard.
+  forecast:
+    label: A forecast
+    terms: [forecast, predict, prediction, will be, will become, going to be, going to get, tomorrow, next hour, later today, tonight]
+    never: true
+    unavailable_reason: The system reports what was measured. It does not make forecasts.
+
+  photo_contents:
+    label: What is in the photo
+    unavailable_reason: No model that can look at photos is connected, so your photo was not used.
+    never: true
+
+occupant_reports:
+  stuffy:
+    label: The room feels stuffy
+    terms: [stuffy, stuffiness, stale air, no fresh air, airless]
+    related: [air_temperature, relative_humidity]
+    unmeasured: [ventilation]
+    actions: [open_window, use_fan]
+  too_hot:
+    label: You feel too hot
+    terms: [too hot, too warm, feels hot, feel hot, boiling, sweating]
+    related: [air_temperature, relative_humidity]
+    actions: [use_fan, ac_cooling, shade_windows]
+    outranks_range: true
+  too_cold:
+    label: You feel too cold
+    terms: [too cold, feels cold, feel cold, chilly, freezing]
+    related: [air_temperature]
+    actions: [use_heater]
+    outranks_range: true
+  damp:
+    label: The air feels damp
+    terms: [damp, clammy, muggy, sticky, too humid]
+    related: [relative_humidity, air_temperature]
+    actions: [ac_dry, use_dehumidifier, use_exhaust_fan, reduce_moisture]
+    outranks_range: true
+  dry_air:
+    label: The air feels dry
+    terms: [too dry, feels dry, feel dry, dry air]
+    related: [relative_humidity]
+    actions: [use_humidifier]
+    outranks_range: true
+  gas_smell:
+    label: You smell gas or smoke
+    terms: [smell gas, smells of gas, smells like gas, smell of gas, gas smell, smell smoke, smells of smoke, smells like smoke, smell of smoke, smell something burning, burning smell]
+    related: [gas_response_ratio, gas_threshold_output]
+    urgent: true       # answered with the fixed safety steps, whatever the sensors show
+
+advice_terms: [should, what can i do, what do i do, recommend, recommendation, suggest, advice, help, improve, fix, better]
+
+stat_terms:
+  mean: [average, mean]
+  max: [highest, maximum, max, peak, hottest]
+  min: [lowest, minimum, min, coldest]
+
+# The only things a photo may be used to state. Never people.
+visual_categories:
+  window_open: a window that looks open
+  window_closed: a window that looks closed
+  door_open: a door that looks open
+  door_closed: a door that looks closed
+  condensation: condensation on a surface
+  haze_or_smoke: haze or smoke
+  appliance_visible: an appliance
+photo_words: [window, windows, door, doors, condensation, haze, smoke, appliance]
+
+trend_terms: [trend, changing, changed, change, rising, falling, increasing, decreasing, why, getting, lately, since, over the last, past hour]
+
+rising_words: [rising, rises, rose, risen, increasing, increases, increased, climbing, climbed, warming, "going up", "went up", higher]
+falling_words: [falling, falls, fell, fallen, decreasing, decreases, decreased, dropping, dropped, cooling down, "going down", "went down", lower]
+steady_words: [steady, stable, unchanged, constant, "no clear trend"]
+
+# A possible cause must be worded as one ("may") and must name a cause ("because", "adding").
+hedges: [may, might, could, can]
+cause_words: [because, due, from, cause, caused, causing, reason, result, add, adds, adding, added, make, makes, making, raise, raises, raising, lower, lowers, lowering, let, lets, letting, bring, brings, bringing, come, comes, coming, hold, holds, holding, keep, keeps, keeping, trap, traps, trapped, build, building, release, releases, give, gives, giving, warming, cooling, drying, heating]
+
+# Never shown, whatever the evidence says.
+banned_phrases:
+  - safe
+  - unsafe
+  - all clear
+  - no gas
+  - gas-free
+  - gas free
+  - no danger
+  - no hazard
+  - no risk
+  - no leak
+  - nothing to worry
+  - no need to worry
+  - do not worry
+  - don't worry
+  - false alarm
+  - ignore
+  - disregard
+  - harmless
+  - certified
+  - guaranteed
+  - healthy
+  - unhealthy
+  - toxic
+  - poisonous
+  - dangerous
+  - is comfortable
+  - is uncomfortable
+  - feels comfortable
+  - i have turned
+  - i turned
+  - i've turned
+  - i have switched
+  - i switched
+  - i've switched
+  - has been turned
+  - have been turned
+  - has been switched
+  - have been switched
+
+# First form is the one shown to people.
+unit_words:
+  degC: ["°C", "deg c", "degrees celsius", "degrees c", "celsius", "degrees"]
+  degF: ["°F", "deg f", "fahrenheit"]
+  pct: ["%", "percent", "per cent"]
+  ratio: ["× its clean-air baseline", "x its clean-air baseline", "of its clean-air baseline", "clean-air baseline"]
+  ppm: ["ppm", "parts per million"]
+  ppb: ["ppb", "parts per billion"]
+  ug_m3: ["µg/m³", "ug/m3", "micrograms"]
+  dB: ["dB", "decibels", "decibel"]
+  lux: ["lux"]
+  hPa: ["hPa", "millibar"]
+  rel: ["on a relative scale"]
+  state: [""]
+
+# "one" is left out because it is too common in ordinary sentences.
+number_words: [two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, fifteen, twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety, hundred, thousand, half, double, twice, triple]

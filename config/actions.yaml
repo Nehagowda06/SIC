@@ -1,0 +1,43 @@
+# Everything the copilot may recommend. A model picks from this list and cannot add to it.
+#   requires  equipment that must be listed in the occupant's profile
+#   terms     words naming the equipment, so text about one action cannot smuggle in another
+actions:
+  open_window:
+    text: Open a window.
+    requires: window
+    terms: [window, windows]
+    caveat: Outdoor conditions are not measured, so this may not help.
+  use_fan:
+    text: Turn on the fan.
+    requires: fan
+    terms: [fan]
+  use_exhaust_fan:
+    text: Run the exhaust fan.
+    requires: exhaust_fan
+    terms: [exhaust fan, exhaust, fan]
+  ac_cooling:
+    text: Set the AC to cooling.
+    requires: ac
+    terms: [ac, air conditioner, air conditioning]
+  ac_dry:
+    text: Set the AC to dry mode.
+    requires: ac
+    terms: [ac, air conditioner, air conditioning]
+  use_dehumidifier:
+    text: Run the dehumidifier.
+    requires: dehumidifier
+    terms: [dehumidifier]
+  use_humidifier:
+    text: Run the humidifier.
+    requires: humidifier
+    terms: [humidifier]
+  use_heater:
+    text: Turn on the heating.
+    requires: heater
+    terms: [heater, heating, radiator]
+  shade_windows:
+    text: Close curtains or blinds where the sun comes in.
+    terms: [curtain, curtains, blind, blinds, shade]
+  reduce_moisture:
+    text: Cut down on moisture, such as uncovered cooking or drying clothes indoors.
+    terms: [cooking, drying clothes, laundry]

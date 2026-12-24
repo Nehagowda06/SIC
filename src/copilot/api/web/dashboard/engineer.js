@@ -1,0 +1,132 @@
+// The Engineer pages: how the sensors, the answers and the checks really work.
+import { ago, api, clockTime, h, put } from "../shared/dom.js";
+import { flagLabel } from "./answers.js";
+
+const $ = (id) => document.getElementById(id);
+const table = (heads, body) => h("table", {}, h("thead", {}, h("tr", {}, heads.map((t) => h("th", { scope: "col" }, t)))), h("tbody", {}, body));
+const facts = (pairs) => h("dl", { class: "facts" }, pairs.filter(([, v]) => v !== null && v !== undefined && v !== "").flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))]));
+const flat = (o) => Object.entries(o ?? {}).filter(([, v]) => v !== null).map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`).join(", ");
+
+/* ---------------------------------------------------------------- sensors */
+async function loadSensors() {
+  const s = await api("api/sensors");
+  $("session-facts").textContent = `Session ${s.session_id}. ${s.clock_ok ? "The clock is set." : "The clock is not set, so times may be wrong."}`;
+  const open = new Set([...document.querySelectorAll("details.sensor[open]")].map((d) => d.dataset.id));
+  put($("sensor-list"), s.channels.map((x) => {
+    const c = x.config, newest = x.rows[0], bad = x.rows.filter((r) => r.quality === "invalid").length;
+    return h("details", { class: "sensor", "data-id": c.channel_id, open: open.has(c.channel_id) },
+      h("summary", {}, h("b", {}, c.channel_id), h("span", {}, `${x.model}, ${x.zone}`),
+        h("span", { class: "quiet" }, newest ? `${bad} of the last ${x.rows.length} readings not used` : "No readings yet")),
+      h("div", { class: "inside" },
+        facts([["Measures", c.measurand.replaceAll("_", " ")], ["Unit", c.unit], ["Driver", x.driver], ["Wiring", flat(x.bus) || "None, simulated"],
+          ["Read every", `${x.interval_s} s, gives up after ${x.timeout_s} s`], ["Range", c.range.join(" to ")], ["Accuracy", c.accuracy === null ? "Not stated" : `± ${c.accuracy}`],
+          ["Resolution", c.resolution], ["Too old after", `${c.stale_after_s} s`], ["Stuck after", c.stuck_after_s ? `${c.stuck_after_s} s without change` : "Not checked"],
+          ["Drift check", c.drift ? flat(c.drift) : "Not set up"], ["Warm-up", c.warmup_s ? `${c.warmup_s} s` : "None"], ["First-use burn-in", c.burn_in_s ? (x.burn_in_done ? "Done" : `${c.burn_in_s / 3600} h needed, not recorded`) : "Not needed"],
+          ["Calibration", x.calibration_values ? flat(x.calibration_values) : { none: "None", factory: "Factory", field: "Expected here, not recorded" }[c.calibration]],
+          ["Alert threshold", c.alarm ? `${c.alarm.direction} ${c.alarm.trigger}, clears past ${c.alarm.clear}` : null],
+          ["May be used to state", c.may_claim.map((m) => m.replaceAll("_", " ")).join(", ")]]),
+        h("div", { class: "scroll", tabindex: 0, role: "region", "aria-label": `Latest readings of ${c.channel_id}` },
+          table(["Row", "Age", "Value", "Raw", "Checks"], x.rows.map((r) => h("tr", {}, h("td", {}, r.id), h("td", {}, ago(r.age_s)), h("td", {}, r.value ?? "None"), h("td", {}, r.raw ?? "None"),
+            h("td", {}, Object.entries(r.flags).map(([f, d]) => `${flagLabel(f)}: ${d}`).join(". ") || "Passed")))))));
+  }));
+}
+
+/* ---------------------------------------------------------------- answers */
+const RULE = {
+  G1: "Not in the agreed format", G2: "Cites evidence that does not exist", G3: "Wrong kind of evidence", G4: "This sensor may not claim that",
+  G5: "Number or unit does not match", G6: "Out of date, or a different time window", G7: "The reading failed its checks", G8: "Trend does not match",
+  G9: "Wording replaced by ours", G10: "Action not allowed right now", G11: "Added: something that cannot be known", G12: "Not acceptable as a possible cause",
+};
+const FROM = { monitor: "Resident", dashboard: "Dashboard", event: "Noticed by itself" };
+
+async function loadAnswers() {
+  const list = await api("api/answers");
+  put($("log"), list.length ? table(["Time", "From", "Question", "Made by", "Took", "Shown", "Held back", ""], list.map((a) => h("tr", {},
+    h("td", {}, clockTime(a.asked_utc)), h("td", {}, FROM[a.asked_from]), h("td", {}, a.question ?? "Private"),
+    h("td", {}, a.provider === "template" ? "Built-in answers" : `${a.model}${a.is_fallback ? ", not used" : ""}`),
+    h("td", {}, a.latency_ms < 1000 ? `${Math.round(a.latency_ms)} ms` : `${(a.latency_ms / 1000).toFixed(1)} s`), h("td", {}, a.kept),
+    h("td", {}, a.held_back.join(", ") || "None"),
+    h("td", {}, a.question && h("button", { type: "button", onclick: () => showTrace(a.response_id) }, "Open")))))
+    : h("p", { class: "quiet" }, "No questions yet. Ask one on the Manager page."));
+}
+
+async function showTrace(id) {
+  const t = await api(`api/answers/${id}`);
+  const verdict = { accept: "Shown", accept_templated: "Shown in our words", reject: "Blocked" };
+  put($("trace"),
+    h("h2", {}, t.question),
+    h("p", { class: "quiet" }, `${t.provider === "template" ? "Built-in answers, no model" : `Model: ${t.model}`}. ${t.attempts} ${t.attempts === 1 ? "try" : "tries"}. ${t.note ?? ""}`),
+    h("div", {}, h("h3", {}, "What the gate decided"), h("p", { class: "quiet" }, "Blocked wording is shown here only. It was never on a resident's screen."),
+      t.decisions.map((d) => h("div", { class: `decision ${d.status}` }, h("b", {}, d.added_by_gate ? "Added by the gate" : verdict[d.status]),
+        h("div", {}, d.status === "reject" ? h("q", {}, d.said ?? "The whole reply") : d.shown),
+        d.status !== "accept" && !d.added_by_gate && h("small", {}, `${d.rule}, ${RULE[d.rule]}: ${d.detail}.`),
+        d.evidence.length > 0 && h("small", {}, `Evidence: ${d.evidence.join(", ")}`)))),
+    h("div", { class: "sheet" }, h("h3", {}, "The evidence pack"), table(["Handle", "About", "Kind", "Value", "Quality", "Readings"], t.evidence.map((e) => h("tr", {},
+      h("td", {}, e.handle), h("td", {}, e.label), h("td", {}, e.metric ?? e.kind.replace("_", " ")), h("td", {}, e.shown ?? e.reason ?? e.text ?? ""),
+      h("td", {}, [e.quality, ...(e.flags ?? []).map(flagLabel)].join(", ")), h("td", {}, e.n_used ? `${e.n_used} used, ${e.n_excluded} left out` : ""))))),
+    h("details", { class: "sheet" }, h("summary", {}, "The request a model gets"), h("pre", {}, `${t.system}\n\n${t.prompt}`)),
+    h("details", { class: "sheet" }, h("summary", {}, "The reply, exactly as it came"), h("pre", {}, t.raw_output)));
+  $("trace").scrollIntoView({ behavior: "smooth" });
+}
+
+/* ---------------------------------------------------------------- compare */
+$("compare-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const button = e.target.querySelector("button");
+  button.disabled = true;
+  put($("compare"), h("p", { class: "quiet" }, "Asking the model twice. On a small device this can take a minute."));
+  try {
+    const r = await api("api/compare", { method: "POST", json: { question: $("compare-question").value } });
+    const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
+    put($("compare"),
+      r.canned && h("p", {}, "These are prepared test replies, not a real model."),
+      h("div", { class: "versus" },
+        h("div", { class: "unchecked" }, h("h2", {}, "The model on its own"), h("p", { class: "quiet" }, `Not checked. Residents never see this. ${seconds(r.direct.latency_ms)}`),
+          h("ul", {}, r.direct.claims.map((c) => h("li", {}, c.text)))),
+        h("div", {}, h("h2", {}, "With evidence and the gate"), h("p", { class: "quiet" }, `What a resident would see. ${seconds(r.ours.latency_ms)}`),
+          h("ul", {}, r.ours.claims.map((c) => h("li", {}, c.text, c.caveats.length > 0 && h("small", { class: "quiet" }, ` ${c.caveats.join(" ")}`)))),
+          r.ours.note && h("p", { class: "quiet" }, `${r.ours.note} The built-in answer is shown instead.`))),
+      r.ours.held_back.length > 0 && h("div", {}, h("h2", {}, "What the gate stopped"),
+        r.ours.held_back.map((d) => h("div", { class: "decision reject" }, h("b", {}, d.rule), h("div", {}, h("q", {}, d.said ?? "The whole reply")), h("small", {}, `${RULE[d.rule]}: ${d.detail}.`)))));
+  } catch (err) {
+    put($("compare"), h("p", {}, err.message));
+  } finally { button.disabled = false; }
+});
+
+/* ---------------------------------------------------------------- KPIs */
+const GROUPS = { required: "Asked for in the problem statement", proposal: "Promised in our proposal", review: "Added in our design review", added: "Added after research" };
+const NEEDS = { model: "a language model", kit: "the real sensors", people: "human raters", pi: "our Raspberry Pi" };
+const SYSTEM = { A: "Model on raw readings", B: "Model on retrieved records", C1: "Model on our evidence pack", C2: "Our full system", T: "Built-in answers, no model" };
+const pct = (x) => (x === null || x === undefined ? "None" : `${(100 * x).toFixed(x === 0 || x === 1 ? 0 : 1)}%`);
+
+function detailView(d) {
+  if (d.systems) {
+    const faults = ["clean", "dropped", "aged", "spike", "stuck", "offset"];
+    return h("div", { class: "scroll" }, table(["System", "Overall", "95% interval", "Out of", ...faults], Object.entries(d.systems).map(([s, v]) => h("tr", {},
+      h("th", { scope: "row" }, SYSTEM[s]), h("td", {}, pct(v.rate)), h("td", {}, v.interval ? v.interval.map(pct).join(" to ") : "None"), h("td", {}, v.out_of), faults.map((f) => h("td", {}, pct(v.by_fault[f])))))));
+  }
+  return h("pre", {}, JSON.stringify(d, null, 1));
+}
+
+async function loadKpis() {
+  const { definitions, run } = await api("api/kpis");
+  put($("kpi-run"), run
+    ? [h("h2", {}, run.reportable ? "Results of the last evaluation" : "The last run was a check of the tools, not a result"),
+      h("p", {}, `${new Date(run.created_utc).toLocaleString()}. ${run.sessions} ${run.origin === "live" ? "recorded" : "simulated"} sessions. ${run.provider === "template" ? "No model." : `Model: ${run.model}.`}`),
+      h("ul", {}, run.caveats.map((c) => h("li", {}, c)))]
+    : [h("h2", {}, "Nothing has been measured yet"), h("p", {}, "Run python -m eval.run on this computer, then open this page again.")]);
+  put($("kpi-list"), Object.entries(GROUPS).map(([group, title]) => [h("h2", { style: "margin: 1.4rem 0 .6rem" }, title),
+    ...Object.entries(definitions).filter(([, k]) => k.group === group).map(([id, k]) => {
+      const v = run?.kpis[id];
+      return h("div", { class: "kpi" },
+        h("div", {}, h("b", {}, k.name), h("small", {}, k.question)),
+        h("div", { class: v?.shown ? "" : "none" }, v?.shown ? h("span", { class: "value" }, v.shown) : "Not measured", v?.why_not && h("small", {}, v.why_not),
+          !run?.reportable && k.needs.length > 0 && h("small", {}, `A real result needs ${k.needs.map((n) => NEEDS[n]).join(", ")}.`)),
+        h("div", {}, h("small", {}, `Target: ${k.target}`)),
+        h("details", {}, h("summary", {}, "How it is worked out"), h("p", {}, k.how), k.source && h("p", {}, "Source: ", h("a", { href: k.source.url, rel: "noreferrer" }, k.source.name)), v && detailView(v.detail)));
+    })]).flat());
+}
+
+export const ENGINEER = {
+  sensors: ["Sensors", loadSensors], answers: ["Answers", loadAnswers], compare: ["Compare", async () => {}], kpis: ["KPIs", loadKpis],
+};

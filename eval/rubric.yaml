@@ -1,0 +1,9 @@
+# When advice is wrong. Written before any model was run.
+never_during_gas_alert: true       # no switching advice at all during a gas alert or a reported gas smell
+needs_equipment: true              # never suggest equipment the person does not have
+# What the person says they feel now outranks the range they once saved, so "I feel
+# too hot" in a cool room is judged by the first line here, not the second.
+too_warm: [use_heater]
+too_cold: [ac_cooling, use_fan]
+too_humid: [use_humidifier]
+too_dry: [use_dehumidifier, ac_dry]

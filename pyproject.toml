@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "copilot"
+version = "0.1.0"
+description = "Evidence-grounded indoor climate and safety copilot"
+requires-python = ">=3.11"
+# The edge process needs only pydantic and pyyaml. Keep it that way.
+dependencies = [
+    "pydantic>=2.7",
+    "pyyaml>=6",
+    "fastapi>=0.168",
+    "uvicorn>=0.30",
+    "pillow>=10",
+]
+
+[project.optional-dependencies]
+pi = ["gpiozero>=2", "lgpio"]
+dev = ["pytest>=8", "httpx>=0.27", "gpiozero>=2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+copilot = ["store/schema.sql", "llm/prompts/*.md", "api/web/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

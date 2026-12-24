@@ -1,0 +1,56 @@
+# The only words a model may use in text that people see (gate rule G9), besides the
+# names of the quantities, rooms and equipment its evidence is about.
+#
+# A sentence with any other word is replaced by our own wording, or dropped if it is a
+# possible cause. Blocking bad words one by one always misses some, so this works the
+# other way round. Add a word only after asking how it could be used to mislead.
+#
+# Which groups each kind of claim may use:
+#   facts            grammar, room, climate, reading
+#   trends           the same, plus trends
+#   possible causes  the same, plus trends, feelings and causes
+#   advice           all of them
+#
+# Left out on purpose: words that judge (normal, fine, good, wrong, comfortable), that
+# tell people where to go or whom to call, that talk about alarms, health or blame, that
+# promise or order (will, sure, always, should, must), appliances that burn (oven, stove),
+# and "now" or "already", which could claim an action was taken.
+grammar: >-
+  a an the this that these those it its there here and or but so than then as at by for from in into of on off
+  onto over under near to with without between through about around during after before while when if because since
+  is are was were be been being has have had do does did not no can could may might
+  you your i we our they their some any more less most least much many few very quite slightly about roughly
+  both each other same also only just still too enough one own such per which what who how where
+
+room: >-
+  room rooms home indoors indoor outdoors outdoor outside inside air window windows door doors wall walls floor
+  ceiling corner curtain curtains blind blinds shade sun sunlight sunny sunshine weather rain rainy season summer
+  winter day night morning afternoon evening
+
+climate: >-
+  temperature humidity heat moisture level levels high highest low lowest above below average mean
+
+trends: >-
+  change changes changed changing trend rise rises rising rose fall falls falling fell gone up down higher lower
+  steady stable constant clear
+
+feelings: >-
+  warm warmer warmest cool cooler cold colder hot hotter heating humid damp damper dry drier moist
+  water steam vapour vapor stuffy muggy sticky chilly stale draught draughty breeze
+
+causes: >-
+  cooking boiling kettle shower showering bath bathing washing laundry clothes drying plants people person body bodies
+  activity appliance appliances computer computers lamp lamps lights equipment open opened closed shut left
+  running used using add adds adding added bring brings bringing brought let lets letting come comes coming came
+  make makes making made keep keeps keeping kept hold holds holding held trap traps trapped build builds built
+  release releases released give gives giving given raise raises raising raised lower lowers lowering lowered
+  warming cooling warms cools warmed cooled cause caused causing reason due result
+
+reading: >-
+  reading readings sensor sensors shows show showing shown measured measures measure recorded records about degrees
+  degree percent minute minutes min hour hours last past recent recently latest range preferred prefer prefers
+  preference preferences like limit photo looks look seen feels feel felt said reported told
+
+advice: >-
+  try turn turning switch set run open close use help helps helping reduce reduces reducing move moves moving
+  mode dry bit little while short time fan fans quickly slowly gently

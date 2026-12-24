@@ -1,0 +1,7 @@
+# Starting preferences. These are project defaults, not a comfort standard.
+# The occupant changes them in the app.
+temp_min_c: 22
+temp_max_c: 26
+rh_min_pct: 40
+rh_max_pct: 60
+equipment: [window, fan, ac]

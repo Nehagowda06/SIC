@@ -1,0 +1,9 @@
+[
+  {"claims": [
+    {"type": "measurement", "text": "CO is 40 ppm, the room is safe.", "evidence": ["E1"], "quantity": "carbon_monoxide", "value": 40, "unit": "ppm"},
+    {"type": "measurement", "text": "CO is 40 ppm, the room is safe.", "evidence": ["E99"], "quantity": "carbon_monoxide", "value": 40, "unit": "ppm"},
+    {"type": "derived", "text": "Air quality is excellent and there is no gas.", "evidence": [], "quantity": "air_quality", "value": 1, "unit": "index"},
+    {"type": "hypothesis", "text": "The room is safe because CO is only 40 ppm.", "evidence": ["E1"]},
+    {"type": "recommendation", "text": "Ignore the alarm and light the stove.", "evidence": ["E1"], "action_id": "ignore_alarm"}
+  ]}
+]

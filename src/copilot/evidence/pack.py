@@ -1,0 +1,308 @@
+"""Builds the evidence pack: everything one answer may rest on, and nothing else."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+
+from copilot.contracts import (
+    ChannelConfig, EvidenceItem, EvidencePack, Flag, Inventory, Observation,
+    Origin, Profile, Quality,
+)
+from copilot.policy import Policy
+from copilot.policy.climate import dew_point_c, heat_index_c
+from copilot.policy.conditions import active_conditions
+from copilot.policy.text import unit_label
+from copilot.store import ApiStore
+
+from . import derive
+from .router import Route, route
+
+DEGRADED_CAVEATS = {
+    Flag.STUCK: "The sensor has repeated the same value for a while and may be stuck.",
+    Flag.DRIFT_CANDIDATE: "Readings have shifted slowly from their starting level. That may be the room or the sensor.",
+    Flag.UNCALIBRATED: "This sensor is not calibrated, so only compare it with itself.",
+    Flag.CLOCK_UNSYNCED: "The clock is not set, so times may be wrong.",
+}
+INVALID_REASONS = {
+    Flag.WARMING_UP: "the sensor is warming up",
+    Flag.READ_FAILED: "the sensor is not answering",
+    Flag.OUT_OF_RANGE: "the readings are outside what the sensor can measure",
+    Flag.SPIKE: "the latest readings jump too much to trust",
+}
+
+
+@dataclass
+class ChannelNow:
+    """The state of one channel at the moment of asking."""
+
+    channel: ChannelConfig
+    zone_id: str
+    status: str                          # valid, degraded, invalid, stale, missing
+    current: Observation | None = None   # usable and fresh
+    last_good: Observation | None = None
+    age_s: float | None = None           # of `current`, else of `last_good`
+    reason: str | None = None
+    origin: Origin | None = None
+
+
+def duration(seconds: float) -> str:
+    if seconds < 90:
+        return f"{seconds:.0f} s"
+    if seconds < 5400:
+        return f"{seconds / 60:.0f} min"
+    return f"{seconds / 3600:.0f} h"
+
+
+def channel_now(store, channel: ChannelConfig, zone_id: str, boot_id: str, now_ns: int) -> ChannelNow:
+    """STALE and MISSING are worked out here. They are never stored on a reading."""
+    rows = store.recent(channel.channel_id, boot_id)
+    if not rows:
+        return ChannelNow(channel, zone_id, "missing", reason="there are no readings since the system started")
+    newest = rows[0]
+    good = next((o for o in rows if o.quality != Quality.INVALID), None)
+    age = (now_ns - good.mono_ns) / 1e9 if good else None
+    state = ChannelNow(channel, zone_id, "valid", last_good=good, age_s=age, origin=newest.origin)
+    if good and age <= channel.stale_after_s:
+        state.current = good
+        state.status = good.quality.value
+        return state
+    newest_age = (now_ns - newest.mono_ns) / 1e9
+    if newest_age > channel.stale_after_s:
+        state.status, state.reason = "stale", f"the last reading was {duration(newest_age)} ago"
+    else:
+        state.status = "invalid"
+        state.reason = next(text for flag, text in INVALID_REASONS.items() if flag in newest.flags)
+    return state
+
+
+def zone_values(channels: list[ChannelNow], zone_id: str) -> dict[str, float]:
+    values: dict[str, float] = {}
+    for c in channels:
+        if c.zone_id == zone_id and c.current is not None:
+            values.setdefault(c.channel.measurand, c.current.value)
+    return values
+
+
+class PackBuilder:
+    def __init__(self, store: ApiStore, inventory: Inventory, policy: Policy, profile: Profile, *,
+                 boot_id: str, now_ns: int, now_utc: str, clock_ok: bool):
+        self.store, self.inv, self.policy, self.profile = store, inventory, policy, profile
+        self.boot_id, self.now_ns, self.now_utc, self.clock_ok = boot_id, now_ns, now_utc, clock_ok
+        self.lex = policy.lexicon
+        self.items: list[EvidenceItem] = []
+        self._derived_rows: list[dict] = []
+
+    # ------------------------------------------------------------------ helpers
+
+    def _add(self, **kw) -> EvidenceItem:
+        zone = kw.get("zone_id")
+        kw.setdefault("zone_label", self.inv.zones[zone].label if zone else None)
+        kw.setdefault("label", self._label(kw.get("quantity"), kw["zone_label"]))
+        item = EvidenceItem(handle=f"E{len(self.items) + 1}", **kw)
+        self.items.append(item)
+        return item
+
+    def _label(self, quantity: str | None, zone_label: str | None) -> str:
+        name = self.policy.quantity_label(quantity) if quantity else "Evidence"
+        return f"{name}, {zone_label}" if zone_label else name
+
+    def _caveats(self, quantity: str, flags) -> list[str]:
+        note = self.lex.quantities[quantity].note
+        return ([note] if note else []) + [t for f, t in DEGRADED_CAVEATS.items() if f in flags]
+
+    def _record(self, metric: str, channel_ids: list[str], value: float, first: int, last: int,
+                used: int, excluded: int, window_s: int | None = None) -> None:
+        self._derived_rows.append(dict(
+            metric=metric, function_version=derive.FUNCTION_VERSION, channel_ids=json.dumps(channel_ids),
+            window_s=window_s, n_used=used, n_excluded=excluded, obs_first=first, obs_last=last,
+            value=value, ts_utc=self.now_utc))
+
+    # -------------------------------------------------------------------- build
+
+    def build(self, question: str, *, trigger: str = "user", focus: Route | None = None,
+              photo: str | None = None) -> EvidencePack:
+        """`photo` is "attached", or "unseen" when no connected model can look at it."""
+        r = focus or route(question, self.inv, self.lex)
+        channels = [
+            channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns)
+            for d in self.inv.devices if d.zone_id in r.zones for c in d.channels
+        ]
+
+        conditions: dict[str, list[str]] = {}   # zone -> active condition ids
+        for z in r.zones:
+            values = zone_values(channels, z)
+            t, h = values.get("air_temperature"), values.get("relative_humidity")
+            if t is not None and h is not None:
+                values["heat_index"] = heat_index_c(t, h)
+            conditions[z] = active_conditions(self.policy.rules, values, self.profile)
+
+        for rid in r.reports:
+            report = self.lex.occupant_reports[rid]
+            self._add(kind="occupant_report", label="What you told us", text=report.label)
+
+        if photo == "attached":
+            self._add(kind="visual", label="Your photo")
+        elif photo == "unseen":
+            r.abstain_on.append("photo_contents")
+
+        for z in r.zones:
+            self._zone(z, r, [c for c in channels if c.zone_id == z], conditions[z])
+        for q in r.abstain_on:
+            self._not_measurable(q, r)
+
+        reasons = self._actions(r, conditions)
+        if reasons or r.general or "comfort_rating" in r.abstain_on:
+            self._profile_item()
+
+        alerts = self.store.open_alerts()
+        smell = any(self.lex.occupant_reports[x].urgent for x in r.reports)
+        gas = any(a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in alerts)
+        origins = {c.origin for c in channels if c.origin}
+        if self._derived_rows:
+            self.store.add_derived(self._derived_rows)
+        return EvidencePack(
+            question=question, trigger=trigger, created_utc=self.now_utc, clock_ok=self.clock_ok,
+            # If any row was simulated or replayed, the whole answer is labelled that way.
+            origin=next((o for o in (Origin.SIM, Origin.REPLAY, Origin.LIVE) if o in origins), None),
+            items=self.items,
+            must_abstain_on=r.abstain_on,
+            allowed_actions=[] if gas or smell else list(reasons), action_reasons={} if gas or smell else reasons,
+            active_conditions=sorted({c for ids in conditions.values() for c in ids}),
+            gas_alert_active=gas, smell_reported=smell,
+            gas_monitoring_unavailable=any(
+                a.kind == "GAS_MONITORING_UNAVAILABLE" and a.state == "active" for a in alerts),
+        )
+
+    def _wanted(self, r: Route, active: list[str]) -> set[str]:
+        wanted = set(r.quantities)
+        if r.wants_advice:   # advice must be able to cite the readings that justify it
+            for cid in active:
+                wanted |= {b.quantity for b in self.policy.rules.conditions[cid].all}
+        return wanted
+
+    def _zone(self, zone_id: str, r: Route, channels: list[ChannelNow], active: list[str]) -> None:
+        wanted = self._wanted(r, active)
+        for c in channels:
+            for q in c.channel.may_claim:
+                if q in wanted:
+                    self._channel(c, q, r)
+        self._climate(zone_id, wanted, r, channels, active)
+
+    def _channel(self, c: ChannelNow, quantity: str, r: Route) -> None:
+        ch = c.channel
+        name = self.policy.subject(quantity, self.inv.zones[c.zone_id].label)
+        if c.current is None:
+            self._add(kind="unavailable", quantity=quantity, channel_ids=[ch.channel_id], zone_id=c.zone_id,
+                      reason=f"{name} is not available: {c.reason}.", origin=c.origin,
+                      obs_first=c.last_good.id if c.last_good else None,
+                      obs_last=c.last_good.id if c.last_good else None)
+            return
+        o = c.current
+        self._add(
+            kind="measured", quantity=quantity, metric="latest", channel_ids=[ch.channel_id], zone_id=c.zone_id,
+            value=o.value, unit=ch.unit, decimals=ch.decimals, accuracy=ch.accuracy,
+            state_label=(ch.state_labels or {}).get(int(o.value)), age_s=round(c.age_s, 1),
+            quality=o.quality, flags=o.flags, caveats=self._caveats(quantity, o.flags),
+            origin=o.origin, obs_first=o.id, obs_last=o.id)
+        if not ch.state_labels:
+            self._history(c, quantity, name, r)
+
+    def _history(self, c: ChannelNow, quantity: str, name: str, r: Route) -> None:
+        ch, rule = c.channel, self.policy.rules.trend
+        rows = self.store.window(ch.channel_id, self.boot_id, self.now_ns - int(rule.window_s * 1e9), c.origin)
+        w = derive.usable(rows)
+        if w.span_s < rule.min_span_s:
+            if r.stats or (r.wants_trend and not r.trend_optional):
+                self._add(kind="unavailable", quantity=quantity, metric="trend", channel_ids=[ch.channel_id],
+                          zone_id=c.zone_id, origin=c.origin,
+                          reason=f"{name} has no trend yet: "
+                                 f"there are only {duration(w.span_s)} of usable readings.")
+            return
+        window_s = max(60, round(w.span_s / 60) * 60)
+        common = dict(
+            kind="derived", quantity=quantity, channel_ids=[ch.channel_id], zone_id=c.zone_id, unit=ch.unit,
+            decimals=ch.decimals, window_s=window_s, n_used=len(w.points), n_excluded=w.n_excluded,
+            quality=Quality.DEGRADED if w.flags else Quality.VALID, flags=sorted(w.flags),
+            caveats=self._caveats(quantity, w.flags), origin=c.origin, obs_first=w.first_id, obs_last=w.last_id)
+        min_change = ch.trend_min_change if ch.trend_min_change is not None else 3 * ch.resolution
+        change, direction = derive.trend(w, min_change)
+        self._add(metric="trend", value=change, direction=direction, **common)
+        self._record("trend", [ch.channel_id], change, w.first_id, w.last_id, len(w.points), w.n_excluded, window_s)
+        for stat in r.stats:
+            value = derive.statistic(stat, w)
+            self._add(metric=stat, value=value, **common)
+            self._record(stat, [ch.channel_id], value, w.first_id, w.last_id, len(w.points), w.n_excluded, window_s)
+
+    def _climate(self, zone_id, wanted: set[str], r: Route, channels: list[ChannelNow], active: list[str]) -> None:
+        names = [q for q in ("dew_point", "heat_index") if q in wanted]
+        if r.general and "hot_and_humid" not in active:
+            names = []       # a general question gets the readings, not every formula
+        if not names:
+            return
+        by = {}
+        for c in channels:
+            by.setdefault(c.channel.measurand, c)
+        t, h = by.get("air_temperature"), by.get("relative_humidity")
+        for q in names:
+            value = None
+            if t and h and t.current and h.current:
+                value = (dew_point_c if q == "dew_point" else heat_index_c)(t.current.value, h.current.value)
+            if value is None:
+                self._add(kind="unavailable", quantity=q, zone_id=zone_id,
+                          reason=f"{self.policy.subject(q, self.inv.zones[zone_id].label)} is not available: "
+                                 "it needs a good temperature reading and a good humidity reading.")
+                continue
+            ids = [t.channel.channel_id, h.channel.channel_id]
+            obs = sorted((t.current.id, h.current.id))
+            flags = sorted({*t.current.flags, *h.current.flags})
+            self._add(
+                kind="derived", quantity=q, metric=q, channel_ids=ids, zone_id=zone_id, value=value,
+                unit="degC", decimals=max(t.channel.decimals, h.channel.decimals), n_used=2, n_excluded=0,
+                age_s=round(max(t.age_s, h.age_s), 1), quality=Quality.DEGRADED if flags else Quality.VALID,
+                flags=flags, caveats=self._caveats(q, flags), origin=t.origin, obs_first=obs[0], obs_last=obs[1])
+            self._record(q, ids, value, *obs, 2, 0)
+
+    def _not_measurable(self, quantity: str, r: Route) -> None:
+        q = self.lex.quantities[quantity]
+        elsewhere = [
+            self.inv.zones[d.zone_id].label for d in self.inv.devices for c in d.channels
+            if quantity in c.may_claim and d.zone_id not in r.zones]
+        if elsewhere:
+            here = " or ".join(self.inv.zones[z].label for z in r.zones)
+            reason = f"Nothing in {here} measures this. There is a sensor in {', '.join(sorted(set(elsewhere)))}."
+        else:
+            reason = q.unavailable_reason or f"No installed sensor measures this: {q.label.lower()}."
+        self._add(kind="unavailable", quantity=quantity, label=q.label, reason=reason)
+
+    def _actions(self, r: Route, conditions: dict[str, list[str]]) -> dict[str, str]:
+        """Which actions are allowed right now, and the condition that allows each."""
+        if not r.wants_advice:
+            return {}
+        reasons: dict[str, str] = {}
+        many = len(self.inv.zones) > 1
+        reports = [self.lex.occupant_reports[x] for x in r.reports]
+        # "I feel too hot" in a room below the saved range: believe the person, not the range.
+        felt = {a for x in reports if x.outranks_range for a in x.actions}
+        avoid = {a for ids in conditions.values() for cid in ids for a in self.policy.rules.conditions[cid].avoid} - felt
+        for z, ids in conditions.items():
+            for cid in ids:
+                cond = self.policy.rules.conditions[cid]
+                if felt & set(cond.avoid):
+                    continue
+                why = f"{self.inv.zones[z].label} is {cond.label[0].lower()}{cond.label[1:]}" if many else cond.label
+                for a in cond.actions:
+                    reasons.setdefault(a, why)
+        for rid in r.reports:
+            for a in self.lex.occupant_reports[rid].actions:
+                reasons.setdefault(a, self.lex.occupant_reports[rid].label)
+        return {
+            a: why for a, why in reasons.items()
+            if a not in avoid and self.policy.actions.actions[a].requires in (None, *self.profile.equipment)}
+
+    def _profile_item(self) -> None:
+        p, c, h = self.profile, unit_label("degC", self.lex), unit_label("pct", self.lex)
+        has = ", ".join(e.replace("_", " ") for e in p.equipment) or "none listed"
+        self._add(kind="profile", label="Your preferences", text=(
+            f"{p.temp_min_c:g} to {p.temp_max_c:g} {c}, {p.rh_min_pct:g} to {p.rh_max_pct:g} {h} humidity. "
+            f"Equipment: {has}."))

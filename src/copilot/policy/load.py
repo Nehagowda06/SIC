@@ -1,0 +1,122 @@
+"""Load and cross-check everything in config/."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+from pydantic import TypeAdapter
+
+from copilot.contracts import (
+    Actions, Inventory, KpiDefinition, Lexicon, Profile, Rules, Scenario,
+)
+
+from .conditions import limits_valid
+
+
+class ConfigError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Policy:
+    lexicon: Lexicon
+    plain_words: dict[str, frozenset[str]]     # the only ordinary words a model may show people, by group
+    rules: Rules
+    actions: Actions
+    default_profile: Profile
+
+    def quantity_label(self, quantity: str) -> str:
+        q = self.lexicon.quantities.get(quantity)
+        return q.label if q else quantity
+
+    def subject(self, quantity: str, zone_label: str | None) -> str:
+        """How a sentence starts: "Living room humidity", but "Living room CO₂"."""
+        name = self.quantity_label(quantity)
+        if not zone_label:
+            return name
+        return f"{zone_label} {name[0].lower() + name[1:] if name[1:2].islower() else name}"
+
+
+def config_dir(explicit: str | Path | None = None) -> Path:
+    for candidate in (explicit, os.environ.get("COPILOT_CONFIG_DIR")):
+        if candidate:
+            return Path(candidate)
+    here = Path.cwd() / "config"
+    return here if here.is_dir() else Path(__file__).resolve().parents[3] / "config"
+
+
+def read_yaml(path: Path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return yaml.safe_load(f)
+    except FileNotFoundError:
+        raise ConfigError(f"missing config file: {path}") from None
+
+
+def load_policy(directory: str | Path | None = None) -> Policy:
+    d = config_dir(directory)
+    policy = Policy(
+        lexicon=Lexicon.model_validate(read_yaml(d / "lexicon.yaml")),
+        plain_words={group: frozenset(words.split()) for group, words in read_yaml(d / "words.yaml").items()},
+        rules=Rules.model_validate(read_yaml(d / "rules.yaml")),
+        actions=Actions.model_validate(read_yaml(d / "actions.yaml")),
+        default_profile=Profile.model_validate(read_yaml(d / "profile.default.yaml")),
+    )
+    _check_policy(policy)
+    return policy
+
+
+def _check_policy(p: Policy) -> None:
+    limits_valid(p.rules, p.default_profile)
+    quantities, actions = p.lexicon.quantities, p.actions.actions
+    for cid, c in p.rules.conditions.items():
+        for a in (*c.actions, *c.avoid):
+            if a not in actions:
+                raise ConfigError(f"rules.yaml: {cid} uses unknown action {a!r}")
+        for b in c.all:
+            if b.quantity not in quantities:
+                raise ConfigError(f"rules.yaml: {cid} uses unknown quantity {b.quantity!r}")
+    for rid, r in p.lexicon.occupant_reports.items():
+        for a in r.actions:
+            if a not in actions:
+                raise ConfigError(f"lexicon.yaml: report {rid} uses unknown action {a!r}")
+        for q in (*r.related, *r.unmeasured):
+            if q not in quantities:
+                raise ConfigError(f"lexicon.yaml: report {rid} uses unknown quantity {q!r}")
+
+
+def check_inventory(inv: Inventory, lexicon: Lexicon) -> None:
+    """Refuse an inventory that would let a sensor claim more than it can measure."""
+    for dev in inv.devices:
+        model = dev.model.upper()
+        for ch in dev.channels:
+            for qid in ch.may_claim:
+                q = lexicon.quantities.get(qid)
+                where = f"{ch.channel_id}: may_claim {qid!r}"
+                if q is None:
+                    raise ConfigError(f"{where} is not in lexicon.yaml. Add it there first, or use one of: "
+                                  f"{', '.join(sorted(lexicon.quantities))}.")
+                if q.never or q.derived_from:
+                    raise ConfigError(f"{where} is not allowed for any sensor.")
+                if any(model.startswith(m.upper()) for m in q.forbidden_models):
+                    raise ConfigError(f"{where} is not allowed: {dev.model} does not measure it.")
+                if q.named_gas and not (ch.selective and ch.calibration != "none"):
+                    raise ConfigError(f"{where} needs 'selective: true' and a calibration.")
+
+
+def load_inventory(path: str | Path, lexicon: Lexicon) -> Inventory:
+    inv = Inventory.model_validate(read_yaml(Path(path)))
+    check_inventory(inv, lexicon)
+    return inv
+
+
+def load_scenarios(directory: str | Path | None = None) -> dict[str, Scenario]:
+    data = read_yaml(config_dir(directory) / "scenarios.yaml") or {}
+    return TypeAdapter(dict[str, Scenario]).validate_python(data)
+
+
+def load_kpis(directory: str | Path | None = None) -> dict[str, KpiDefinition]:
+    return TypeAdapter(dict[str, KpiDefinition]).validate_python(read_yaml(config_dir(directory) / "kpis.yaml"))

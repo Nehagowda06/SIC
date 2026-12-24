@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My home</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="monitor.css">
+<script type="module" src="monitor.js"></script>
+</head>
+<body>
+<p id="origin" hidden></p>
+<main>
+  <section class="stage" aria-label="Your home in 3D">
+    <div id="views" class="buttons" role="group" aria-label="View"></div>
+    <div id="scene">
+      <div id="labels"></div>
+      <p id="flat" hidden>This screen cannot draw the 3D view. Everything else works.</p>
+    </div>
+    <div id="time">
+      <label for="back">Look back</label>
+      <input id="back" type="range" min="0" max="59" value="59" step="1">
+      <output id="when" for="back">Now</output>
+    </div>
+    <ul id="key" aria-label="What the colours mean">
+      <li><i class="swatch cold"></i>Colder than you like</li>
+      <li><i class="swatch right"></i>In your range</li>
+      <li><i class="swatch warm"></i>Warmer than you like</li>
+      <li><i class="swatch drops"></i>More drops, more humid</li>
+      <li><i class="swatch unknown"></i>Not known</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <div id="lost" role="status" hidden></div>
+    <div id="rooms"></div>
+    <div id="talk">
+      <h2 id="feel-title">How does it feel?</h2>
+      <div id="feel" class="buttons"></div>
+      <h2>Ask</h2>
+      <div id="questions" class="buttons"></div>
+      <form id="ask">
+        <label class="sr" for="question">Your own question</label>
+        <input id="question" maxlength="500" autocomplete="off" placeholder="Your own question">
+        <button>Ask</button>
+      </form>
+      <button id="photo" type="button" hidden>Ask about a photo</button>
+      <input id="photo-file" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    <article id="answer" tabindex="-1" aria-live="polite" hidden></article>
+    <form id="preferences" hidden></form>
+  </section>
+</main>
+<footer>
+  <button id="smell" type="button">I smell gas or smoke</button>
+  <span id="watch"></span>
+  <button id="open-preferences" type="button">My preferences</button>
+  <span class="small">A prototype to support decisions, not a certified gas alarm. No alert does not mean the room is safe.</span>
+</footer>
+<dialog id="consent">
+  <h2>Send this photo to an online service?</h2>
+  <p>It goes to <b id="service"></b>, outside your home. People there may look at it. Do not send photos with people in them.</p>
+  <div class="buttons"><button value="yes">Send the photo</button><button value="no">Keep it here</button></div>
+</dialog>
+<div id="hazard" role="alert" aria-live="assertive" hidden></div>
+</body>
+</html>

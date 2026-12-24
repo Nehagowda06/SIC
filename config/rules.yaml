@@ -1,0 +1,49 @@
+# Deterministic rules. They decide which conditions hold and which actions are
+# allowed. Gas alerts are not here: see the `alarm` block in the inventory.
+
+trend:
+  window_s: 1800     # look back this far
+  min_span_s: 120    # say nothing about a trend with less data than this
+
+auto_explain:
+  min_gap_s: 300     # at most one unprompted explanation per zone in this time
+
+max_recommendations: 3
+
+conditions:
+  too_warm:
+    label: Warmer than your preferred range
+    all: [{quantity: air_temperature, above: profile.temp_max_c}]
+    margin: 0.5
+    hold_s: 30
+    actions: [use_fan, ac_cooling, shade_windows, open_window]
+    avoid: [use_heater]
+  too_cold:
+    label: Colder than your preferred range
+    all: [{quantity: air_temperature, below: profile.temp_min_c}]
+    margin: 0.5
+    hold_s: 30
+    actions: [use_heater]
+    avoid: [use_fan, ac_cooling, open_window, shade_windows]
+  too_humid:
+    label: More humid than your preferred range
+    all: [{quantity: relative_humidity, above: profile.rh_max_pct}]
+    margin: 2
+    hold_s: 30
+    actions: [ac_dry, use_dehumidifier, use_exhaust_fan, reduce_moisture, open_window]
+    avoid: [use_humidifier]
+  too_dry:
+    label: Drier than your preferred range
+    all: [{quantity: relative_humidity, below: profile.rh_min_pct}]
+    margin: 2
+    hold_s: 30
+    actions: [use_humidifier]
+    avoid: [ac_dry, use_dehumidifier, reduce_moisture]
+  hot_and_humid:
+    # 32 °C is about 90 °F, where the US National Weather Service heat index
+    # chart moves from "caution" to "extreme caution".
+    label: Hot and humid
+    all: [{quantity: heat_index, above: 32}]
+    margin: 0.5
+    hold_s: 30
+    actions: [ac_cooling, use_fan, ac_dry]
