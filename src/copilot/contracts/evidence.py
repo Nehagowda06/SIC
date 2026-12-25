@@ -9,8 +9,9 @@ from pydantic import BaseModel
 from .readings import Flag, Origin, Quality
 
 EvidenceKind = Literal[
-    "measured", "derived", "unavailable", "visual", "occupant_report", "profile"
+    "measured", "derived", "setting", "unavailable", "visual", "occupant_report", "profile"
 ]
+PartOfDay = Literal["morning", "afternoon", "evening", "night"]
 Direction = Literal["rising", "falling", "no_clear_trend"]
 
 
@@ -27,7 +28,7 @@ class EvidenceItem(BaseModel):
     value: float | None = None
     unit: str | None = None
     decimals: int = 1
-    state_label: str | None = None       # for on/off channels
+    state_label: str | None = None       # for on/off channels; for a setting, what the equipment is doing
     accuracy: float | None = None
 
     window_s: int | None = None
@@ -56,6 +57,10 @@ class EvidenceItem(BaseModel):
 class EvidencePack(BaseModel):
     question: str
     trigger: Literal["user", "event"] = "user"
+    earlier_question: str | None = None  # what this one follows on from
+    part_of_day: PartOfDay | None = None # None when the clock is not set
+    about: list[str] = []                # quantities and rooms this question was about, for a follow-up
+    about_zones: list[str] = []
     created_utc: str
     clock_ok: bool = True
     origin: Origin | None = None

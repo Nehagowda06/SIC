@@ -1,0 +1,193 @@
+# Simulated family flat, to show several homes behind one dashboard. Nothing here is a real sensor.
+site_id: simulation-family
+emergency_number: "your local emergency number (not set in the simulation)"
+
+outputs:
+  - {kind: console}
+
+zones:
+  living:
+    label: Living room
+    plan:
+      {x: 0, y: 0, width: 5, depth: 4, kind: living, openings: [
+        {kind: window, wall: north, at: 0.5, width: 2}, {kind: door, wall: west, at: 0.75, width: 0.9}]}
+  kitchen:
+    label: Kitchen
+    plan:
+      {x: 5, y: 0, width: 3, depth: 4, kind: kitchen, openings: [
+        {kind: window, wall: north, at: 0.5, width: 1.2}, {kind: door, wall: west, at: 0.8, width: 0.9}]}
+  children:
+    label: Children's room
+    plan:
+      {x: 0, y: 4, width: 4, depth: 3.4, kind: bedroom, openings: [
+        {kind: window, wall: south, at: 0.5, width: 1.4}, {kind: door, wall: north, at: 0.85, width: 0.9}]}
+  bedroom:
+    label: Bedroom
+    plan:
+      {x: 4, y: 4, width: 4, depth: 3.4, kind: bedroom, openings: [
+        {kind: window, wall: south, at: 0.5, width: 1.4}, {kind: door, wall: north, at: 0.15, width: 0.9}]}
+
+# The kitchen and the children's room have nothing that can be set, so the monitor says so there.
+controls:
+  - control_id: living-ac
+    zone_id: living
+    label: air conditioner
+    driver: sim
+    channel_id: living.temp
+    can: [cool]
+    min_c: 18
+    max_c: 30
+    min_switch_s: 10
+  - control_id: bedroom-ac
+    zone_id: bedroom
+    label: heat pump
+    driver: sim
+    channel_id: bedroom.temp
+    can: [cool, heat]
+    min_c: 18
+    max_c: 30
+    min_switch_s: 10
+
+devices:
+  - device_id: sim-climate-living
+    model: SIM-CLIMATE
+    driver: sim
+    zone_id: living
+    interval_s: 2
+    options:
+      seed: 21
+      signals:
+        living.temp: {base: 23.8, swing: 0.3, period_s: 1000, noise: 0.05}
+        living.rh: {base: 49.0, swing: 1.5, period_s: 1200, noise: 0.2}
+    channels:
+      - channel_id: living.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-10, 60]
+        accuracy: 0.5
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [air_temperature]
+      - channel_id: living.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [0, 100]
+        accuracy: 3.0
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [relative_humidity]
+
+  - device_id: sim-climate-kitchen
+    model: SIM-CLIMATE
+    driver: sim
+    zone_id: kitchen
+    interval_s: 2
+    options:
+      seed: 22
+      signals:
+        kitchen.temp: {base: 24.4, swing: 0.3, period_s: 1000, noise: 0.05}
+        kitchen.rh: {base: 55.0, swing: 1.5, period_s: 1200, noise: 0.2}
+    channels:
+      - channel_id: kitchen.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-10, 60]
+        accuracy: 0.5
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [air_temperature]
+      - channel_id: kitchen.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [0, 100]
+        accuracy: 3.0
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [relative_humidity]
+
+  - device_id: sim-gas-kitchen
+    model: SIM-GAS
+    driver: sim
+    zone_id: kitchen
+    interval_s: 1
+    options:
+      seed: 23
+      signals:
+        kitchen.gas: {base: 1.0, swing: 0.02, period_s: 700, noise: 0.008}
+    channels:
+      - channel_id: kitchen.gas
+        measurand: gas_response_ratio     # Rs/R0: 1 in clean air, lower when it reacts
+        unit: ratio
+        range: [0, 5]
+        resolution: 0.01
+        hazard: true
+        selective: false
+        warmup_s: 8
+        alarm: {direction: below, trigger: 0.6, clear: 0.8}   # placeholders for the simulation
+        stuck_after_s: 120
+        calibration: none
+        may_claim: [gas_response_ratio]
+
+  - device_id: sim-climate-children
+    model: SIM-CLIMATE
+    driver: sim
+    zone_id: children
+    interval_s: 2
+    options:
+      seed: 24
+      signals:
+        children.temp: {base: 23.0, swing: 0.3, period_s: 1000, noise: 0.05}
+        children.rh: {base: 48.0, swing: 1.5, period_s: 1200, noise: 0.2}
+    channels:
+      - channel_id: children.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-10, 60]
+        accuracy: 0.5
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [air_temperature]
+      - channel_id: children.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [0, 100]
+        accuracy: 3.0
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [relative_humidity]
+
+  - device_id: sim-climate-bedroom
+    model: SIM-CLIMATE
+    driver: sim
+    zone_id: bedroom
+    interval_s: 2
+    options:
+      seed: 25
+      signals:
+        bedroom.temp: {base: 22.8, swing: 0.3, period_s: 1000, noise: 0.05}
+        bedroom.rh: {base: 46.0, swing: 1.5, period_s: 1200, noise: 0.2}
+    channels:
+      - channel_id: bedroom.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-10, 60]
+        accuracy: 0.5
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [air_temperature]
+      - channel_id: bedroom.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [0, 100]
+        accuracy: 3.0
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [relative_humidity]

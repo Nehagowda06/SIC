@@ -10,7 +10,7 @@ import yaml
 from pydantic import TypeAdapter
 
 from copilot.contracts import (
-    Actions, Inventory, KpiDefinition, Lexicon, Profile, Rules, Scenario,
+    Actions, BuildingConfig, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
 )
 
 from .conditions import limits_valid
@@ -27,6 +27,7 @@ class Policy:
     rules: Rules
     actions: Actions
     default_profile: Profile
+    message_kinds: dict[str, MessageKind]      # what a tenant may write to the manager about
 
     def quantity_label(self, quantity: str) -> str:
         q = self.lexicon.quantities.get(quantity)
@@ -64,6 +65,7 @@ def load_policy(directory: str | Path | None = None) -> Policy:
         rules=Rules.model_validate(read_yaml(d / "rules.yaml")),
         actions=Actions.model_validate(read_yaml(d / "actions.yaml")),
         default_profile=Profile.model_validate(read_yaml(d / "profile.default.yaml")),
+        message_kinds=TypeAdapter(dict[str, MessageKind]).validate_python(read_yaml(d / "messages.yaml")),
     )
     _check_policy(policy)
     return policy
@@ -72,6 +74,8 @@ def load_policy(directory: str | Path | None = None) -> Policy:
 def _check_policy(p: Policy) -> None:
     limits_valid(p.rules, p.default_profile)
     quantities, actions = p.lexicon.quantities, p.actions.actions
+    if "smell" not in p.message_kinds:
+        raise ConfigError("messages.yaml: the kind 'smell' is needed for reports of a gas smell")
     for cid, c in p.rules.conditions.items():
         for a in (*c.actions, *c.avoid):
             if a not in actions:
@@ -99,7 +103,7 @@ def check_inventory(inv: Inventory, lexicon: Lexicon) -> None:
                 if q is None:
                     raise ConfigError(f"{where} is not in lexicon.yaml. Add it there first, or use one of: "
                                   f"{', '.join(sorted(lexicon.quantities))}.")
-                if q.never or q.derived_from:
+                if q.never or q.derived_from or q.name_includes:
                     raise ConfigError(f"{where} is not allowed for any sensor.")
                 if any(model.startswith(m.upper()) for m in q.forbidden_models):
                     raise ConfigError(f"{where} is not allowed: {dev.model} does not measure it.")
@@ -111,6 +115,12 @@ def load_inventory(path: str | Path, lexicon: Lexicon) -> Inventory:
     inv = Inventory.model_validate(read_yaml(Path(path)))
     check_inventory(inv, lexicon)
     return inv
+
+
+def load_building(directory: str | Path | None = None) -> BuildingConfig:
+    """`COPILOT_HOMES_FILE` picks another list of homes, such as the one for our kit."""
+    name = os.environ.get("COPILOT_HOMES_FILE") or "homes.yaml"
+    return BuildingConfig.model_validate(read_yaml(config_dir(directory) / name))
 
 
 def load_scenarios(directory: str | Path | None = None) -> dict[str, Scenario]:

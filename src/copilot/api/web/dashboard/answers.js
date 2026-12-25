@@ -1,4 +1,6 @@
 import { ago, api, clockTime, h, withUnit } from "../shared/dom.js";
+import { at } from "./here.js";
+import { CLAIM_SIGN, icon, sign } from "../shared/ui.js";
 
 const QUALITY = { valid: "Good", degraded: "Usable with care", invalid: "Not used" };
 const FLAG = {
@@ -15,7 +17,7 @@ export function answerView(a) {
     a.pending ? "A fuller answer is on its way." : "",
   ].filter(Boolean).join(" ");
   const held = a.blocked.length;
-  return h("article", { class: "answer", "data-ask": a.ask_id },
+  return h("article", { class: "card answer", "data-ask": a.ask_id },
     h("h3", {}, a.question),
     h("p", { class: "meta" }, meta),
     a.urgent && h("p", { class: "urgent" }, a.urgent),
@@ -29,13 +31,14 @@ const KIND = { unavailable: "Cannot be established", recommendation: "Suggestion
 
 function claimView(a, c) {
   let panel = null;
-  const button = h("button", { "aria-expanded": "false" },
-    h("span", { class: "mark" }),
+  const button = h("button", { type: "button", "aria-expanded": "false" },
+    sign(...CLAIM_SIGN[c.type]),
     h("span", {},
       KIND[c.type] && h("span", { class: "sr" }, `${KIND[c.type]}: `),
       c.text,
       c.note && h("small", {}, c.note),
-      c.caveats.map((t) => h("small", {}, t))));
+      c.caveats.map((t) => h("small", {}, t))),
+    icon("next"));
   const li = h("li", { class: "claim", "data-type": c.type }, button);
   button.addEventListener("click", async () => {
     if (panel) { panel.remove(); panel = null; button.setAttribute("aria-expanded", "false"); return; }
@@ -43,7 +46,7 @@ function claimView(a, c) {
     panel = h("div", { class: "evidence" }, h("p", { class: "quiet" }, "Loading the evidence"));
     li.append(panel);
     try {
-      const all = await Promise.all(c.evidence.map((e) => api(`api/evidence/${a.response_id}/${e}`)));
+      const all = await Promise.all(c.evidence.map((e) => at(`api/evidence/${a.response_id}/${e}`)));
       panel?.replaceChildren(...all.map(evidenceView));
     } catch (err) {
       panel?.replaceChildren(h("p", {}, `The evidence could not be loaded. ${err.message}`));

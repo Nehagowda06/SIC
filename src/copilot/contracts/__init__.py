@@ -1,12 +1,13 @@
 """Shared data models. This package imports nothing else from `copilot`."""
 
 from .alerts import Alert, AlertKind, AlertState
+from .building import BuildingConfig, HomeConfig, MessageKind, MessageState
 from .claims import (
     Claim, ClaimType, CopilotResponse, Decision, GateResult, RenderedClaim,
 )
 from .evidence import Direction, EvidenceItem, EvidenceKind, EvidencePack
 from .inventory import (
-    AlarmConfig, ChannelConfig, DeviceConfig, DriftConfig, Inventory,
+    AlarmConfig, ChannelConfig, ControlConfig, DeviceConfig, DriftConfig, Inventory,
     OutputConfig, SpikeConfig, ZoneConfig,
 )
 from .kpis import EvalRun, KpiDefinition, KpiValue

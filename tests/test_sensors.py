@@ -2,7 +2,7 @@ import pytest
 
 from copilot.contracts import DeviceConfig, Origin, RawReading
 from copilot.sensors import registry
-from copilot.sensors.drivers import gpio_digital
+from copilot.sensors.drivers import dht, gpio_digital
 from copilot.sensors.replay import Driver as Replay
 from copilot.sensors.sim import Driver as Sim
 
@@ -107,3 +107,52 @@ def test_gpio_driver_on_a_mock_pin(monkeypatch):
     factory.pin(17).drive_low()
     assert value(d) == 1
     d.close()
+
+
+# ---------------------------------------------------------------------- DHT11 through the kernel
+
+def iio(root, n, name, temp="31700", rh="62000"):
+    folder = root / f"iio:device{n}".replace(":", "_" if __import__("sys").platform == "win32" else ":")
+    folder.mkdir()
+    for file, text in (("name", name), ("in_temp_input", temp), ("in_humidityrelative_input", rh)):
+        (folder / file).write_text(text + "\n", encoding="utf-8")
+    return folder
+
+
+def dht11(path=None, pin=4):
+    return dht.Driver(DeviceConfig.model_validate(dict(
+        device_id="d", model="DHT11", driver="dht", zone_id="z", interval_s=3, bus={"type": "gpio", "pin": pin},
+        options={"path": str(path)} if path else {}, channels=[
+            dict(channel_id="t", measurand="air_temperature", unit="degC", range=[0, 50], resolution=1, may_claim=["air_temperature"]),
+            dict(channel_id="h", measurand="relative_humidity", unit="pct", range=[20, 90], resolution=1, may_claim=["relative_humidity"])])))
+
+
+def test_dht_decodes_what_the_kernel_writes(tmp_path):
+    d = dht11(iio(tmp_path, 0, "dht11@4"))
+    d.open()
+    assert [(r.channel_id, r.value, r.raw) for r in d.read()] == [("t", 31.7, 31700), ("h", 62.0, 62000)]
+
+
+def test_a_failed_dht_message_is_reported_and_never_replaced_by_the_last_one(tmp_path):
+    folder = iio(tmp_path, 0, "dht11@4")
+    d = dht11(folder)
+    d.open()
+    d.read()
+    (folder / "in_temp_input").unlink()                # the kernel answers with an error in the same way
+    failed = d.read()
+    assert [r.value for r in failed] == [None, None]
+    assert all("no valid message" in r.error for r in failed)
+
+
+def test_dht_is_found_by_its_pin(tmp_path, monkeypatch):
+    monkeypatch.setattr(dht.Path, "glob", lambda self, _: self.iterdir())
+    right = iio(tmp_path, 1, "dht11@11")
+    iio(tmp_path, 0, "cpu_thermal")
+    assert dht.find(tmp_path, 17) == right
+    with pytest.raises(OSError, match="inventory says pin 4"):
+        dht.find(tmp_path, 4)
+
+
+def test_a_missing_overlay_says_what_to_do(tmp_path):
+    with pytest.raises(OSError, match="dtoverlay=dht11,gpiopin=4"):
+        dht.find(tmp_path, 4)

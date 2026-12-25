@@ -1,8 +1,10 @@
 """Who may see what.
 
-The monitor needs no sign-in and reaches only the resident endpoints. Everything
-technical, and every setting of the building, needs the dashboard passcode. The
-server decides this for each request: hiding a button is never the only protection.
+A monitor needs no passcode and reaches only the resident endpoints of its own home.
+With several homes, a screen is connected to one of them once, with a code from the
+dashboard (building.py). Everything technical, and every setting of the building, needs
+the dashboard passcode. The server decides this for each request: hiding a button is
+never the only protection.
 """
 
 from __future__ import annotations
@@ -13,6 +15,8 @@ import threading
 import time
 
 COOKIE = "copilot_session"
+MONITOR_COOKIE = "copilot_monitor"
+MONITOR_S = 365 * 24 * 3600
 SESSION_S = 12 * 3600
 MAX_TRIES, TRY_WINDOW_S = 5, 60.0
 MIN_LENGTH = 6
@@ -26,6 +30,21 @@ class TooManyTries(RuntimeError):
     pass
 
 
+class Tries:
+    """Slows down guessing: a few wrong tries a minute, for everyone together."""
+
+    def __init__(self, now=time.monotonic):
+        self._now, self._failures = now, []
+
+    def check(self) -> None:
+        self._failures = [t for t in self._failures if self._now() - t < TRY_WINDOW_S]
+        if len(self._failures) >= MAX_TRIES:
+            raise TooManyTries
+
+    def failed(self) -> None:
+        self._failures.append(self._now())
+
+
 class Access:
     def __init__(self, passcode: str | None, now=time.monotonic):
         if passcode and len(passcode) < MIN_LENGTH:
@@ -33,7 +52,7 @@ class Access:
         self._passcode = passcode or None
         self._now = now
         self._sessions: dict[str, float] = {}     # in memory, so restarting the api signs everyone out
-        self._failures: list[float] = []
+        self._tries = Tries(now)
         self._lock = threading.Lock()
 
     @property
@@ -46,11 +65,9 @@ class Access:
             raise NoPasscode
         with self._lock:
             now = self._now()
-            self._failures = [t for t in self._failures if now - t < TRY_WINDOW_S]
-            if len(self._failures) >= MAX_TRIES:
-                raise TooManyTries
+            self._tries.check()
             if not hmac.compare_digest(passcode.encode("utf-8"), self._passcode.encode("utf-8")):
-                self._failures.append(now)
+                self._tries.failed()
                 return None
             self._sessions = {k: v for k, v in self._sessions.items() if v > now}
             token = secrets.token_urlsafe(32)

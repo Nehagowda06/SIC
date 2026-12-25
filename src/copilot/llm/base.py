@@ -27,6 +27,7 @@ class LLMProvider(Protocol):
     name: str
     hosted: bool                     # True when evidence leaves this device or its network
     sees_images: bool
+    trained: bool                    # True for our own fine-tuned model, which needs only a short prompt
 
     def generate(self, request: LLMRequest) -> RawResult:
         """May raise. The caller then shows the template answer."""

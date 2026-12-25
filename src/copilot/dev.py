@@ -1,7 +1,9 @@
 """Development helpers. Not used on the Pi.
 
-  python -m copilot.dev up                         run edge and api together on simulated sensors
+  python -m copilot.dev up                         one simulated home: edge and api together
+  python -m copilot.dev up --homes                 every home in config/homes.yaml, behind one dashboard
   python -m copilot.dev inject gas_rise            inject a fault, even while the api is stopped
+  python -m copilot.dev --home flat-201 inject gas_rise
   python -m copilot.dev export SESSION out.csv     save a session for the replay driver
 """
 
@@ -17,8 +19,8 @@ import time
 from pathlib import Path
 
 from copilot import settings
-from copilot.policy import load_scenarios
-from copilot.store import ApiStore, Store, db_path
+from copilot.policy import load_building, load_scenarios
+from copilot.store import ApiStore, Store, db_path, home_db
 
 
 def ensure_passcode() -> None:
@@ -34,31 +36,46 @@ def ensure_passcode() -> None:
     print("Wrote a new dashboard passcode to .env (COPILOT_PASSCODE).", flush=True)
 
 
+def database(args) -> str:
+    return home_db(args.home, args.data_dir) if args.home else db_path(args.db)
+
+
 def up(args) -> int:
     ensure_passcode()
     base = [sys.executable, "-m"]
-    db = ["--db", db_path(args.db)]
-    edge = subprocess.Popen([*base, "copilot.edge", *db, "run", "--inventory", args.inventory])
-    api = subprocess.Popen([*base, "copilot.api", *db, "--port", str(args.port),
+    folder = ["--data-dir", args.data_dir] if args.data_dir else []
+    if args.homes:
+        edges = {h: subprocess.Popen([*base, "copilot.edge", "--home", h, *folder, "run"])
+                 for h in load_building().homes}
+        where = ["--homes", *folder]
+    else:
+        db = ["--db", db_path(args.db)]
+        edges = {"home": subprocess.Popen([*base, "copilot.edge", *db, "run", "--inventory", args.inventory])}
+        where = db
+    api = subprocess.Popen([*base, "copilot.api", *where, "--port", str(args.port),
                             *(["--provider", args.provider] if args.provider else [])])
     print(f"Monitor:   http://127.0.0.1:{args.port}/\n"
-          f"Dashboard: http://127.0.0.1:{args.port}/dashboard/   (Ctrl+C stops both)", flush=True)
+          f"Dashboard: http://127.0.0.1:{args.port}/dashboard/   (Ctrl+C stops everything)", flush=True)
+    if args.homes:
+        print("Each monitor needs a code from the dashboard once: Homes, then Connect a screen.", flush=True)
+    news = {name: f"The edge process of {name} has stopped. Nothing watches it now." for name in edges} | {
+        "api": "The api has stopped. The edge processes keep watching. Ctrl+C to stop them."}
     try:
-        while True:
-            if edge.poll() is not None:
-                print("The edge process has stopped.", file=sys.stderr)
-                return edge.returncode or 1
-            if api.poll() is not None:
-                print("The api has stopped. The edge process keeps watching. Ctrl+C to stop it.", file=sys.stderr)
-                return edge.wait()
+        while any(e.poll() is None for e in edges.values()):
+            for name, proc in (*edges.items(), ("api", api)):
+                if proc.poll() is not None and name in news:
+                    print(news.pop(name), file=sys.stderr)
             time.sleep(0.5)
+        print("No edge process is left, so nothing is watched.", file=sys.stderr)
+        return 1
     except KeyboardInterrupt:
         return 0
     finally:
-        for proc in (api, edge):
+        procs = [api, *edges.values()]
+        for proc in procs:
             if proc.poll() is None:
                 proc.terminate()
-        for proc in (api, edge):
+        for proc in procs:
             proc.wait(timeout=10)
 
 
@@ -67,15 +84,21 @@ def inject(args) -> int:
     if args.scenario not in scenarios:
         print(f"Unknown scenario. Choose one of: {', '.join(scenarios)}", file=sys.stderr)
         return 2
-    with ApiStore(db_path(args.db)) as store:
-        for i in scenarios[args.scenario].injections:
-            store.add_injection(i.channel_id, i.kind, i.value, i.duration_s)
+    with ApiStore(database(args)) as store:
+        status = store.edge_status()
+        inventory = store.inventory(status["inventory_hash"]) if status else None
+        targets = [(i, i.target(inventory) if inventory else None) for i in scenarios[args.scenario].injections]
+        if not all(cid for _, cid in targets):
+            print("This home has no sensor for that, or its edge process has never run.", file=sys.stderr)
+            return 1
+        for i, cid in targets:
+            store.add_injection(cid, i.kind, i.value, i.duration_s)
     print(f"Injected: {scenarios[args.scenario].label}")
     return 0
 
 
 def export(args) -> int:
-    with Store(db_path(args.db)) as store, open(args.out, "w", encoding="utf-8", newline="") as f:
+    with Store(database(args)) as store, open(args.out, "w", encoding="utf-8", newline="") as f:
         rows = store.export_rows(args.session).fetchall()
         if not rows:
             print("No readings for that session.", file=sys.stderr)
@@ -93,9 +116,12 @@ def main() -> int:
     p = argparse.ArgumentParser(prog="python -m copilot.dev", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--db", help="database file (default: $COPILOT_DB or data/copilot.db)")
+    p.add_argument("--home", help="a home from config/homes.yaml, instead of --db")
+    p.add_argument("--data-dir", help="where the homes keep their databases (default: data/homes)")
     sub = p.add_subparsers(required=True)
     u = sub.add_parser("up")
     u.add_argument("--inventory", default="config/inventory.sim.yaml")
+    u.add_argument("--homes", action="store_true", help="run every home in config/homes.yaml")
     u.add_argument("--port", type=int, default=8000)
     u.add_argument("--provider", help="overrides COPILOT_PROVIDER in .env")
     u.set_defaults(func=up)

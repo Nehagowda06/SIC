@@ -2,14 +2,14 @@
 
 Team AVEXA, Samsung SIC hackathon.
 
-A Raspberry Pi watches the rooms of one home or office. People ask questions in plain words, or the system speaks up by itself when a room gets uncomfortable. Every statement on the screen is checked against real sensor readings first. When something cannot be known, it says so.
+A Raspberry Pi watches the rooms of a home. One dashboard looks after several homes. People ask questions in plain words, or the system speaks up by itself when a room gets uncomfortable. Every statement on the screen is checked against real sensor readings first. When something cannot be known, it says so.
 
-- **Home monitor**, for the people in the rooms: a 3D view of the home, how each room is, what they can do. No sign-in.
-- **Dashboard**, for the building manager and engineers: a **Manager** mode and an **Engineer** mode behind a passcode.
+- **Home monitor**, for the people who live there: a 3D view of the home, set the temperature, ask a question, tell the manager. When nobody uses it, it turns to a black screen that needs little power. No sign-in.
+- **Dashboard**, for the building manager and engineers: every home at once, tenants' messages, notices, screens and sensors. It has a **Manager** mode and an **Engineer** mode behind a passcode.
 
 This is a prototype to support decisions. It is not a certified gas alarm.
 
-**State of the project:** the software works on a laptop with simulated sensors. No real sensor, Raspberry Pi or language model has been tried yet. [DESIGN.md](DESIGN.md) is the full design and the source of truth.
+**State of the project:** the software works on a laptop with simulated sensors. It has not run on our Raspberry Pi yet. [DESIGN.md](DESIGN.md) is the full design and the source of truth.
 
 ## Start it on a laptop
 
@@ -26,9 +26,11 @@ python -m venv .venv
 
 The first start writes a random dashboard passcode to `.env`, as `COPILOT_PASSCODE`. Change it there if you like (at least 6 characters). Never commit `.env`.
 
+**Several homes:** `python -m copilot.dev up --homes` starts the three simulated homes in `config/homes.yaml`. Each screen is then connected once, with a code from **Dashboard, Manager, Screens**.
+
 ## See it react
 
-On the dashboard, choose **Engineer**, then **Live signals**, and press a button under **Try a fault**. Or, from a second terminal:
+On the dashboard, choose **Engineer**, then **Signals**, and press a button under **Try a fault**. Or, from a second terminal:
 
 ```powershell
 .venv\Scripts\python -m copilot.dev inject heat_and_humidity
@@ -44,7 +46,10 @@ Without a model, built-in answers are used. To connect one, edit `.env` and rest
 | Model | Set |
 |---|---|
 | Google Gemini (online) | `COPILOT_PROVIDER=gemini` and `GEMINI_API_KEY` |
+| Our own fine-tuned model ([training/README.md](training/README.md)) | `COPILOT_PROVIDER=own` |
 | A model on your own machine, through `llama-server` | `COPILOT_PROVIDER=local`, `LOCAL_LLM_URL` and `LOCAL_LLM_MODEL` |
+
+List several to have a fallback: with `COPILOT_PROVIDER=own,gemini`, Gemini is asked only when our own model fails.
 
 On Gemini's free tier, people at Google may read what is sent. Photos stay off for online models unless you set `COPILOT_HOSTED_PHOTOS=yes`.
 
@@ -63,14 +68,7 @@ Nothing else changes: the sensor appears on both screens. If the entry has a mis
 
 ## On the Raspberry Pi
 
-Run the two parts separately, so that one can fail without the other:
-
-```bash
-python -m copilot.edge run --inventory config/inventory.yaml
-python -m copilot.api --host 0.0.0.0
-```
-
-`--host 0.0.0.0` lets phones on the same network open the pages. The connection is not encrypted, so use it only on a network you trust.
+[deploy/README.md](deploy/README.md) sets up our kit: the Pi with its DHT11 and touchscreen, a laptop as the dashboard, and two phones as tenants. The sensors and the web pages run as separate services, so one can fail without the other.
 
 ## Check it
 

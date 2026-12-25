@@ -49,4 +49,4 @@ def test_scorer_never_loads_the_gate():
 
 def test_the_product_never_imports_eval():
     for f in SRC.rglob("*.py"):
-        assert not [n for n in imported(f) if n.split(".")[0] == "eval"], f.name
+        assert not [n for n in imported(f) if n.split(".")[0] in ("eval", "training")], f.name

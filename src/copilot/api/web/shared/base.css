@@ -1,4 +1,6 @@
-/* Shared by the monitor and the dashboard: the font, the colours, and what they mean. */
+/* Shared by the monitor and the dashboard: font, colours and the parts both are made of.
+   The look follows Samsung's One UI: calm ground, large round cards, one blue for every control.
+   Colours that carry meaning (warm, cold, hazard, simulated, not known) are our own. */
 @font-face {
   font-family: "Atkinson Hyperlegible Next";
   src: url("fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
@@ -7,28 +9,125 @@
 }
 :root {
   color-scheme: light;
-  --ground: #dfe8e8;
-  --sheet: #ffffff;
-  --ink: #12262d;
-  --ink-2: #44575f;
-  --line: #bccacd;
-  --petrol: #0c4f5c;
-  --sim: #f3c64a;
-  --hazard: #b3201c;
+  --ground: #f0f1f4;
+  --card: #fdfdfe;
+  --inset: #eceef2;          /* pills, tracks and pressed things inside a card */
+  --ink: #14171c;
+  --ink-2: #585e67;
+  --line: #e2e5ea;
+  --blue: #0072de;           /* filled buttons and links */
+  --blue-bright: #0381fe;    /* switches, sliders, focus */
+  --sim: #f7cb52;
+  --hazard: #c0241f;
   --cold: #2b7bd1;
-  --right: #3fa37c;
+  --right: #2f9a70;
   --warm: #e5791b;
+  --round: 1.55rem;
+  --lift: 0 .1rem .9rem #1b23330f;
   /* Hatching always means the same thing: this is not known. */
-  --unknown: repeating-linear-gradient(135deg, #8fa2a9 0 1.5px, transparent 1.5px 6px);
+  --unknown: repeating-linear-gradient(135deg, #949ca8 0 1.5px, transparent 1.5px 6px);
+}
+.night {
+  color-scheme: dark;
+  --ground: #0e1116; --card: #20242a; --inset: #30353d; --ink: #f4f5f7; --ink-2: #b6bcc5; --line: #373d46;
+  --blue: #0072de; --blue-text: #6fb0ff; --lift: none; --right: #45b98b; --cold: #5ea2ee; --warm: #f08f3a;
+  --unknown: repeating-linear-gradient(135deg, #9aa2ad 0 1.5px, transparent 1.5px 6px);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; color: var(--ink); background: var(--ground); font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+body { margin: 0; color: var(--ink); background: var(--ground); font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { line-height: 1.2; font-weight: 680; margin: 0; text-wrap: balance; }
-p, ul { margin: 0; }
+p, ul, ol { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:disabled { opacity: .5; cursor: default; }
-:focus-visible { outline: 3px solid var(--petrol); outline-offset: 2px; }
-.buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+button:disabled { opacity: .45; cursor: default; }
+a { color: var(--blue-text, var(--blue)); }
+:focus-visible { outline: 3px solid var(--blue-bright); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.icon { width: 1.5em; height: 1.5em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ------------------------------------------------------------------- cards */
+.card { background: var(--card); border-radius: var(--round); padding: 1rem 1.2rem; box-shadow: var(--lift); }
+button.card { display: block; width: 100%; border: 0; text-align: left; }
+button.card:active { background: var(--inset); }
+.group { font-size: .95rem; font-weight: 600; color: var(--ink-2); padding: 0 .4rem; }
+/* The one glowing thing on a screen: what matters now. */
+.now {
+  position: relative; border: 2px solid transparent; border-radius: var(--round); padding: 1rem 1.2rem; box-shadow: var(--lift);
+  background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(115deg, #63c79b, #4aa8ff 45%, #8d8bff) border-box;
+}
+
+/* A round mark. Hatched means not known, dashed means possible but not checked. */
+.sign { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; flex: none; border-radius: 50%; background: var(--inset); color: var(--ink); }
+.sign.warm { background: var(--warm); color: #fff; } .sign.cold { background: var(--cold); color: #fff; } .sign.right { background: var(--right); color: #fff; }
+.sign.gas { background: var(--hazard); color: #fff; } .sign.blue { background: var(--blue); color: #fff; }
+.sign.unknown { background: var(--unknown); border: 1.5px solid #8d95a1; }
+.sign.maybe { background: none; border: 1.5px dashed var(--ink-2); }
+
+/* ----------------------------------------------------------------- buttons */
+.pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.7rem; padding: .35rem 1.15rem;
+  border: 0; border-radius: 99rem; background: var(--inset); font-weight: 600;
+}
+.pill:hover { filter: brightness(.96); }
+.night .pill:hover { filter: brightness(1.15); }
+.pill.solid { background: var(--blue); color: #fff; }
+.pill.dark { background: var(--ink); color: var(--card); }
+.pill .icon { width: 1.25em; height: 1.25em; }
+.circle { display: inline-grid; place-items: center; width: 2.7rem; height: 2.7rem; padding: 0; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--lift); font-weight: 680; }
+.circle.solid { background: var(--blue); color: #fff; }
+.buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* Two or three choices, one of them on. */
+.segments { display: flex; padding: .25rem; border-radius: 99rem; background: var(--card); box-shadow: var(--lift); }
+.segments button { flex: 1; min-height: 2.4rem; padding: .2rem 1rem; border: 0; border-radius: 99rem; background: none; color: var(--ink-2); font-weight: 600; }
+.segments button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+
+/* Words in a row; the chosen one is dark and sits on a pill. */
+.tabs { display: flex; gap: .2rem; overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: none; min-height: 2.5rem; padding: .2rem 1rem; border: 0; border-radius: 99rem; background: none; color: var(--ink-2); font-weight: 560; }
+.tabs button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 680; box-shadow: var(--lift); }
+
+/* The floating bar at the bottom. */
+.bar { display: flex; padding: .3rem; border-radius: 99rem; background: var(--card); box-shadow: 0 .25rem 1.4rem #1b233326; }
+.night .bar { box-shadow: 0 .25rem 1.4rem #0007; }
+.bar button { flex: 1; min-width: 5rem; min-height: 3.1rem; padding: .3rem .4rem .25rem; border: 0; border-radius: 99rem; background: none; display: grid; justify-items: center; align-content: center; gap: .1rem; font-size: .78rem; font-weight: 560; line-height: 1.1; }
+.bar button[aria-current] { background: var(--inset); font-weight: 680; }
+.bar button[aria-current] .icon { fill: currentColor; fill-opacity: .22; stroke-width: 2.2; }
+
+/* ------------------------------------------------------------------- lists */
+.list { padding: .25rem 1.2rem; }
+.list > * { display: flex; align-items: center; gap: .9rem; width: 100%; min-height: 3.5rem; padding: .6rem 0; border: 0; background: none; text-align: left; }
+.list > * + * { border-top: 1px solid var(--line); }
+.list .what { flex: 1; min-width: 0; }
+.list .what b { display: block; font-weight: 600; }
+.list small { display: block; font-size: .9rem; color: var(--ink-2); }
+
+/* A checkbox drawn as a switch. It takes effect at once, so there is no Save button. */
+.switch { appearance: none; flex: none; position: relative; width: 3rem; height: 1.7rem; margin: 0; border-radius: 99rem; background: #a5abb5; cursor: pointer; }
+.switch::after { content: ""; position: absolute; top: .2rem; left: .2rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: #fff; }
+.switch:checked { background: var(--blue-bright); }
+.switch:checked::after { left: 1.5rem; }
+
+input[type="range"] { appearance: none; height: 2.7rem; background: none; margin: 0; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: .85rem; border-radius: 99rem; background: linear-gradient(90deg, var(--blue-bright) var(--at, 100%), var(--track, #cdd2da) var(--at, 100%)); }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; margin-top: -.33rem; border-radius: 50%; background: #fff; border: 3px solid var(--blue-bright); }
+input[type="range"]::-moz-range-track { height: .85rem; border-radius: 99rem; background: var(--track, #cdd2da); }
+input[type="range"]::-moz-range-progress { height: .85rem; border-radius: 99rem; background: var(--blue-bright); }
+input[type="range"]::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #fff; border: 3px solid var(--blue-bright); }
+.night input[type="range"] { --track: #474e59; }
+
+.field { display: flex; align-items: center; gap: .4rem; padding: .3rem; border-radius: 99rem; background: var(--card); box-shadow: var(--lift); }
+.field input:not([type="file"]) { flex: 1; min-width: 0; min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 99rem; background: none; }
+.field .circle { box-shadow: none; }
+.field .circle:not(.solid) { background: var(--inset); }
+
+/* ----------------------------------------------------------- over the page */
+/* A small window: at the bottom on a phone, where a thumb is; in the middle on a large screen. */
+dialog { width: min(100% - 1.4rem, 34rem); max-height: min(86dvh, 56rem); overflow: auto; scrollbar-width: thin; margin: auto auto .8rem; border: 0; border-radius: 1.8rem; padding: 1.4rem 1.5rem; background: var(--card); color: var(--ink); }
+dialog::backdrop { background: #0b0f1680; }
+dialog.wide { width: min(100% - 1.4rem, 60rem); }
+@media (min-width: 700px) { dialog { margin: auto; } }
+.toast { position: fixed; left: 50%; bottom: 6.6rem; transform: translateX(-50%); z-index: 9; width: max-content; max-width: min(92vw, 32rem); padding: .65rem 1.3rem; border-radius: 1.4rem; background: #2b2f36; color: #fff; text-align: center; box-shadow: 0 .3rem 1.4rem #0004; }
+.popup-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .8rem; }
+.popup-top .circle { background: var(--inset); box-shadow: none; }

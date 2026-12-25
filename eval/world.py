@@ -35,6 +35,7 @@ class StepClock:
 
 class World:
     def __init__(self, trace: Trace, inv: Inventory, policy: Policy, folder: str | Path):
+        inv = inv.model_copy(update={"controls": []})      # a trace is watched, never acted on
         if trace.origin == "live":      # a recording is a replay, and every row says so
             inv = inv.model_copy(update={"devices": [
                 d.model_copy(update={"driver": "replay", "options": {"path": trace.session}}) for d in inv.devices]})

@@ -42,7 +42,7 @@ def edge_response(inv: Inventory, policy: Policy, folder: Path, releases: int = 
     d, c = hazard[0], hazard[0].channels[0]
     level = c.alarm.trigger * (0.6 if c.alarm.direction == "below" else 1.5)
     rng, gap = random.Random(seed), 150.0
-    only = inv.model_copy(update={"devices": [d]})
+    only = inv.model_copy(update={"devices": [d], "controls": []})
     base = simulated(only, seed, minutes=(releases * gap + 120) / 60)
     starts = [60 + n * gap + rng.uniform(0, 30) for n in range(releases)]
     rows = [(t, level if any(s <= t < s + 30 for s in starts) else v) for t, v in base.clean[c.channel_id]]

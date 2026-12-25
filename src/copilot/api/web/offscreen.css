@@ -1,0 +1,64 @@
+/* The black screen. Every lit pixel costs energy on an OLED panel, so the ground is true black, lines are
+   thin, and nothing is filled, shaded or moving. Our own colours, on black. */
+body[data-off] { background: #000; }
+body[data-off] > :not(#off, #hazard, #toast) { display: none !important; }
+#off { --o-ink: #c6cdd7; --o-dim: #848d99; --o-blue: #3e91ff; position: fixed; inset: 0; z-index: 8; overflow: hidden; background: #000; color: var(--o-ink); cursor: pointer; font-weight: 340; }
+#off.dim { --o-ink: #8e96a1; --o-dim: #737b86; --o-blue: #2f73cc; }
+#off button { border: 1px solid #39404a; background: #000; color: inherit; font-weight: 400; }
+#off button:active { border-color: var(--o-blue); }
+#off span { display: block; }
+
+.off-all { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto auto; gap: .5rem; padding: 1.1rem 1.8rem .8rem; }
+.off-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.off-time { min-width: 4rem; }
+.off-day { color: var(--o-dim); min-width: 4rem; text-align: right; }
+#off .off-origin:not(:empty) { border: 1px solid var(--sim); color: var(--sim); border-radius: 99rem; padding: .05rem .8rem; font-size: .84rem; }
+
+.off-main { display: flex; align-items: center; justify-content: space-between; gap: 1.4rem; min-height: 0; }
+.off-main > :first-child { display: grid; gap: .15rem; min-width: 0; }
+.off-room { font-size: 1.25rem; }
+#off .off-temp { font-size: clamp(4.5rem, 24vh, 9.5rem); font-weight: 220; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+#off .off-temp.unknown { font-size: 2.6rem; letter-spacing: 0; padding: 1.2rem 0; }
+.off-state { font-size: 1.1rem; }
+/* A small mark carries the colour; the words carry the meaning. */
+.off-state::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .5em; border-radius: 50%; border: 1.5px solid var(--o-dim); }
+.off-state[data-mood="warm"]::before { background: var(--warm); border-color: var(--warm); }
+.off-state[data-mood="cold"]::before { background: var(--cold); border-color: var(--cold); }
+.off-state[data-mood="right"]::before { background: var(--right); border-color: var(--right); }
+.off-state[data-mood="gas"]::before { background: var(--hazard); border-color: var(--hazard); }
+.off-damp { color: var(--o-dim); }
+#off .off-gas { display: flex; align-items: center; gap: .45rem; color: var(--o-dim); }
+#off .off-gas[data-state="shield_off"] { color: var(--o-ink); }
+.off-gas .icon { width: 1.2em; height: 1.2em; stroke-width: 1.5; }
+
+.off-side { display: grid; justify-items: center; gap: .5rem; }
+.off-pill { display: grid; justify-items: center; align-content: space-between; width: 8.4rem; padding: .35rem; border: 1px solid #39404a; border-radius: 99rem; text-align: center; }
+#off .off-pill button { width: 100%; height: 4.6rem; border: 0; background: none; border-radius: 99rem; font-size: 2.3rem; font-weight: 250; line-height: 1; color: var(--o-blue); }
+.off-set { font-size: 2.1rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.off-pill small { color: var(--o-dim); font-size: .85rem; }
+#off [data-gone] { visibility: hidden; }        /* keeps its place, so nothing jumps under a finger */
+#off .off-stop { border: 0; color: var(--o-dim); padding: .5rem 1rem; }
+
+.off-rooms { display: flex; gap: .7rem; }
+#off .off-rooms button { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 50%; border-color: transparent; color: var(--o-dim); }
+#off .off-rooms button[aria-pressed="true"] { border-color: var(--o-blue); color: var(--o-blue); }
+.off-rooms .icon { stroke-width: 1.4; }
+.off-note { color: var(--o-dim); font-size: .95rem; }
+.off-bottom { display: flex; gap: .7rem; }
+#off .off-button { flex: 1; display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.2rem; padding: .3rem .8rem; border-radius: 99rem; }
+#off .off-button.main { border-color: var(--o-blue); color: var(--o-blue); }
+.off-button .icon { stroke-width: 1.5; width: 1.3em; height: 1.3em; }
+.off-proto { color: var(--o-dim); font-size: .74rem; }
+
+/* Upright, as on a phone: the same parts, one hand. */
+@media (max-width: 760px), (orientation: portrait) {
+  .off-all { padding: 1rem 1.2rem max(.8rem, env(safe-area-inset-bottom)); }
+  .off-top { display: grid; grid-template-columns: 1fr auto; gap: .3rem; }
+  #off .off-origin { grid-row: 2; grid-column: 1 / -1; justify-self: start; }
+  .off-main { align-items: center; }
+  #off .off-temp { font-size: 6rem; }
+  .off-pill { width: 6.8rem; }
+  .off-bottom { flex-wrap: wrap; }
+  #off .off-button { font-size: .95rem; padding-inline: .6rem; }
+  #off .off-button.main { flex-basis: 100%; }
+}

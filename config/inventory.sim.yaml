@@ -18,6 +18,27 @@ zones:
       {x: 5, y: 0, width: 3.6, depth: 4, kind: bedroom, openings: [
         {kind: window, wall: east, at: 0.45, width: 1.4}, {kind: door, wall: west, at: 0.8, width: 0.9}]}
 
+# A person sets these from the monitor. The edge process does the switching, and no model ever can.
+controls:
+  - control_id: living-ac
+    zone_id: living
+    label: air conditioner
+    driver: sim                           # moves the simulated temperature in this room
+    channel_id: living.temp
+    can: [cool]
+    min_c: 18
+    max_c: 30
+    min_switch_s: 10                      # short for the simulation. A real compressor needs minutes.
+  - control_id: bedroom-ac
+    zone_id: bedroom
+    label: heat pump
+    driver: sim
+    channel_id: bedroom.temp
+    can: [cool, heat]
+    min_c: 18
+    max_c: 30
+    min_switch_s: 10
+
 devices:
   - device_id: sim-climate-living
     model: SIM-CLIMATE

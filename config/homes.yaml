@@ -1,0 +1,8 @@
+# The homes one dashboard looks after. Each home has its own sensors, its own edge
+# process and its own database file (data/homes/<id>.db), so nothing is shared by accident.
+# Use the flat's name as the label, never a tenant's.
+name: Simulated building
+homes:
+  flat-101: {label: Flat 101, floor: First floor, inventory: inventory.sim.yaml}
+  flat-102: {label: Flat 102, floor: First floor, inventory: inventory.sim-studio.yaml}
+  flat-201: {label: Flat 201, floor: Second floor, inventory: inventory.sim-family.yaml}

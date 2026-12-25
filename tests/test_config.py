@@ -3,7 +3,7 @@ import yaml
 from conftest import CONFIG
 
 from copilot.contracts import Inventory
-from copilot.policy import ConfigError, check_inventory, load_scenarios
+from copilot.policy import ConfigError, check_inventory, load_building, load_inventory, load_scenarios
 
 
 def device(**kw):
@@ -19,10 +19,13 @@ def inventory(dev, **kw):
         devices=[dev], **kw))
 
 
-def test_scenarios_only_touch_known_channels(inv):
-    for s in load_scenarios(CONFIG).values():
-        for i in s.injections:
-            inv.channel(i.channel_id)
+def test_every_home_has_at_least_one_scenario_and_the_first_has_all(policy):
+    homes = load_building(CONFIG).homes
+    scenarios = load_scenarios(CONFIG).values()
+    fits = {h: [all(i.target(load_inventory(CONFIG / cfg.inventory, policy.lexicon)) for i in s.injections)
+                for s in scenarios] for h, cfg in homes.items()}
+    assert all(any(f) for f in fits.values())
+    assert all(fits["flat-101"])
 
 
 def test_emergency_number_is_required():
@@ -68,3 +71,13 @@ def test_a_real_co2_sensor_may_claim_co2(policy):
     dev = device(model="SCD41", channel=dict(
         measurand="co2", unit="ppm", may_claim=["co2"], hazard=False, alarm=None, selective=True, calibration="factory"))
     check_inventory(inventory(dev), policy.lexicon)
+
+
+def test_the_kit_runs_one_real_home_and_labels_the_others_as_simulated(policy, monkeypatch):
+    from copilot.contracts import Origin
+    from copilot.policy import load_building
+    from copilot.sensors.registry import origin_of
+    monkeypatch.setenv("COPILOT_HOMES_FILE", "homes.kit.yaml")
+    origins = {h: {origin_of(d.driver) for d in load_inventory(CONFIG / home.inventory, policy.lexicon).devices}
+               for h, home in load_building(CONFIG).homes.items()}
+    assert origins == {"flat-101": {Origin.LIVE}, "flat-102": {Origin.SIM}, "flat-201": {Origin.SIM}}

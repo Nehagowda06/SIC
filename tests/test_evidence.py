@@ -142,3 +142,63 @@ def test_an_unprompted_answer_does_not_mention_a_missing_trend(build, history):
     asked = build("x", focus=Route(**where))
     unasked = build("x", focus=Route(**where, trend_optional=True))
     assert kinds(asked, "unavailable") and not kinds(unasked, "unavailable")
+
+
+# ---------------------------------------------------------------- what a person set
+
+def set_to(api_store, history, zone, target, doing):
+    api_store.add_setpoint(zone, target)
+    history.store.log_climate(control_id=f"{zone}-ac", zone_id=zone, doing=doing, target_c=target, temp_c=26.0,
+                              reason=None, session_id="s1", ts_utc="2026-12-24T10:00:00+00:00")
+
+
+def test_a_set_temperature_is_evidence_of_a_wish_not_a_reading(build, history, api_store):
+    history.rooms(temp=27.0)
+    set_to(api_store, history, "living", 24.0, "cooling")
+    p = build("What is the living room set to?")
+    (s,) = kinds(p, "setting")
+    assert (s.value, s.zone_id, s.channel_ids, s.state_label) == (24.0, "living", [], "The air conditioner is cooling.")
+    assert "ac_cooling" not in p.allowed_actions                # it already does that
+
+
+def test_nothing_set_and_nothing_to_set_are_different_gaps(build, history, inv, policy):
+    history.rooms()
+    p = build("What is the living room thermostat set to?")
+    assert "Nobody has set" in next(i.reason for i in kinds(p, "unavailable") if i.quantity == "set_temperature")
+    bare = inv.model_copy(update={"controls": []})
+    assert route("What is the thermostat set to?", bare, policy.lexicon).abstain_on == ["set_temperature"]
+
+
+# ----------------------------------------------------------- the question before this one
+
+@pytest.mark.parametrize("first, then, zones, quantities", [
+    ("How humid is the living room?", "And the bedroom?", ["bedroom"], ["relative_humidity"]),
+    ("What is the temperature in the bedroom?", "and what about now", ["bedroom"], ["air_temperature"]),
+    ("How are my rooms?", "What about the bedroom?", ["bedroom"], None),
+])
+def test_a_short_question_leans_on_the_one_before(build, history, first, then, zones, quantities):
+    history.rooms()
+    p = build(then, earlier=build(first))
+    assert p.earlier_question == first and p.about_zones == zones
+    if quantities:
+        assert p.about == quantities and {i.quantity for i in kinds(p, "measured")} == set(quantities)
+
+
+def test_what_could_not_be_answered_stays_unanswerable(build, history):
+    history.rooms()
+    p = build("And the bedroom?", earlier=build("What is the CO2 in the living room?"))
+    assert p.must_abstain_on == ["co2"] and p.about == ["co2"]
+
+
+@pytest.mark.parametrize("then", ["What is the humidity?", "What should I do?", "I am too hot and I cannot sleep"])
+def test_a_question_that_stands_alone_is_not_bent(build, history, then):
+    history.rooms()
+    p = build(then, earlier=build("What is the CO2 in the bedroom?"))
+    assert p.earlier_question is None and "co2" not in p.must_abstain_on
+
+
+def test_the_time_of_day_is_left_out_when_the_clock_is_not_set(api_store, inv, policy, clock, history):
+    history.rooms()
+    pack = PackBuilder(api_store, inv, policy, policy.default_profile, boot_id=clock.boot_id, now_ns=clock.mono_ns(),
+                       now_utc=clock.utc(), clock_ok=False).build("How are my rooms?")
+    assert pack.part_of_day is None

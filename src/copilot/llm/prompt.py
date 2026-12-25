@@ -15,10 +15,17 @@ from copilot.policy import Policy
 from .base import LLMRequest
 
 
-def build_request(pack: EvidencePack, policy: Policy, images: list[bytes] = ()) -> LLMRequest:
-    system = files("copilot.llm").joinpath("prompts/system.md").read_text(encoding="utf-8")
+def build_request(pack: EvidencePack, policy: Policy, images: list[bytes] = (), trained: bool = False) -> LLMRequest:
+    """`trained` is our own model. It learned the rules in training, so its prompt is short, which matters on a Pi.
+
+    training/build.py makes its examples with this same function, so what the model
+    sees in use is exactly what it was trained on.
+    """
+    system = files("copilot.llm").joinpath(f"prompts/{'own' if trained else 'system'}.md").read_text(encoding="utf-8")
     body = {
         "question": pack.question,
+        **({"earlier_question": pack.earlier_question} if pack.earlier_question else {}),
+        **({"part_of_day": pack.part_of_day} if pack.part_of_day else {}),
         "evidence": [_item(i) for i in pack.items if i.quality != Quality.INVALID and not i.stale],
         "must_say_unknown": pack.must_abstain_on,
         "allowed_actions": {a: policy.actions.actions[a].text for a in pack.allowed_actions},
@@ -26,7 +33,7 @@ def build_request(pack: EvidencePack, policy: Policy, images: list[bytes] = ()) 
     }
     if images:
         body["photo_categories"] = policy.lexicon.visual_categories
-    return LLMRequest(pack=pack, system=system, prompt=json.dumps(body, ensure_ascii=False, indent=1),
+    return LLMRequest(pack=pack, system=system, prompt=json.dumps(body, ensure_ascii=False, separators=(",", ":")),
                       images=list(images), schema=response_schema([i.handle for i in pack.items], pack.allowed_actions))
 
 

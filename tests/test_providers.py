@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from copilot.llm import GeminiProvider, OpenAICompatProvider, create_provider, pipeline
+from copilot.llm import GeminiProvider, OpenAICompatProvider, RawResult, create_chain, create_provider, pipeline
 from copilot.llm.http import ProviderError
 from copilot.llm.openai_compat import leaves_this_network
 from copilot.llm.prompt import build_request
@@ -92,3 +92,54 @@ def test_gemini_without_a_key_is_refused(policy, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(ValueError, match="GEMINI_API_KEY"):
         create_provider("gemini", policy)
+
+
+# ------------------------------------------------------- our own model, and what follows it
+
+class Canned:
+    hosted, sees_images = False, False
+
+    def __init__(self, name, text, trained=False):
+        self.name, self.text, self.trained, self.asked = name, text, trained, []
+
+    def generate(self, request):
+        self.asked.append(request)
+        if isinstance(self.text, Exception):
+            raise self.text
+        return RawResult(text=self.text, model=self.name)
+
+
+BAD = json.dumps({"claims": [{"type": "measurement", "text": "CO is 40 ppm, the room is safe.", "evidence": ["E1"],
+                              "quantity": "carbon_monoxide", "value": 40, "unit": "ppm"}]})
+
+
+@pytest.mark.parametrize("first", [ProviderError("no answer"), "not json", BAD])
+def test_the_next_model_answers_when_the_first_fails(pack, inv, policy, first):
+    own, spare = Canned("own", first, trained=True), Canned("local", GOOD)
+    out = pipeline.run_chain([own, spare], pack, inv, policy)
+    assert out.note is None and out.provider == "local" and len(out.failed) == 1 and out.failed[0].startswith("own: ")
+
+
+def test_the_next_model_is_not_asked_when_the_first_is_fine(pack, inv, policy):
+    own, spare = Canned("own", GOOD, trained=True), Canned("local", GOOD)
+    assert pipeline.run_chain([own, spare], pack, inv, policy).provider == "own" and spare.asked == []
+
+
+def test_when_every_model_fails_the_built_in_answer_stays(pack, inv, policy):
+    out = pipeline.run_chain([Canned("own", ProviderError("x")), Canned("local", BAD)], pack, inv, policy)
+    assert out.note and out.provider == "local"
+
+
+def test_our_own_model_gets_the_short_prompt_it_was_trained_on(pack, policy):
+    short, long = build_request(pack, policy, trained=True), build_request(pack, policy)
+    assert len(short.system) < 500 < len(long.system)
+    assert short.prompt == long.prompt and short.schema == long.schema
+
+
+def test_a_chain_is_read_from_its_setting(policy, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("LOCAL_LLM_MODEL", "m")
+    assert [p.name for p in create_chain("own, local,gemini", policy)] == ["own", "local", "gemini"]
+    assert create_chain("template", policy) == create_chain("", policy) == []
+    with pytest.raises(ValueError):
+        create_chain("own,own", policy)

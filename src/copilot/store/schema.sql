@@ -84,6 +84,18 @@ CREATE TABLE IF NOT EXISTS events (
     ended_utc      TEXT
 );
 
+CREATE TABLE IF NOT EXISTS climate_log (       -- every change of what a control is doing, newest last
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    control_id TEXT NOT NULL,
+    zone_id    TEXT NOT NULL,
+    doing      TEXT NOT NULL CHECK (doing IN ('cooling', 'heating', 'idle', 'off', 'held', 'failed')),
+    target_c   REAL,
+    temp_c     REAL,
+    reason     TEXT,
+    session_id TEXT NOT NULL,
+    ts_utc     TEXT NOT NULL
+);
+
 -- Raw observations and their flags are append-only (DESIGN.md rule 7).
 CREATE TRIGGER IF NOT EXISTS observations_no_update BEFORE UPDATE ON observations
     BEGIN SELECT RAISE(ABORT, 'observations are append-only'); END;
@@ -144,7 +156,8 @@ CREATE TABLE IF NOT EXISTS responses (
     first_pass_ok INTEGER NOT NULL,
     gate_json     TEXT NOT NULL,
     latency_ms    REAL NOT NULL,
-    ts_utc        TEXT NOT NULL
+    ts_utc        TEXT NOT NULL,
+    failed        TEXT NOT NULL DEFAULT '[]'   -- JSON: models asked before this one, and what went wrong
 );
 
 CREATE TABLE IF NOT EXISTS snapshots (
@@ -152,6 +165,63 @@ CREATE TABLE IF NOT EXISTS snapshots (
     path   TEXT NOT NULL,
     source TEXT NOT NULL,                      -- e.g. upload
     sha256 TEXT NOT NULL,
+    ts_utc TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS setpoints (         -- what a person asked for; the newest row of a room counts
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    zone_id  TEXT NOT NULL,
+    target_c REAL,                             -- NULL switches the control off
+    ts_utc   TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (          -- from a tenant to the building manager
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind        TEXT NOT NULL,
+    zone_id     TEXT,
+    text        TEXT NOT NULL,
+    urgent      INTEGER NOT NULL,
+    state       TEXT NOT NULL CHECK (state IN ('new', 'seen', 'working', 'done')),
+    context     TEXT NOT NULL,                 -- JSON: what the rooms were like at that moment
+    ts_utc      TEXT NOT NULL,
+    updated_utc TEXT NOT NULL,
+    read_utc    TEXT                           -- when the tenant last opened it
+);
+
+CREATE TABLE IF NOT EXISTS message_replies (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    author     TEXT NOT NULL CHECK (author IN ('resident', 'staff')),
+    private    INTEGER NOT NULL DEFAULT 0,     -- a staff note the tenant never sees
+    text       TEXT NOT NULL,
+    ts_utc     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notices (           -- from the building manager to this home
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    text     TEXT NOT NULL,
+    ts_utc   TEXT NOT NULL,
+    read_utc TEXT
+);
+
+CREATE TABLE IF NOT EXISTS monitors (          -- screens allowed to show this home
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    label       TEXT NOT NULL,
+    token_hash  TEXT NOT NULL UNIQUE,
+    paired_utc  TEXT NOT NULL,
+    seen_utc    TEXT,
+    removed_utc TEXT
+);
+
+CREATE TABLE IF NOT EXISTS service_log (       -- what an engineer did here
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id TEXT,
+    text       TEXT NOT NULL,
+    ts_utc     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tenancies (         -- a new tenant sees nothing from before the newest row
+    id     INTEGER PRIMARY KEY AUTOINCREMENT,
     ts_utc TEXT NOT NULL
 );
 

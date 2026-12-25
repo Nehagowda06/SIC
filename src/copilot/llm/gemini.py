@@ -16,6 +16,7 @@ BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 class GeminiProvider:
     name = "gemini"
+    trained = False
     hosted = True
     sees_images = True
 

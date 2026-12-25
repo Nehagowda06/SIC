@@ -1,5 +1,7 @@
 // The Engineer pages: how the sensors, the answers and the checks really work.
 import { ago, api, clockTime, h, put } from "../shared/dom.js";
+import { at } from "./here.js";
+import { icon, popup, sign } from "../shared/ui.js";
 import { flagLabel } from "./answers.js";
 
 const $ = (id) => document.getElementById(id);
@@ -8,16 +10,43 @@ const facts = (pairs) => h("dl", { class: "facts" }, pairs.filter(([, v]) => v !
 const flat = (o) => Object.entries(o ?? {}).filter(([, v]) => v !== null).map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`).join(", ");
 
 /* ---------------------------------------------------------------- sensors */
+// The checks every reading goes through, in the words of a check-up.
+const CHECKS = [["READ_FAILED", "Answers"], ["OUT_OF_RANGE", "Inside its range"], ["SPIKE", "No sudden jump"], ["STUCK", "Value changes", (c) => c.stuck_after_s],
+  ["DRIFT_CANDIDATE", "No slow shift", (c) => c.drift], ["WARMING_UP", "Warmed up", (c) => c.warmup_s || c.burn_in_s], ["UNCALIBRATED", "Calibrated"], ["CLOCK_UNSYNCED", "Clock is set"]];
+
+function verdict(x) {
+  const newest = x.rows[0];
+  if (!newest) return ["unknown", "", "No readings yet"];
+  if (newest.age_s > x.config.stale_after_s) return ["unknown", "", `Stopped answering ${ago(newest.age_s)}`];
+  const failed = Object.keys(newest.flags).map(flagLabel).join(", ");
+  if (newest.quality === "invalid") return ["gas", "close", `Not used: ${failed.toLowerCase()}`];
+  if (newest.quality === "degraded") return ["warm", "warning", `Usable with care: ${failed.toLowerCase()}`];
+  return ["right", "check", "Passed every check"];
+}
+function checkList(x) {
+  const newest = x.rows[0], silent = !newest || newest.age_s > x.config.stale_after_s;
+  return h("ul", { class: "checks" }, CHECKS.map(([flag, label, applies]) => {
+    const how = silent ? "unknown" : applies && !applies(x.config) ? "none" : flag in newest.flags ? "failed" : "passed";
+    return h("li", {}, { unknown: sign("", "unknown"), none: sign("info"), failed: sign("close", "gas"), passed: sign("check", "right") }[how],
+      h("span", {}, label, how !== "passed" && h("small", {}, { unknown: "Not known", none: "Not checked", failed: "Did not pass" }[how])));
+  }));
+}
+
 async function loadSensors() {
-  const s = await api("api/sensors");
+  const s = await at("api/sensors");
   $("session-facts").textContent = `Session ${s.session_id}. ${s.clock_ok ? "The clock is set." : "The clock is not set, so times may be wrong."}`;
   const open = new Set([...document.querySelectorAll("details.sensor[open]")].map((d) => d.dataset.id));
+  const passed = s.channels.filter((x) => verdict(x)[0] === "right").length, all = passed === s.channels.length;
+  put($("check"), all ? sign("check", "right") : sign("sensor", "warm"),
+    h("h2", {}, all ? "Every sensor passed" : `${passed} of ${s.channels.length} passed every check`),
+    h("p", { class: "quiet" }, `Newest reading of each sensor, checked at ${clockTime(new Date())}.`),
+    h("button", { type: "button", class: "pill solid", onclick: () => loadSensors() }, "Check all"));
   put($("sensor-list"), s.channels.map((x) => {
-    const c = x.config, newest = x.rows[0], bad = x.rows.filter((r) => r.quality === "invalid").length;
-    return h("details", { class: "sensor", "data-id": c.channel_id, open: open.has(c.channel_id) },
-      h("summary", {}, h("b", {}, c.channel_id), h("span", {}, `${x.model}, ${x.zone}`),
-        h("span", { class: "quiet" }, newest ? `${bad} of the last ${x.rows.length} readings not used` : "No readings yet")),
-      h("div", { class: "inside" },
+    const c = x.config, newest = x.rows[0], bad = x.rows.filter((r) => r.quality === "invalid").length, [kind, mark, words] = verdict(x);
+    return h("details", { class: "card sensor", "data-id": c.channel_id, open: open.has(c.channel_id) },
+      h("summary", {}, sign(mark, kind), h("span", {}, h("b", {}, c.channel_id), h("small", {}, `${words}. ${x.model}, ${x.zone}. `
+        + (newest ? `${bad} of the last ${x.rows.length} readings not used.` : ""))), icon("next")),
+      h("div", { class: "inside" }, checkList(x),
         facts([["Measures", c.measurand.replaceAll("_", " ")], ["Unit", c.unit], ["Driver", x.driver], ["Wiring", flat(x.bus) || "None, simulated"],
           ["Read every", `${x.interval_s} s, gives up after ${x.timeout_s} s`], ["Range", c.range.join(" to ")], ["Accuracy", c.accuracy === null ? "Not stated" : `± ${c.accuracy}`],
           ["Resolution", c.resolution], ["Too old after", `${c.stale_after_s} s`], ["Stuck after", c.stuck_after_s ? `${c.stuck_after_s} s without change` : "Not checked"],
@@ -40,33 +69,33 @@ const RULE = {
 const FROM = { monitor: "Resident", dashboard: "Dashboard", event: "Noticed by itself" };
 
 async function loadAnswers() {
-  const list = await api("api/answers");
-  put($("log"), list.length ? table(["Time", "From", "Question", "Made by", "Took", "Shown", "Held back", ""], list.map((a) => h("tr", {},
-    h("td", {}, clockTime(a.asked_utc)), h("td", {}, FROM[a.asked_from]), h("td", {}, a.question ?? "Private"),
-    h("td", {}, a.provider === "template" ? "Built-in answers" : `${a.model}${a.is_fallback ? ", not used" : ""}`),
-    h("td", {}, a.latency_ms < 1000 ? `${Math.round(a.latency_ms)} ms` : `${(a.latency_ms / 1000).toFixed(1)} s`), h("td", {}, a.kept),
-    h("td", {}, a.held_back.join(", ") || "None"),
-    h("td", {}, a.question && h("button", { type: "button", onclick: () => showTrace(a.response_id) }, "Open")))))
-    : h("p", { class: "quiet" }, "No questions yet. Ask one on the Manager page."));
+  const list = await at("api/answers");
+  put($("log"), list.length ? list.map((a) => {
+    const took = a.latency_ms < 1000 ? `${Math.round(a.latency_ms)} ms` : `${(a.latency_ms / 1000).toFixed(1)} s`;
+    const maker = a.provider === "template" ? "Built-in answers" : `${a.model}${a.is_fallback ? ", not used" : ""}`;
+    const inside = [sign(a.asked_from === "event" ? "bell" : a.question ? "ask" : "eye", a.held_back.length ? "warm" : ""),
+      h("span", { class: "what" }, h("b", {}, a.question ?? "A resident's question"), h("small", {}, `${clockTime(a.asked_utc)}, ${FROM[a.asked_from].toLowerCase()}. ${maker}, ${took}. ${a.kept} shown, `
+        + (a.held_back.length ? `held back by ${a.held_back.join(", ")}.` : "none held back.")))];
+    return a.question ? h("button", { type: "button", onclick: () => showTrace(a.response_id) }, inside, icon("next")) : h("div", {}, inside, h("small", {}, "Private"));
+  }) : h("p", { class: "quiet" }, "No questions yet. Ask one on the Manager's Overview page."));
 }
 
 async function showTrace(id) {
-  const t = await api(`api/answers/${id}`);
+  const t = await at(`api/answers/${id}`);
+  const before = t.failed?.length ? ` Asked first: ${t.failed.join("; ")}` : "";
   const verdict = { accept: "Shown", accept_templated: "Shown in our words", reject: "Blocked" };
-  put($("trace"),
-    h("h2", {}, t.question),
-    h("p", { class: "quiet" }, `${t.provider === "template" ? "Built-in answers, no model" : `Model: ${t.model}`}. ${t.attempts} ${t.attempts === 1 ? "try" : "tries"}. ${t.note ?? ""}`),
+  popup(t.question, h("div", { class: "trace" },
+    h("p", { class: "quiet" }, `${t.provider === "template" ? "Built-in answers, no model" : `Model: ${t.model}`}. ${t.attempts} ${t.attempts === 1 ? "try" : "tries"}. ${t.note ?? ""}${before}`),
     h("div", {}, h("h3", {}, "What the gate decided"), h("p", { class: "quiet" }, "Blocked wording is shown here only. It was never on a resident's screen."),
       t.decisions.map((d) => h("div", { class: `decision ${d.status}` }, h("b", {}, d.added_by_gate ? "Added by the gate" : verdict[d.status]),
         h("div", {}, d.status === "reject" ? h("q", {}, d.said ?? "The whole reply") : d.shown),
         d.status !== "accept" && !d.added_by_gate && h("small", {}, `${d.rule}, ${RULE[d.rule]}: ${d.detail}.`),
         d.evidence.length > 0 && h("small", {}, `Evidence: ${d.evidence.join(", ")}`)))),
-    h("div", { class: "sheet" }, h("h3", {}, "The evidence pack"), table(["Handle", "About", "Kind", "Value", "Quality", "Readings"], t.evidence.map((e) => h("tr", {},
+    h("div", { class: "scroll" }, h("h3", {}, "The evidence pack"), table(["Handle", "About", "Kind", "Value", "Quality", "Readings"], t.evidence.map((e) => h("tr", {},
       h("td", {}, e.handle), h("td", {}, e.label), h("td", {}, e.metric ?? e.kind.replace("_", " ")), h("td", {}, e.shown ?? e.reason ?? e.text ?? ""),
       h("td", {}, [e.quality, ...(e.flags ?? []).map(flagLabel)].join(", ")), h("td", {}, e.n_used ? `${e.n_used} used, ${e.n_excluded} left out` : ""))))),
-    h("details", { class: "sheet" }, h("summary", {}, "The request a model gets"), h("pre", {}, `${t.system}\n\n${t.prompt}`)),
-    h("details", { class: "sheet" }, h("summary", {}, "The reply, exactly as it came"), h("pre", {}, t.raw_output)));
-  $("trace").scrollIntoView({ behavior: "smooth" });
+    h("details", {}, h("summary", {}, "The request a model gets"), h("pre", {}, `${t.system}\n\n${t.prompt}`)),
+    h("details", {}, h("summary", {}, "The reply, exactly as it came"), h("pre", {}, t.raw_output))), { wide: true });
 }
 
 /* ---------------------------------------------------------------- compare */
@@ -74,22 +103,22 @@ $("compare-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const button = e.target.querySelector("button");
   button.disabled = true;
-  put($("compare"), h("p", { class: "quiet" }, "Asking the model twice. On a small device this can take a minute."));
+  put($("compare"), h("p", { class: "card quiet" }, "Asking the model twice. On a small device this can take a minute."));
   try {
-    const r = await api("api/compare", { method: "POST", json: { question: $("compare-question").value } });
+    const r = await at("api/compare", { method: "POST", json: { question: $("compare-question").value } });
     const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
     put($("compare"),
-      r.canned && h("p", {}, "These are prepared test replies, not a real model."),
+      r.canned && h("p", { class: "card" }, "These are prepared test replies, not a real model."),
       h("div", { class: "versus" },
-        h("div", { class: "unchecked" }, h("h2", {}, "The model on its own"), h("p", { class: "quiet" }, `Not checked. Residents never see this. ${seconds(r.direct.latency_ms)}`),
+        h("div", { class: "card unchecked" }, h("h2", {}, "The model on its own"), h("p", { class: "quiet" }, `Not checked. Residents never see this. ${seconds(r.direct.latency_ms)}`),
           h("ul", {}, r.direct.claims.map((c) => h("li", {}, c.text)))),
-        h("div", {}, h("h2", {}, "With evidence and the gate"), h("p", { class: "quiet" }, `What a resident would see. ${seconds(r.ours.latency_ms)}`),
+        h("div", { class: "card" }, h("h2", {}, "With evidence and the gate"), h("p", { class: "quiet" }, `What a resident would see. ${seconds(r.ours.latency_ms)}`),
           h("ul", {}, r.ours.claims.map((c) => h("li", {}, c.text, c.caveats.length > 0 && h("small", { class: "quiet" }, ` ${c.caveats.join(" ")}`)))),
           r.ours.note && h("p", { class: "quiet" }, `${r.ours.note} The built-in answer is shown instead.`))),
-      r.ours.held_back.length > 0 && h("div", {}, h("h2", {}, "What the gate stopped"),
+      r.ours.held_back.length > 0 && h("div", { class: "card" }, h("h2", {}, "What the gate stopped"),
         r.ours.held_back.map((d) => h("div", { class: "decision reject" }, h("b", {}, d.rule), h("div", {}, h("q", {}, d.said ?? "The whole reply")), h("small", {}, `${RULE[d.rule]}: ${d.detail}.`)))));
   } catch (err) {
-    put($("compare"), h("p", {}, err.message));
+    put($("compare"), h("p", { class: "card" }, err.message));
   } finally { button.disabled = false; }
 });
 
@@ -115,8 +144,8 @@ async function loadKpis() {
       h("p", {}, `${new Date(run.created_utc).toLocaleString()}. ${run.sessions} ${run.origin === "live" ? "recorded" : "simulated"} sessions. ${run.provider === "template" ? "No model." : `Model: ${run.model}.`}`),
       h("ul", {}, run.caveats.map((c) => h("li", {}, c)))]
     : [h("h2", {}, "Nothing has been measured yet"), h("p", {}, "Run python -m eval.run on this computer, then open this page again.")]);
-  put($("kpi-list"), Object.entries(GROUPS).map(([group, title]) => [h("h2", { style: "margin: 1.4rem 0 .6rem" }, title),
-    ...Object.entries(definitions).filter(([, k]) => k.group === group).map(([id, k]) => {
+  put($("kpi-list"), Object.entries(GROUPS).map(([group, title]) => [h("h2", { class: "group" }, title),
+    h("div", { class: "card" }, Object.entries(definitions).filter(([, k]) => k.group === group).map(([id, k]) => {
       const v = run?.kpis[id];
       return h("div", { class: "kpi" },
         h("div", {}, h("b", {}, k.name), h("small", {}, k.question)),
@@ -124,9 +153,12 @@ async function loadKpis() {
           !run?.reportable && k.needs.length > 0 && h("small", {}, `A real result needs ${k.needs.map((n) => NEEDS[n]).join(", ")}.`)),
         h("div", {}, h("small", {}, `Target: ${k.target}`)),
         h("details", {}, h("summary", {}, "How it is worked out"), h("p", {}, k.how), k.source && h("p", {}, "Source: ", h("a", { href: k.source.url, rel: "noreferrer" }, k.source.name)), v && detailView(v.detail)));
-    })]).flat());
+    }))]));
 }
 
 export const ENGINEER = {
-  sensors: ["Sensors", loadSensors], answers: ["Answers", loadAnswers], compare: ["Compare", async () => {}], kpis: ["KPIs", loadKpis],
+  sensors: ["Sensors", "sensor", "A check-up of every sensor. Open one to see its checks, set-up and newest readings.", loadSensors],
+  answers: ["Answers", "list", "How each answer was made. Residents' questions are counted here, but their wording stays private.", loadAnswers],
+  compare: ["Compare", "compare", "The same model gets the same readings twice: on its own, and through the evidence pack and the gate. Start a fault on the Signals page first to see the difference.", null],
+  kpis: ["KPIs", "chart", "What we promised to measure, and the last saved run of the evaluation.", loadKpis],
 };

@@ -1,5 +1,6 @@
 import io
 import json
+import re
 import time
 
 import pytest
@@ -52,13 +53,19 @@ RESIDENT = {
     ("GET", "/api/home/limits"), ("POST", "/api/home/ask"), ("GET", "/api/home/ask/{ask_id}"),
     ("POST", "/api/home/alerts/{alert_id}/ack"), ("GET", "/api/profile"), ("PUT", "/api/profile"),
     ("POST", "/api/snapshots"), ("GET", "/api/session"), ("POST", "/api/session"), ("DELETE", "/api/session"),
+    ("PUT", "/api/home/climate/{zone_id}"), ("GET", "/api/home/messages"), ("POST", "/api/home/messages"),
+    ("POST", "/api/home/messages/read"), ("POST", "/api/home/messages/{message_id}/reply"), ("POST", "/api/pair"),
 }
 STAFF = [
     ("GET", "/api/state"), ("GET", "/api/stream"), ("GET", "/api/overview"), ("GET", "/api/inventory"),
     ("GET", "/api/sensors"), ("GET", "/api/series?channel_id=living.temp"), ("POST", "/api/ask"),
     ("GET", "/api/ask/1"), ("GET", "/api/evidence/1/E1"), ("GET", "/api/answers"), ("GET", "/api/answers/1"),
     ("GET", "/api/alerts"), ("POST", "/api/alerts/1/ack"), ("GET", "/api/dev/scenarios"), ("POST", "/api/dev/inject"),
-    ("GET", "/api/kpis"), ("POST", "/api/compare"),
+    ("GET", "/api/kpis"), ("POST", "/api/compare"), ("GET", "/api/building"), ("GET", "/api/building/messages"),
+    ("GET", "/api/building/sensors"), ("GET", "/api/building/monitors"), ("POST", "/api/building/notices"),
+    ("POST", "/api/pairing"), ("DELETE", "/api/monitors/1"), ("POST", "/api/new-tenant"),
+    ("POST", "/api/messages/1/state"), ("POST", "/api/messages/1/reply"), ("GET", "/api/service"),
+    ("POST", "/api/service"),
 ]
 
 
@@ -82,6 +89,7 @@ def test_every_other_route_is_a_known_resident_route(monitor):
     assert RESIDENT <= found and len(found - RESIDENT) >= 15
     for method, path in found - RESIDENT:
         url = path.replace("{ask_id}", "1").replace("{alert_id}", "1").replace("{response_id}", "1").replace("{handle}", "E1")
+        url = url.replace("{message_id}", "1").replace("{monitor_id}", "1")
         assert monitor.request(method, url, json={}).status_code == 401, path
 
 
@@ -339,6 +347,13 @@ def test_photos_are_off_without_a_model_that_can_see(monitor):
     assert monitor.post("/api/snapshots", content=photo()).status_code == 409
 
 
+def test_photos_are_listed_as_a_limit_only_when_they_are(make, history, monitor):
+    limit = "What is in the photo"
+    assert limit in [x["label"] for x in monitor.get("/api/home/limits").json()]
+    seeing = make(ScriptedProvider(["{}"]))
+    assert limit not in [x["label"] for x in seeing.get("/api/home/limits").json()]
+
+
 def test_a_hosted_model_needs_two_permissions(make, history, monkeypatch):
     history.rooms()
     model = Sees([VISUAL])
@@ -408,3 +423,48 @@ def test_kpis_come_only_from_the_saved_run(staff, tmp_path):
     (tmp_path / "eval" / "latest.json").write_text(json.dumps(run), encoding="utf-8")
     a = staff.get("/api/kpis").json()["run"]
     assert a["reportable"] is False and a["kpis"]["edge_response"]["shown"] == "2 s"
+
+
+# ------------------------------------------------------------------ the pages
+
+WEB = ROOT / "src" / "copilot" / "api" / "web"
+
+
+@pytest.mark.parametrize("page", ["/", "/dashboard/", "/shared/base.css"])
+def test_an_update_never_mixes_old_and_new_files(monitor, page):
+    assert monitor.get(page).headers["cache-control"] == "no-cache"
+
+
+@pytest.mark.parametrize("page, script", [
+    ("index.html", ["monitor.js", "climate.js", "messages.js", "offscreen.js"]),
+    ("dashboard/index.html", ["dashboard/app.js", "dashboard/engineer.js", "dashboard/building.js"])])
+def test_every_part_a_script_looks_up_is_on_its_page(page, script):
+    ids = set(re.findall(r'id="([\w-]+)"', (WEB / page).read_text(encoding="utf-8")))
+    used = {i for s in script for i in re.findall(r'\$\("([\w-]+)"\)', (WEB / s).read_text(encoding="utf-8"))}
+    assert used and used <= ids
+
+
+def test_every_icon_that_is_asked_for_exists():
+    code = {p: p.read_text(encoding="utf-8") for p in WEB.rglob("*.js") if "vendor" not in p.parts}
+    drawn = set(re.findall(r'^  (\w+): "M', code[WEB / "shared" / "ui.js"], re.M))
+    asked = {i for text in code.values() for i in re.findall(r'\b(?:icon|sign)\("(\w+)"', text)}
+    assert asked and asked <= drawn
+
+
+def test_the_pages_load_nothing_from_the_internet():
+    for p in [*WEB.rglob("*.html"), *WEB.rglob("*.css")]:
+        if "vendor" not in p.parts:
+            assert not re.search(r"(?:src|href|url)\W{1,3}https?:", p.read_text(encoding="utf-8")), p
+
+
+def test_every_dashboard_request_about_one_home_names_the_home():
+    """A plain api() call would reach the wrong home, or none, once there are several."""
+    for name in ("app.js", "engineer.js", "answers.js", "building.js"):
+        text = (WEB / "dashboard" / name).read_text(encoding="utf-8")
+        for path in re.findall(r'(?<![.\w])api\([`"]api/([^`"?]*)', text):
+            assert path.split("/")[0] in ("session", "building", "kpis"), (name, path)
+
+
+def test_the_gas_alert_never_moves():
+    css = (WEB / "monitor.css").read_text(encoding="utf-8")
+    assert not re.search(r"#hazard[^{]*\{[^}]*(animation|transition)", css)

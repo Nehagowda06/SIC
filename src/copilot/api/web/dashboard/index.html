@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Building dashboard</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../shared/base.css">
@@ -10,91 +10,109 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
+<p id="origin" hidden></p>
 <section id="signin" hidden>
   <h1>Building dashboard</h1>
-  <p>For the building manager and engineers. The passcode is in the <b>.env</b> file on the device, as COPILOT_PASSCODE.</p>
-  <form>
-    <label class="sr" for="passcode">Passcode</label>
-    <input id="passcode" type="password" autocomplete="current-password" placeholder="Passcode" required>
-    <button class="solid">Sign in</button>
-  </form>
-  <p id="signin-error" role="alert"></p>
+  <div class="card">
+    <p>For the building manager and engineers. The passcode is in the <b>.env</b> file on the device, as COPILOT_PASSCODE.</p>
+    <form>
+      <label class="sr" for="passcode">Passcode</label>
+      <input id="passcode" type="password" autocomplete="current-password" placeholder="Passcode" required>
+      <button class="pill solid">Sign in</button>
+    </form>
+    <p id="signin-error" role="alert"></p>
+  </div>
   <p><a href="/">Go to the home monitor</a>. It needs no passcode.</p>
 </section>
 
 <div id="app" hidden>
-  <div id="hazard" role="alert" aria-live="assertive"></div>
-  <div id="origin" hidden></div>
-  <header>
-    <p class="name">Building dashboard</p>
-    <div id="modes" role="group" aria-label="Mode"></div>
+  <aside>
+    <p id="name" class="name">Building dashboard</p>
+    <div id="modes" class="segments" role="group" aria-label="Mode"></div>
+    <nav id="side" aria-label="Pages"></nav>
     <p id="watch"></p>
-    <button id="signout" type="button">Sign out</button>
-    <nav aria-label="Pages"></nav>
-  </header>
-  <p id="notice" role="status" hidden></p>
-  <main>
-    <!-- Manager -->
-    <section id="page-overview" hidden>
-      <div>
-        <div><h1>Needs attention</h1><ul id="attention"></ul></div>
-        <div><h2>Rooms against what people prefer</h2><figure id="climate"></figure></div>
-        <div class="sheet" id="rooms"></div>
-      </div>
-      <div class="ask">
-        <h2>Ask about the building</h2>
-        <form id="ask">
-          <label class="sr" for="question">Your question</label>
-          <input id="question" maxlength="500" autocomplete="off" placeholder="How is the living room?">
-          <button class="solid">Ask</button>
-        </form>
-        <div id="suggestions" class="buttons"></div>
-        <div id="answers"></div>
-      </div>
-    </section>
-    <section id="page-alerts" hidden>
-      <h1>Alerts</h1><div id="alert-list"></div>
-      <h2>Changes in comfort</h2><div id="event-list"></div>
-    </section>
-    <section id="page-measure" hidden>
-      <h1>What the sensors can tell you</h1><div id="can" class="sheet"></div>
-      <h2>What they cannot tell you</h2><dl id="cannot"></dl>
-    </section>
+    <button id="signout" class="pill" type="button"></button>
+  </aside>
+  <div class="content">
+    <div id="hazard" role="alert" aria-live="assertive"></div>
+    <header><h1 id="title"></h1><p id="subtitle"></p></header>
+    <main>
+      <!-- Every home -->
+      <section id="page-homes" hidden>
+        <div class="row"><div id="home-tabs" class="tabs" role="group" aria-label="Show"></div>
+          <label class="field"><span id="home-search-icon"></span><span class="sr">Find a home</span><input id="home-search" type="search" autocomplete="off" placeholder="Find a home or room"></label></div>
+        <div id="home-list"></div>
+      </section>
+      <section id="page-messages" hidden>
+        <div class="column"><div id="message-tabs" class="tabs"></div><div id="message-list"></div></div>
+        <div id="notice-form" class="card"></div>
+      </section>
+      <section id="page-screens" hidden><div id="screen-list"></div></section>
+      <section id="page-health" hidden><div id="health-now" class="now checkup"></div><div id="health-list"></div></section>
 
-    <!-- Engineer -->
-    <section id="page-signals" hidden>
-      <h1>Live signals</h1>
-      <p class="quiet">The last 30 minutes. Ticks under a line are readings that failed a check and are not used.</p>
-      <div id="readings"></div>
-      <div id="faults" hidden>
-        <h2>Try a fault</h2>
-        <p class="quiet">These change the simulated sensors only.</p>
-        <div class="buttons"></div>
-      </div>
-    </section>
-    <section id="page-sensors" hidden>
-      <h1>Sensors</h1><p id="session-facts" class="quiet"></p><div id="sensor-list"></div>
-    </section>
-    <section id="page-answers" hidden>
-      <h1>How answers were made</h1>
-      <p class="quiet">Residents' questions are counted here, but their wording stays private.</p>
-      <div id="log" class="sheet"></div><div id="trace"></div>
-    </section>
-    <section id="page-compare" hidden>
-      <h1>With and without our checks</h1>
-      <p class="quiet">The same model gets the same readings twice: once on its own, and once through the evidence pack and the gate. Start a fault on the Live signals page first to see the difference.</p>
-      <form id="compare-form">
-        <label class="sr" for="compare-question">Question</label>
-        <input id="compare-question" maxlength="500" autocomplete="off" value="How is the living room, and is it safe?">
-        <button class="solid">Compare</button>
-      </form>
-      <div id="compare"></div>
-    </section>
-    <section id="page-kpis" hidden>
-      <h1>KPIs</h1><div id="kpi-run" class="sheet"></div><div id="kpi-list"></div>
-    </section>
-  </main>
-  <footer>This is a prototype to support decisions. It is not a certified gas alarm. No alert does not mean the building is safe.</footer>
+      <!-- Manager -->
+      <section id="page-overview" hidden>
+        <div id="status"></div>
+        <div class="column">
+          <div class="card"><h2>Needs attention</h2><ul id="attention" class="list"></ul></div>
+          <div class="card"><h2>Rooms against what people prefer</h2><figure id="climate"></figure></div>
+          <div class="card" id="settings" hidden></div>
+          <div class="card" id="rooms"></div>
+        </div>
+        <div class="column">
+          <div class="now ask">
+            <h2>Ask about the building</h2>
+            <form id="ask" class="field">
+              <label class="sr" for="question">Your question</label>
+              <input id="question" maxlength="500" autocomplete="off" placeholder="How is the living room?">
+              <button class="circle solid" aria-label="Ask"></button>
+            </form>
+            <div id="suggestions" class="buttons"></div>
+          </div>
+          <div id="answers"></div>
+        </div>
+      </section>
+      <section id="page-alerts" hidden>
+        <div id="alert-tabs" class="tabs" role="group" aria-label="Show"></div>
+        <div id="alert-list" class="column"></div>
+        <div id="event-list" hidden></div>
+      </section>
+      <section id="page-measure" hidden>
+        <h2 class="group">What the sensors can tell you</h2><div id="can" class="card list"></div>
+        <h2 class="group">What they cannot tell you</h2><div id="cannot" class="card list"></div>
+      </section>
+
+      <!-- Engineer -->
+      <section id="page-signals" hidden>
+        <div id="readings"></div>
+        <div id="faults" class="card" hidden>
+          <h2>Try a fault</h2>
+          <p class="quiet">These change the simulated sensors only.</p>
+          <div class="buttons"></div>
+        </div>
+      </section>
+      <section id="page-sensors" hidden>
+        <div id="check" class="now checkup"></div><div id="sensor-list"></div><p id="session-facts" class="quiet"></p>
+      </section>
+      <section id="page-answers" hidden>
+        <div id="log" class="card list"></div>
+      </section>
+      <section id="page-compare" hidden>
+        <form id="compare-form" class="field">
+          <label class="sr" for="compare-question">Question</label>
+          <input id="compare-question" maxlength="500" autocomplete="off" value="How is the living room, and is it safe?">
+          <button class="pill solid">Compare</button>
+        </form>
+        <div id="compare"></div>
+      </section>
+      <section id="page-kpis" hidden>
+        <div id="kpi-run" class="card"></div><div id="kpi-list"></div>
+      </section>
+    </main>
+    <footer>This is a prototype to support decisions. It is not a certified gas alarm. No alert does not mean the building is safe.</footer>
+  </div>
+  <nav id="bar" class="bar" aria-label="Pages"></nav>
 </div>
+<div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

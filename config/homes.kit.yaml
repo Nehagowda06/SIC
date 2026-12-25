@@ -1,0 +1,7 @@
+# The demo with our kit. Everything runs on the Pi. The laptop and the phones only open a page.
+# Choose this file with COPILOT_HOMES_FILE=homes.kit.yaml (deploy/setup.sh does it).
+name: Demo building
+homes:
+  flat-101: {label: Flat 101, floor: First floor, inventory: inventory.yaml}              # the Pi's own screen, real DHT11
+  flat-102: {label: Flat 102, floor: First floor, inventory: inventory.sim-studio.yaml}   # first phone, simulated
+  flat-201: {label: Flat 201, floor: Second floor, inventory: inventory.sim-family.yaml}  # second phone, simulated

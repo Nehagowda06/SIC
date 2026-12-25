@@ -1,24 +1,25 @@
 # Faults and events that can be injected into SIMULATED channels only.
+# `measurand` picks the first channel of that kind, so a fault works in every home that has one.
 #   step     hold at `value`             ramp     drift up or down by `value`, hold, then recover
 #   spike    one reading off by `value`  stuck    repeat the last reading
 #   dropout  reads fail                  hang     the driver stops answering
 gas_rise:
   label: Gas sensor reacts
-  injections: [{channel_id: living.gas, kind: step, value: 0.35, duration_s: 30}]
+  injections: [{measurand: gas_response_ratio, kind: step, value: 0.35, duration_s: 30}]
 heat_and_humidity:
-  label: Living room gets hot and humid
+  label: A room gets hot and humid
   injections:
-    - {channel_id: living.temp, kind: ramp, value: 7, duration_s: 240}
-    - {channel_id: living.rh, kind: ramp, value: 22, duration_s: 240}
+    - {measurand: air_temperature, kind: ramp, value: 7, duration_s: 240}
+    - {measurand: relative_humidity, kind: ramp, value: 22, duration_s: 240}
 temperature_spike:
   label: One bad temperature reading
-  injections: [{channel_id: living.temp, kind: spike, value: 15, duration_s: 5}]
+  injections: [{measurand: air_temperature, kind: spike, value: 15, duration_s: 5}]
 humidity_dropout:
   label: Humidity sensor stops reading
-  injections: [{channel_id: living.rh, kind: dropout, duration_s: 60}]
+  injections: [{measurand: relative_humidity, kind: dropout, duration_s: 60}]
 temperature_stuck:
   label: Temperature sensor freezes
-  injections: [{channel_id: living.temp, kind: stuck, duration_s: 120}]
+  injections: [{measurand: air_temperature, kind: stuck, duration_s: 120}]
 gas_dropout:
   label: Gas sensor stops answering
-  injections: [{channel_id: living.gas, kind: hang, duration_s: 40}]
+  injections: [{measurand: gas_response_ratio, kind: hang, duration_s: 40}]

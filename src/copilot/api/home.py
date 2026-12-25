@@ -13,8 +13,9 @@ from copilot.policy.text import unit_label
 CLIMATE = ("air_temperature", "relative_humidity")
 
 
-def rooms(inventory: Inventory, channels: list[ChannelNow], policy: Policy, profile, alerts) -> list[dict]:
-    return [_room(z, cfg, [c for c in channels if c.zone_id == z], policy, profile, alerts)
+def rooms(inventory: Inventory, channels: list[ChannelNow], policy: Policy, profile, alerts,
+          climate: dict[str, dict]) -> list[dict]:
+    return [_room(z, cfg, [c for c in channels if c.zone_id == z], policy, profile, alerts) | {"climate": climate.get(z)}
             for z, cfg in inventory.zones.items()]
 
 
@@ -71,12 +72,14 @@ def basis(item: EvidenceItem) -> str:
         return f"Worked out from {item.n_used} readings over {round(item.window_s / 60)} minutes."
     if item.kind == "derived":
         return f"Worked out from the temperature and humidity in {item.zone_label}."
+    if item.kind == "setting":
+        return "What was set on this screen."
     return {"occupant_report": "What you told me.", "profile": "Your preferences.", "visual": "Your photo.",
             "unavailable": "There is no reading I can use for this."}[item.kind]
 
 
-def history(store, inventory: Inventory, clock, window_s: int, step_s: int) -> dict:
-    """Room averages step by step, oldest first. A gap stays a gap."""
+def history(store, inventory: Inventory, clock, window_s: int, step_s: int, since_s: float) -> dict:
+    """Room averages step by step, oldest first. A gap stays a gap. Nothing older than `since_s` seconds is given."""
     now, steps = clock.mono_ns(), window_s // step_s
     out: dict[str, dict[str, list]] = {}
     for d in inventory.devices:
@@ -87,5 +90,5 @@ def history(store, inventory: Inventory, clock, window_s: int, step_s: int) -> d
             origin = newest[0].origin if newest else Origin.LIVE
             found = store.averages(c.channel_id, clock.boot_id, now, window_s, step_s, origin)
             out.setdefault(d.zone_id, {})[c.measurand] = [
-                round(found[n], 1) if n in found else None for n in range(steps - 1, -1, -1)]
+                round(found[n], 1) if n in found and (n + 1) * step_s <= since_s else None for n in range(steps - 1, -1, -1)]
     return {"step_s": step_s, "steps": steps, "rooms": out}

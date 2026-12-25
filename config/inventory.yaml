@@ -1,0 +1,47 @@
+# The real installation: Raspberry Pi 4 Model B (4 GB), one DHT11, a Waveshare 800 x 480 touchscreen.
+# There is no gas sensor, so gas is not watched here, and the screens say so.
+site_id: kit
+emergency_number: "112"        # India's single emergency number. Change it if the demo is elsewhere.
+
+outputs:
+  - {kind: console}            # no buzzer in the kit. Add gpio_buzzer together with a gas sensor.
+
+zones:
+  room:
+    label: Living room
+    plan:                      # a sketch for the 3D view. Measure the real room and change it.
+      {x: 0, y: 0, width: 4, depth: 3.5, kind: living, openings: [
+        {kind: window, wall: north, at: 0.5, width: 1.6}, {kind: door, wall: west, at: 0.75, width: 0.9}]}
+
+devices:
+  - device_id: climate-1
+    model: DHT11
+    driver: dht
+    zone_id: room
+    bus: {type: gpio, pin: 4}  # CHECK: must be the GPIO number your data wire is on
+    interval_s: 3              # the sensor needs 2 seconds between readings
+    timeout_s: 4
+    channels:
+      # Limits from common DHT11 datasheets. Compare with the one for this module.
+      - channel_id: room.temp
+        measurand: air_temperature
+        unit: degC
+        range: [0, 50]
+        accuracy: 2.0
+        resolution: 1.0        # it sends decimals, but it is only good to 2 degrees, so we show whole ones
+        trend_min_change: 1.5
+        stale_after_s: 30      # single readings often fail, and a room changes slowly
+        stuck_after_s: null
+        calibration: factory
+        may_claim: [air_temperature]
+      - channel_id: room.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [20, 90]
+        accuracy: 5.0
+        resolution: 1.0
+        trend_min_change: 4.0
+        stale_after_s: 30
+        stuck_after_s: null
+        calibration: factory
+        may_claim: [relative_humidity]

@@ -24,13 +24,13 @@ from .render import render, template_text
 
 # G3: which kinds of evidence can carry which kind of claim. Every cited item must fit.
 FITS: dict[str, set[str]] = {
-    "measurement": {"measured"},
+    "measurement": {"measured", "setting"},
     "derived": {"derived"},
     "trend": {"derived"},
     "unavailable": {"unavailable"},
     "visual": {"visual"},
     "hypothesis": {"measured", "derived", "occupant_report", "visual"},
-    "recommendation": {"measured", "derived", "occupant_report", "profile"},
+    "recommendation": {"measured", "derived", "setting", "occupant_report", "profile"},
 }
 # G9: the plain-word groups of words.yaml each kind of claim may use.
 FACT_WORDS = ("grammar", "room", "climate", "reading")
@@ -145,6 +145,10 @@ def _g4_quantity(claim: Claim, items: list[EvidenceItem], inv: Inventory, policy
     if q is None or q.never:
         return "G4", f"{claim.quantity} may never be claimed"
     for i in items:
+        if i.kind == "setting":
+            if inv.control_of(i.zone_id) is None:
+                return "G4", f"nothing in {i.zone_label} can be set"
+            continue             # a person chose it, so no sensor needs to be allowed to claim it
         channels = [inv.channel(c) for c in i.channel_ids]
         may = {m for c in channels for m in c.may_claim}
         if q.derived_from:
@@ -230,7 +234,8 @@ def _wording(claim: Claim, items: list[EvidenceItem], pack: EvidencePack, inv: I
             return f"uses {phrase!r}"
 
     cited = {i.quantity for i in items if i.quantity} | ({claim.quantity} if claim.quantity else set())
-    cited |= {s for q in cited if q in lex.quantities for s in lex.quantities[q].derived_from}
+    cited |= {s for q in cited if q in lex.quantities
+              for s in (*lex.quantities[q].derived_from, *lex.quantities[q].name_includes)}
     for q in named_quantities(text, lex):
         if q not in cited:
             return f"mentions {policy.quantity_label(q)}, which its evidence does not cover"
@@ -244,7 +249,8 @@ def _wording(claim: Claim, items: list[EvidenceItem], pack: EvidencePack, inv: I
         or _numbers(claim, text, items, inv, policy)
         or _direction_words(text, items, lex)
         or _zones(claim, text, items, pack, inv)
-        or _equipment(claim, text, policy)
+        or _equipment(claim, text, items, policy)
+        or _setting(text, items)
     )
 
 
@@ -254,7 +260,7 @@ def _strange_words(claim: Claim, text: str, items: list[EvidenceItem], policy: P
     for i in items:
         own.add(i.zone_label or "")
         q = lex.quantities.get(i.quantity)
-        for source in [q, *(lex.quantities[d] for d in q.derived_from)] if q else []:
+        for source in [q, *(lex.quantities[d] for d in (*q.derived_from, *q.name_includes))] if q else []:
             own |= {source.label, *source.terms}
         if i.unit:
             own |= set(lex.unit_words.get(i.unit, []))
@@ -262,6 +268,8 @@ def _strange_words(claim: Claim, text: str, items: list[EvidenceItem], policy: P
             own |= {"°C", "%"}
         if i.kind == "occupant_report":
             own.add(i.text)
+        if i.kind == "setting":
+            own |= {"set", i.state_label or ""}
         if i.kind == "visual":
             own |= set(lex.photo_words)
     if claim.type == "recommendation":
@@ -289,7 +297,7 @@ def _numbers(claim: Claim, text: str, items: list[EvidenceItem], inv: Inventory,
     lex = policy.lexicon
     labels = tuple(z.label for z in inv.zones.values())
     found = numbers_in(text, lex, ignore=labels)
-    if claim.type in ("measurement", "derived") and not found and not items[0].state_label:
+    if claim.type in ("measurement", "derived") and not found and (items[0].kind == "setting" or not items[0].state_label):
         return "leaves out the number it is about"
     if claim.type == "hypothesis" and found:
         return "a possible explanation may not contain numbers"
@@ -363,11 +371,28 @@ def _not_a_cause(claim: Claim, policy: Policy) -> str | None:
     return None if hedge < first_reason else "states a possible cause as a fact"
 
 
-def _equipment(claim: Claim, text: str, policy: Policy) -> str | None:
+def _setting(text: str, items: list[EvidenceItem]) -> str | None:
+    """A set temperature is what someone asked for. It must not read like a measurement of the room."""
+    settings = [i for i in items if i.kind == "setting"]
+    if settings and not has_any(text, ("is set to", "is set at")):       # and never "I set it to"
+        return "does not say plainly what the temperature is set to"
+    for i in settings:
+        for word in ("cooling", "heating"):
+            if has_term(text, word) and word not in (i.state_label or ""):
+                return f"says the equipment is {word}, which its evidence does not show"
+    return None
+
+
+def _equipment(claim: Claim, text: str, items: list[EvidenceItem], policy: Policy) -> str | None:
     """Advice hides easily in other sentences, or in text about a different action."""
     if claim.type == "hypothesis":
         return None
     own = set(policy.actions.actions[claim.action_id].terms) if claim.type == "recommendation" else set()
+    own |= {t for a in policy.actions.actions.values() for t in a.terms for i in items
+            if i.kind == "setting" and has_term(i.state_label or "", t)}
+    for i in items:                      # "Laundry room" is a place, not advice about laundry
+        if i.zone_label:
+            text = re.sub(rf"\b{re.escape(i.zone_label)}\b", " ", text, flags=re.IGNORECASE)
     for action in policy.actions.actions.values():
         for term in action.terms:
             if term not in own and has_term(text, term):
