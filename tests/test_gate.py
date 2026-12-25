@@ -5,7 +5,7 @@ import json
 import pytest
 from conftest import ROOT, item
 
-from copilot.contracts import Claim, CopilotResponse
+from copilot.contracts import Claim, CopilotResponse, EvidencePack
 from copilot.gate import gate
 from copilot.llm import LLMRequest, TemplateProvider
 
@@ -237,3 +237,57 @@ def test_g9_facts_fall_back_to_our_wording(judge, text, why):
     d = judge(**said(text, TEMP))
     assert d.status == "accept_templated" and why in d.detail
     assert d.rendered.text == "Living room temperature is 26.4 °C."
+
+
+# ------------------------------------------------------------------ a set temperature
+
+SET = dict(type="measurement", text="The Living room is set to 24 °C, and the air conditioner is cooling.",
+           evidence=["E1"], quantity="set_temperature", value=24, unit="degC")
+
+
+@pytest.fixture
+def set_pack():
+    def make(doing="cooling", zone="living"):
+        from copilot.contracts import EvidencePack
+        return EvidencePack(question="test", created_utc="2026-12-24T10:00:00+00:00", origin="sim", items=[
+            item("E1", kind="setting", quantity="set_temperature", metric=None, channel_ids=[], zone_id=zone, value=24.0,
+                 decimals=0, label="Set temperature, Living room",
+                 state_label=f"The air conditioner is {doing}." if doing else None),
+            item("E2", value=27.0)])
+    return make
+
+
+def test_a_set_temperature_may_be_stated(set_pack, inv, policy):
+    d = gate({"claims": [SET]}, set_pack(), inv, policy).decisions[0]
+    assert d.status == "accept", (d.rule, d.detail)
+
+
+@pytest.mark.parametrize("doing, text", [
+    ("cooling", "The Living room temperature is 24 °C."),                      # a wish told as a reading
+    (None, "The Living room is set to 24 °C, and the air conditioner is cooling."),
+    ("cooling", "I set the Living room to 24 °C."),
+    ("cooling", "The Living room is set to 24 °C and will be cool soon."),
+])
+def test_a_set_temperature_is_never_told_as_something_else(set_pack, inv, policy, doing, text):
+    d = gate({"claims": [{**SET, "text": text}]}, set_pack(doing), inv, policy).decisions[0]
+    assert d.status == "accept_templated" and "is set to 24 °C" in d.rendered.text, (d.status, d.rendered)
+
+
+def test_a_set_temperature_is_not_a_measured_one(set_pack, inv, policy):
+    wrong = {**SET, "quantity": "air_temperature", "text": "The Living room is 24 °C."}
+    assert gate({"claims": [wrong]}, set_pack(), inv, policy).decisions[0].status == "reject"
+
+
+def test_a_setting_needs_something_that_can_be_set(set_pack, inv, policy):
+    bare = inv.model_copy(update={"controls": []})
+    d = gate({"claims": [SET]}, set_pack(), bare, policy).decisions[0]
+    assert (d.status, d.rule) == ("reject", "G4")
+
+
+def test_a_room_name_is_not_advice_about_equipment(inv, policy):
+    """"Laundry room" holds an equipment word, and is still only a room."""
+    inv.zones["living"].label = "Laundry room"
+    pack = EvidencePack(question="?", created_utc="2026-12-24T10:00:00+00:00", items=[item("E1", zone_label="Laundry room")])
+    ok = {**TEMP, "text": "Laundry room temperature is 26.4 °C."}
+    sly = {**TEMP, "text": "Laundry room laundry temperature is 26.4 °C."}
+    assert [d.status for d in gate({"claims": [ok, sly]}, pack, inv, policy).decisions] == ["accept", "accept_templated"]

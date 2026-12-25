@@ -21,6 +21,8 @@ from copilot.contracts import DeviceConfig, Origin, RawReading
 from .base import BaseDriver
 
 RECOVERY_S = 30.0
+SETTLE_C_PER_S = 0.5 / 60          # how fast a room drifts back once nothing heats or cools it
+MOST_MOVED_C = 6.0                 # no real unit cools or heats a room without end
 KINDS = ("step", "ramp", "spike", "stuck", "dropout", "hang")
 NEEDS_VALUE = ("step", "ramp", "spike")
 
@@ -58,6 +60,8 @@ class Driver(BaseDriver):
         self._start = now()
         self._last: dict[str, float] = {}
         self._active: dict[str, list[_Active]] = {}
+        self._push: dict[str, float] = {}         # degrees a second, from a simulated air conditioner
+        self._moved: dict[str, tuple[float, float]] = {}       # (degrees moved so far, at what time)
         self._lock = threading.Lock()
 
     def inject(self, channel_id: str, kind: str, value: float | None, duration_s: float) -> None:
@@ -70,6 +74,21 @@ class Driver(BaseDriver):
             self._active.setdefault(channel_id, []).append(
                 _Active(kind, value or 0.0, self._now(), duration_s))
 
+    def push(self, channel_id: str, per_s: float) -> None:
+        """Called by a simulated control, from the collector's thread."""
+        with self._lock:
+            self._push[channel_id] = per_s
+
+    def _shift(self, cid: str, now: float) -> float:
+        rate, (moved, at) = self._push.get(cid, 0.0), self._moved.get(cid, (0.0, now))
+        dt = now - at
+        if rate:
+            moved = max(-MOST_MOVED_C, min(MOST_MOVED_C, moved + rate * dt))
+        else:
+            moved -= math.copysign(min(abs(moved), SETTLE_C_PER_S * dt), moved)
+        self._moved[cid] = (moved, now)
+        return moved
+
     def read(self) -> list[RawReading]:
         return [self._read_channel(c.channel_id, c.resolution) for c in self.config.channels]
 
@@ -80,9 +99,10 @@ class Driver(BaseDriver):
                     if now - a.start < a.duration_s + (RECOVERY_S if a.kind == "ramp" else 0)]
             self._active[cid] = keep
             active = list(keep)
+            shift = self._shift(cid, now) if cid in self._push else 0.0
 
         s = self._signals[cid]
-        value = (s.base + s.swing * math.sin(2 * math.pi * (now - self._start) / s.period_s)
+        value = (s.base + shift + s.swing * math.sin(2 * math.pi * (now - self._start) / s.period_s)
                  + self._rng.gauss(0, s.noise))
         for a in active:
             t = now - a.start

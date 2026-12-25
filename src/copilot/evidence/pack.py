@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import datetime
 
 from copilot.contracts import (
     ChannelConfig, EvidenceItem, EvidencePack, Flag, Inventory, Observation,
@@ -52,6 +53,22 @@ def duration(seconds: float) -> str:
     if seconds < 5400:
         return f"{seconds / 60:.0f} min"
     return f"{seconds / 3600:.0f} h"
+
+
+def part_of_day(ts_utc: str, clock_ok: bool) -> str | None:
+    """In local time. None when the clock is not set, because a guess would be worse."""
+    if not clock_ok or ts_utc < "2020":
+        return None
+    hour = datetime.fromisoformat(ts_utc).astimezone().hour
+    return "night" if hour < 5 or hour >= 22 else "morning" if hour < 12 else "afternoon" if hour < 17 else "evening"
+
+
+def before(pack: EvidencePack) -> Route:
+    """What an earlier question was about, for one that follows on from it."""
+    known = {i.quantity for i in pack.items if i.kind != "unavailable"} | {i.quantity for i in pack.items if i.channel_ids}
+    return Route(quantities=[q for q in pack.about if q in known], abstain_on=[q for q in pack.about if q not in known],
+                 zones=pack.about_zones, zone_named=len(pack.about_zones) == 1, general=not pack.about,
+                 wants_trend=any(i.metric == "trend" for i in pack.items))
 
 
 def channel_now(store, channel: ChannelConfig, zone_id: str, boot_id: str, now_ns: int) -> ChannelNow:
@@ -121,9 +138,13 @@ class PackBuilder:
     # -------------------------------------------------------------------- build
 
     def build(self, question: str, *, trigger: str = "user", focus: Route | None = None,
-              photo: str | None = None) -> EvidencePack:
-        """`photo` is "attached", or "unseen" when no connected model can look at it."""
-        r = focus or route(question, self.inv, self.lex)
+              photo: str | None = None, earlier: EvidencePack | None = None) -> EvidencePack:
+        """`photo` is "attached", or "unseen" when no connected model can look at it.
+
+        `earlier` is the pack of the question before this one on the same screen.
+        """
+        r = focus or route(question, self.inv, self.lex, before(earlier) if earlier else None)
+        self._settings, self._targets = self.store.climate(), self.store.setpoints()
         channels = [
             channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns)
             for d in self.inv.devices if d.zone_id in r.zones for c in d.channels
@@ -163,6 +184,9 @@ class PackBuilder:
             self.store.add_derived(self._derived_rows)
         return EvidencePack(
             question=question, trigger=trigger, created_utc=self.now_utc, clock_ok=self.clock_ok,
+            earlier_question=earlier.question if earlier and r.follows else None,
+            part_of_day=part_of_day(self.now_utc, self.clock_ok),
+            about=[] if r.general else [*r.quantities, *r.abstain_on], about_zones=r.zones,
             # If any row was simulated or replayed, the whole answer is labelled that way.
             origin=next((o for o in (Origin.SIM, Origin.REPLAY, Origin.LIVE) if o in origins), None),
             items=self.items,
@@ -188,6 +212,21 @@ class PackBuilder:
                 if q in wanted:
                     self._channel(c, q, r)
         self._climate(zone_id, wanted, r, channels, active)
+        if "set_temperature" in wanted and self.inv.control_of(zone_id):
+            self._setting(zone_id, asked=not r.general)
+
+    def _setting(self, zone_id: str, asked: bool) -> None:
+        """What a person asked for, and what the equipment last did. It is not a reading of the room."""
+        control, target = self.inv.control_of(zone_id), self._targets.get(zone_id)
+        if target is None:
+            if asked:
+                self._add(kind="unavailable", quantity="set_temperature", zone_id=zone_id,
+                          reason=f"Nobody has set a temperature for the {control.label} in {self.inv.zones[zone_id].label}.")
+            return
+        doing = self._settings.get(zone_id, {}).get("doing")
+        self._add(kind="setting", quantity="set_temperature", zone_id=zone_id, value=target, unit="degC",
+                  decimals=1 if target % 1 else 0,
+                  state_label=f"The {control.label} is {doing}." if doing in ("cooling", "heating") else None)
 
     def _channel(self, c: ChannelNow, quantity: str, r: Route) -> None:
         ch = c.channel
@@ -285,6 +324,9 @@ class PackBuilder:
         # "I feel too hot" in a room below the saved range: believe the person, not the range.
         felt = {a for x in reports if x.outranks_range for a in x.actions}
         avoid = {a for ids in conditions.values() for cid in ids for a in self.policy.rules.conditions[cid].avoid} - felt
+        # What the equipment already does is not worth suggesting.
+        doing = {self._settings.get(z, {}).get("doing") for z in r.zones}
+        avoid |= {a for a, d in (("ac_cooling", "cooling"), ("use_heater", "heating")) if d in doing}
         for z, ids in conditions.items():
             for cid in ids:
                 cond = self.policy.rules.conditions[cid]

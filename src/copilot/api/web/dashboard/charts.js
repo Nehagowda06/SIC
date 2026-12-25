@@ -1,6 +1,7 @@
 import { ago, h, s, withUnit } from "../shared/dom.js";
 
-export const zoneColour = (index) => `var(--zone-${(index % 3) + 1})`;
+// Four colours that hold up together. More rooms than that share one grey, because their names are always written beside them.
+export const zoneColour = (index) => (index < 4 ? `var(--zone-${index + 1})` : "var(--ink-2)");
 
 // Each room is drawn as a box as large as its sensors' possible error, not as a
 // point, because that is what the reading actually tells us.
@@ -124,7 +125,7 @@ export function sparkline(data, channel, colour) {
   svg.append(s("path", { ...keep, d, fill: "none", stroke: colour, "stroke-width": 2, "stroke-linejoin": "round" }));
   for (const p of points) {
     if (p.v === null || p.q === "invalid") {
-      svg.append(s("line", { ...keep, x1: x(p.t), x2: x(p.t), y1: H - 5, y2: H, stroke: "#6f848c", "stroke-width": 1.5 }));
+      svg.append(s("line", { ...keep, x1: x(p.t), x2: x(p.t), y1: H - 5, y2: H, stroke: "#7d8591", "stroke-width": 1.5 }));
     }
   }
   const cross = s("line", { ...keep, y1: 0, y2: H, stroke: "var(--ink)", visibility: "hidden" });

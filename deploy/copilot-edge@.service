@@ -1,0 +1,15 @@
+# One per home: copilot-edge@flat-101. Needs no network, no web server and no screen.
+[Unit]
+Description=Copilot sensors and alerts for %i
+StartLimitIntervalSec=0
+
+[Service]
+User=@USER@
+WorkingDirectory=@FOLDER@
+Environment=COPILOT_HOMES_FILE=homes.kit.yaml PYTHONUNBUFFERED=1
+ExecStart=@FOLDER@/.venv/bin/python -m copilot.edge --home %i run
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

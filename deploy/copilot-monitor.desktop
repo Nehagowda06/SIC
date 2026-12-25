@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Copilot home monitor
+Exec=sh -c 'until curl -sf http://127.0.0.1:8000/api/health >/dev/null; do sleep 1; done; exec $(command -v chromium || command -v chromium-browser) --kiosk --noerrdialogs --disable-infobars --password-store=basic http://127.0.0.1:8000/'
+X-GNOME-Autostart-enabled=true

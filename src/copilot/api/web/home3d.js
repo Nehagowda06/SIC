@@ -1,4 +1,5 @@
-// The home in 3D, drawn like an architect's model with the air made visible.
+// The home in 3D, drawn like the map view of a smart home app: see-through walls, solid white
+// tops, wooden floors, and the air made visible.
 //   colour of the air   how the temperature compares with the preferred range
 //   drops in the air    one for each percent of humidity
 //   hatched floor       not known
@@ -6,16 +7,17 @@
 // single colour. A gradient would be invented data.
 import * as T from "./vendor/three.js";
 
-const WALL = 2.4, INNER_WALL = 1.05, THICK = 0.1, FOV = 30;
+const WALL = 2.1, THICK = 0.1, CAP = 0.07, FOV = 30;
 const SIDES = {
   north: { out: [0, -1] }, south: { out: [0, 1] }, west: { out: [-1, 0] }, east: { out: [1, 0] },
 };
 const THEME = {
-  day: { wall: 0xffffff, floor: 0xf2eee6, thing: 0xe9e3d8, dark: 0xcfc6b6, edge: 0x7f959c, glass: 0x9cc7d6, drop: 0x1f6a94,
-         sky: 0xffffff, ground: 0xc9d4d4, sky_i: 2.1, sun: 0xfff4e0, sun_i: 1.9, shadow: 0.16, unknown: "#8b9da4", unknown_bg: "#e9eeee" },
-  night: { wall: 0x8fa6ad, floor: 0x6d7f84, thing: 0x7d8f94, dark: 0x5b6c71, edge: 0x9db4bb, glass: 0x35596a, drop: 0xd4f0ff,
-           sky: 0xb9d2dc, ground: 0x1a2c33, sky_i: 1.5, sun: 0xcfe2ee, sun_i: 0.9, shadow: 0.35, unknown: "#93a8af", unknown_bg: "#4b5d63" },
+  day: { wall: 0xffffff, back: 0.62, front: 0.16, cap: 0xffffff, wood: 0xecdfca, soft: 0xdfe4ec, tile: 0xb9c6d6, thing: 0xfbf7ef, dark: 0xe3d8c6, glass: 0x9fd0f2, drop: 0x2a6fb5,
+         sky: 0xffffff, ground: 0xdfe3e8, sky_i: 2.3, sun: 0xfff6e8, sun_i: 1.5, shadow: 0.1, unknown: "#8d95a1", unknown_bg: "#e8eaee" },
+  night: { wall: 0xaebccb, back: 0.34, front: 0.1, cap: 0xd5dde6, wood: 0x82786a, soft: 0x6c7480, tile: 0x5b6879, thing: 0x9a968e, dark: 0x6f695f, glass: 0x4f7fa8, drop: 0xd4ecff,
+           sky: 0xc3d3e2, ground: 0x1c232c, sky_i: 1.5, sun: 0xcfe0f2, sun_i: 0.8, shadow: 0.35, unknown: "#9aa2ad", unknown_bg: "#454c56" },
 };
+const FLOOR = { living: "wood", kitchen: "wood", office: "wood", bedroom: "soft", bathroom: "tile", other: "wood" };
 export const AIR = { cold: 0x2b7bd1, right: 0x3fa37c, warm: 0xe5791b, gas: 0xc4231d };
 
 // How strongly to colour the air: faint when just past the limit, full at 5 degrees past it.
@@ -44,6 +46,7 @@ export class HomeScene {
     this.controls.addEventListener("start", () => { this.flight = null; });
     this.rooms = new Map();
     this.view = "home";
+    this.flat = false;                // seen from straight above, like a floor plan
     this.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     this._pointer();
     this._size = new ResizeObserver(() => this._resize());
@@ -86,7 +89,8 @@ export class HomeScene {
   _room({ zone_id, plan }, all, openings) {
     const t = this.theme, g = new T.Group(), { x, y, width: w, depth: d } = plan;
     const solid = (c) => new T.MeshLambertMaterial({ color: c });
-    const floor = new T.Mesh(new T.BoxGeometry(w, 0.12, d), solid(t.floor));
+    const colour = t[FLOOR[plan.kind] ?? "wood"];
+    const floor = new T.Mesh(new T.BoxGeometry(w, 0.12, d), new T.MeshLambertMaterial({ color: colour, map: planks(w, d) }));
     floor.position.set(x + w / 2, -0.06, y + d / 2);
     floor.receiveShadow = true;
     floor.userData.zone = zone_id;
@@ -100,36 +104,31 @@ export class HomeScene {
       const holes = openings.filter((o) => o.along === along && Math.abs(o.line - at) < 0.06)
         .map((o) => ({ ...o, a: Math.max(from, o.a), b: Math.min(from + length, o.b) })).filter((o) => o.b - o.a > 0.1)
         .sort((p, q) => p.a - q.a);
-      const height = inner ? INNER_WALL : WALL;
-      const full = new T.Group(), low = new T.Group();
       const inset = at - (out[0] + out[1]) * THICK / 2;
-      const piece = (group, a, b, y0, y1, material, thick = THICK) => {
+      const clear = (c, opacity) => new T.MeshLambertMaterial({ color: c, transparent: true, opacity, depthWrite: false });
+      const paint = clear(t.wall, t.back), glass = clear(t.glass, 0.5), cap = solid(t.cap);
+      const piece = (a, b, y0, y1, material, thick = THICK) => {
         if (b - a < 0.01 || y1 - y0 < 0.01) return;
         const m = new T.Mesh(new T.BoxGeometry(along ? b - a : thick, y1 - y0, along ? thick : b - a), material);
         m.position.set(along ? (a + b) / 2 : inset, (y0 + y1) / 2, along ? inset : (a + b) / 2);
-        m.castShadow = material !== glass;
-        group.add(m);
+        m.renderOrder = material === cap ? 4 : 1;
+        g.add(m);
       };
-      const paint = solid(t.wall);
-      const glass = new T.MeshLambertMaterial({ color: t.glass, transparent: true, opacity: 0.55 });
       let cursor = from;
       for (const o of holes) {
-        piece(full, cursor, o.a, 0, height, paint);
-        piece(low, cursor, o.a, 0, 0.14, paint);
+        piece(cursor, o.a, 0, WALL, paint);
         if (o.kind === "window") {
-          piece(full, o.a, o.b, 0, Math.min(0.85, height), paint);
-          piece(full, o.a, o.b, 0.85, Math.min(2.05, height), glass, 0.03);
-          piece(full, o.a, o.b, 2.05, height, paint);
-          piece(low, o.a, o.b, 0, 0.14, glass, 0.05);
+          piece(o.a, o.b, 0, 0.75, paint);
+          piece(o.a, o.b, 0.75, 1.75, glass, 0.04);
+          piece(o.a, o.b, 1.75, WALL, paint);
         } else {
-          piece(full, o.a, o.b, 2.05, height, paint);
+          piece(o.a, o.b, 1.85, WALL, paint);
         }
         cursor = o.b;
       }
-      piece(full, cursor, from + length, 0, height, paint);
-      piece(low, cursor, from + length, 0, 0.14, paint);
-      g.add(full, low);
-      walls.push({ out, inner, full, low });
+      piece(cursor, from + length, 0, WALL, paint);
+      piece(from, from + length, WALL, WALL + CAP, cap);
+      walls.push({ out, paint });
     }
 
     const things = furniture(plan, solid(t.thing), solid(t.dark));
@@ -143,11 +142,9 @@ export class HomeScene {
     air.position.set(x + w / 2, size[1] / 2 + 0.01, y + d / 2);
     air.renderOrder = 2;
     air.userData.zone = zone_id;
-    const edges = new T.LineSegments(new T.EdgesGeometry(airGeometry), new T.LineBasicMaterial({ color: t.edge, transparent: true, opacity: 0.55 }));
-    edges.position.copy(air.position);
     const drops = this._drops(size, zone_id);
     drops.position.copy(air.position);
-    g.add(air, edges, drops);
+    g.add(air, drops);
 
     const hatch = new T.Mesh(new T.PlaneGeometry(w - THICK * 2, d - THICK * 2), new T.MeshBasicMaterial({ map: hatching(t, w, d) }));
     hatch.rotation.x = -Math.PI / 2;
@@ -156,7 +153,7 @@ export class HomeScene {
     g.add(hatch);
 
     this.scene.add(g);
-    this.rooms.set(zone_id, { g, plan, floor, air, drops, hatch, walls, centre: new T.Vector3(x + w / 2, 0, y + d / 2) });
+    this.rooms.set(zone_id, { g, plan, floor, colour, air, drops, hatch, walls, centre: new T.Vector3(x + w / 2, 0, y + d / 2) });
   }
 
   _drops([w, h, d], seed) {
@@ -183,7 +180,7 @@ export class HomeScene {
       r.hatch.visible = !air;
       r.air.material.opacity = air ? 0.1 + air.strength * 0.3 : 0;
       if (air) r.air.material.color.setHex(air.colour);
-      r.floor.material.color.setHex(this.theme.floor);
+      r.floor.material.color.setHex(r.colour);
       if (air) r.floor.material.color.lerp(new T.Color(air.colour), 0.12 + air.strength * 0.4);
       r.drops.geometry.setDrawRange(0, v.humidity === null || v.humidity === undefined ? 0 : Math.round(Math.max(0, Math.min(100, v.humidity))));
     }
@@ -193,15 +190,15 @@ export class HomeScene {
   // ------------------------------------------------------------------ camera
 
   show(view, now = false) {
-    if (view !== "home" && view !== "above" && !this.rooms.has(view)) view = "home";
+    if (view !== "home" && !this.rooms.has(view)) view = "home";
     this.view = view;
     const room = this.rooms.get(view);
     for (const [id, r] of this.rooms) r.g.visible = !room || id === view;
     this.renderer.shadowMap.needsUpdate = true;
     const { centre, radius } = room ? extentOf([room.plan]) : this.extent;
-    const target = new T.Vector3(centre[0], view === "above" ? 0 : 0.8, centre[1]);
+    const target = new T.Vector3(centre[0], this.flat ? 0 : 0.6, centre[1]);
     const half = (FOV / 2) * Math.PI / 180, across = Math.atan(Math.tan(half) * this.camera.aspect);
-    const polar = view === "above" ? 0.03 : room ? 0.92 : 0.98, azimuth = view === "above" ? 0 : room ? 0.35 : 0.5;
+    const polar = this.flat ? 0.03 : 0.86, azimuth = this.flat ? 0 : 0.42;
     const distance = this._fit(room ? [room.plan] : [...this.rooms.values()].map((r) => r.plan), target, polar, azimuth,
       radius / Math.sin(Math.min(half, across)));
     const position = new T.Vector3().setFromSphericalCoords(distance, polar, azimuth).add(target);
@@ -234,7 +231,15 @@ export class HomeScene {
 
   draw() { this.dirty = true; }
 
+  // While the screen is black nothing is drawn at all, so the graphics chip can rest.
+  rest(on) {
+    if (on === Boolean(this.resting)) return;
+    this.resting = on;
+    if (!on) { this.dirty = true; requestAnimationFrame(this._loop); }
+  }
+
   _loop(now) {
+    if (this.resting) return;
     requestAnimationFrame(this._loop);
     if (document.hidden || !this.box.clientWidth) return;
     if (this.flight) {
@@ -254,12 +259,9 @@ export class HomeScene {
     this.dirty = false;
     const c = this.camera.position;
     for (const r of this.rooms.values()) {
-      for (const w of r.walls) {                     // walls between the viewer and the room are cut away
+      for (const w of r.walls) {                     // the walls nearest the viewer are almost clear
         const facing = w.out[0] * (c.x - r.centre.x) + w.out[1] * (c.z - r.centre.z) > 0;
-        if (w.low.visible === facing && w.full.visible !== facing) continue;
-        w.full.visible = !facing;
-        w.low.visible = facing;
-        this.renderer.shadowMap.needsUpdate = true;
+        w.paint.opacity = facing ? this.theme.front : this.theme.back;
       }
     }
     this.renderer.render(this.scene, this.camera);
@@ -270,7 +272,7 @@ export class HomeScene {
   place(zone_id) {
     const r = this.rooms.get(zone_id);
     if (!r || !r.g.visible) return null;
-    const p = r.centre.clone().setY(this.view === "above" ? 0 : WALL).project(this.camera);
+    const p = r.centre.clone().setY(this.flat ? 0 : WALL).project(this.camera);
     return { x: (p.x + 1) / 2 * this.box.clientWidth, y: (1 - p.y) / 2 * this.box.clientHeight };
   }
 
@@ -385,6 +387,22 @@ function canvas(size, paint) {
   paint(c.getContext("2d"), size);
   const texture = new T.CanvasTexture(c);
   texture.colorSpace = T.SRGBColorSpace;
+  return texture;
+}
+// A wooden floor in greys: the material's colour does the rest.
+function planks(w, d) {
+  const texture = canvas(256, (c, s) => {
+    const shades = [250, 243, 247, 239, 245, 251, 241, 248], high = s / shades.length;
+    shades.forEach((v, i) => {
+      c.fillStyle = `rgb(${v},${v},${v})`;
+      c.fillRect(0, i * high, s, high);
+      c.fillStyle = "rgba(0,0,0,.07)";
+      c.fillRect(0, i * high, s, 1.5);
+      c.fillRect((i * 97) % s, i * high, 1.5, high);
+    });
+  });
+  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  texture.repeat.set(w / 2.2, d / 1.6);
   return texture;
 }
 const dot = () => canvas(32, (c, s) => { c.fillStyle = "#fff"; c.beginPath(); c.arc(s / 2, s / 2, s / 2 - 1, 0, 7); c.fill(); });

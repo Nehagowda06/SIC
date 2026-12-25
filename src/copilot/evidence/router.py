@@ -20,18 +20,30 @@ class Route:
     trend_optional: bool = False                           # nobody asked, so do not mention a missing one
     wants_advice: bool = False
     stats: list[str] = field(default_factory=list)
+    follows: bool = False                                  # its subject came from the question before
 
 
 def measurable(inventory: Inventory, lexicon: Lexicon, zones: list[str]) -> set[str]:
     """Quantities some channel in these zones may claim, plus those derivable from them."""
     direct = {q for d in inventory.devices if d.zone_id in zones for c in d.channels for q in c.may_claim}
+    direct |= {"set_temperature" for c in inventory.controls if c.zone_id in zones}
     return direct | {
         qid for qid, q in lexicon.quantities.items()
         if q.derived_from and set(q.derived_from) <= direct
     }
 
 
-def route(question: str, inventory: Inventory, lexicon: Lexicon) -> Route:
+FOLLOW_UP_WORDS = 8        # longer than this, and a question stands on its own
+
+
+def _leans_on(text: str, r: Route, asked: set[str], before: Route | None, lexicon: Lexicon) -> bool:
+    return (before is not None and not asked and not r.reports and len(text.split()) <= FOLLOW_UP_WORDS
+            and (r.zone_named or has_any(text, lexicon.follow_up_terms))
+            and not has_any(text, lexicon.advice_terms))
+
+
+def route(question: str, inventory: Inventory, lexicon: Lexicon, before: Route | None = None) -> Route:
+    """`before` is what the previous question on the same screen was about: "And the bedroom?" """
     text = normalise(question)
     r = Route()
     named_zones = [z for z, cfg in inventory.zones.items() if has_term(text, cfg.label)]
@@ -58,13 +70,22 @@ def route(question: str, inventory: Inventory, lexicon: Lexicon) -> Route:
             asked |= set(report.related) & available
             asked |= set(report.unmeasured)
 
+    if _leans_on(text, r, asked, before, lexicon):
+        r.follows = True
+        if not named_zones:
+            r.zones, r.zone_named = [z for z in before.zones if z in inventory.zones] or r.zones, before.zone_named
+            available = measurable(inventory, lexicon, r.zones)
+        if not before.general:
+            asked = {*before.quantities, *before.abstain_on}
+        r.wants_trend = before.wants_trend
+
     order = list(lexicon.quantities)
     r.quantities = sorted(asked & available, key=order.index)
     r.abstain_on = sorted(asked - available, key=order.index)
     r.general = not asked
     if r.general:
         r.quantities = sorted(available, key=order.index)
-    r.wants_trend = has_any(text, lexicon.trend_terms)
+    r.wants_trend = r.wants_trend or has_any(text, lexicon.trend_terms)
     r.wants_advice = has_any(text, lexicon.advice_terms) or r.general or bool(r.reports)
     r.stats = [s for s, terms in lexicon.stat_terms.items() if has_any(text, terms)]
     return r

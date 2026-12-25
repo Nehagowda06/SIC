@@ -33,6 +33,11 @@ def template_text(claim: Claim, item: EvidenceItem, policy: Policy) -> str:
     if claim.type == "visual":
         return f"The photo appears to show {policy.lexicon.visual_categories[claim.quantity]}."
 
+    if item.kind == "setting":
+        shown = format_value(item.shown, item.unit, item.decimals, policy)
+        doing = f", and {item.state_label[0].lower()}{item.state_label[1:-1]}" if item.state_label else ""
+        return f"{item.zone_label} is set to {shown}{doing}."
+
     subject = policy.subject(item.quantity, item.zone_label)
     if item.state_label:
         return f"{subject}: {item.state_label}."

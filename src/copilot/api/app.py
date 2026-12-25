@@ -1,39 +1,99 @@
-"""HTTP routes. See DESIGN.md section 9. `resident` routes need no sign-in, `staff` routes need the passcode."""
+"""HTTP routes. See DESIGN.md section 9.
 
-from __future__ import annotations
+`resident` routes serve one home to the screen that belongs to it. `staff` routes need the
+passcode, and take `?home=` to say which home they are about.
+"""
+
+# No `from __future__ import annotations` here: FastAPI must be able to see `Own` and `Chosen`,
+# which are made inside create_app.
 
 import asyncio
+import json
 import threading
 from collections.abc import AsyncIterable, Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
-from copilot.contracts import EvalRun, KpiDefinition, Profile, Scenario
+from copilot.contracts import BuildingConfig, EvalRun, KpiDefinition, MessageState, Profile, Scenario
 from copilot.llm import LLMProvider
 from copilot.llm.http import ProviderError
 from copilot.policy import Policy
+from copilot.store import home_db
 
-from .access import COOKIE, Access, NoPasscode, SESSION_S, TooManyTries
+from .access import COOKIE, MONITOR_COOKIE, MONITOR_S, SESSION_S, Access, NoPasscode, TooManyTries
+from .building import Building, Home
 from .photos import MAX_BYTES, BadPhoto
-from .service import EdgeNotReady, NoModel, Service
+from .service import EdgeNotReady, NoModel, Service, TooManyMessages
 
+BEAT_S = 10
 WEB = Path(__file__).parent / "web"
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class Pages(StaticFiles):
+    """The browser asks each time if a page has changed, so an update never mixes old files with new ones."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     snapshot_id: int | None = None
+    after: int | None = None             # the question whose answer is on the screen
 
 
 class SignIn(BaseModel):
     passcode: str = Field(max_length=200)
+
+
+class Pairing(BaseModel):
+    code: str = Field(pattern=r"^\d{6}$")
+    label: str = Field(default="Monitor", max_length=40)
+
+
+class SetTemperature(BaseModel):
+    target_c: float | None               # None switches it off
+
+
+class NewMessage(BaseModel):
+    kind: str
+    zone_id: str | None = None
+    text: str = Field(default="", max_length=500)
+
+
+class Reply(BaseModel):
+    text: Text
+    private: bool = False
+
+
+class StateChange(BaseModel):
+    state: MessageState
+
+
+class Notice(BaseModel):
+    text: Text
+    homes: list[str] = Field(min_length=1)
+
+
+class ServiceNote(BaseModel):
+    text: Text
+    channel_id: str | None = None
+
+
+class NewTenant(BaseModel):
+    confirm: str                         # the home's label, typed by a person
 
 
 class InjectRequest(BaseModel):
@@ -41,27 +101,40 @@ class InjectRequest(BaseModel):
 
 
 def _found(value):
-    if value is None:
+    if value is None or value is False:
         raise HTTPException(404, "Not found.")
     return value
 
 
-def create_app(db: str, policy: Policy, provider: LLMProvider, scenarios: dict[str, Scenario] | None = None,
-               clock=None, passcode: str | None = None, kpis: dict[str, KpiDefinition] | None = None,
-               eval_dir: str | Path = "data/eval") -> FastAPI:
-    service = Service(db, policy, provider, clock)
+def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMProvider],
+                    data_dir: str | None = None, clock=None) -> Building:
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
+    return Building(config.name, [
+        Home(home_id, h.label, h.floor, Service(home_db(home_id, data_dir), policy, providers, clock, pool))
+        for home_id, h in config.homes.items()], pool=pool)
+
+
+def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
+               scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
+               kpis: dict[str, KpiDefinition] | None = None, eval_dir: str | Path = "data/eval") -> FastAPI:
+    """`where` is a building, or the database file of a single home."""
+    building = where if isinstance(where, Building) else Building(
+        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))])
     access = Access(passcode)
     scenarios = scenarios or {}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        threading.Thread(target=service.watch_events, name="events", daemon=True).start()
+        for h in building.homes.values():
+            threading.Thread(target=h.service.watch_events, name=f"events-{h.home_id}", daemon=True).start()
         yield
-        service.close()
+        building.close()
 
     app = FastAPI(title="Indoor climate and safety copilot", lifespan=lifespan, docs_url=None, redoc_url=None,
                   openapi_url=None)
-    app.state.service = service
+    app.state.building = building
+    if building.only_home:
+        app.state.service = building.only_home.service
 
     @app.exception_handler(EdgeNotReady)
     async def not_ready(request: Request, exc: EdgeNotReady):
@@ -72,65 +145,125 @@ def create_app(db: str, policy: Policy, provider: LLMProvider, scenarios: dict[s
         if not access.is_staff(request.cookies.get(COOKIE)):
             raise HTTPException(401, "Sign in to the dashboard first.")
 
+    def own_home(request: Request) -> Service:
+        """The home this screen was connected to. Nothing in the request can choose another one."""
+        home = building.home_of(request.cookies.get(MONITOR_COOKIE))
+        if home is None:
+            raise HTTPException(401, "Connect this screen to a home first.")
+        return home.service
+
+    def chosen_home(home: str | None = None) -> Service:
+        if home is None and building.only_home:
+            return building.only_home.service
+        if home not in building.homes:
+            raise HTTPException(404, "There is no such home.")
+        return building.homes[home].service
+
+    Own = Annotated[Service, Depends(own_home)]
+    Chosen = Annotated[Service, Depends(chosen_home)]
     resident = APIRouter(prefix="/api")
     staff = APIRouter(prefix="/api", dependencies=[Depends(staff_only)])
 
-    async def every_second(read: Callable[[], dict]) -> AsyncIterable[ServerSentEvent]:
-        def snapshot() -> dict:
-            health = service.health()
-            return {"health": health, "state": read() if health["edge"] != "never_started" else None}
-        while True:
-            yield ServerSentEvent(data=await run_in_threadpool(snapshot), event="state")
-            await asyncio.sleep(1)
+    def snapshot(service: Service, read: Callable[[], dict]) -> dict:
+        health = service.health()
+        return {"health": health, "state": read() if health["edge"] != "never_started" else None}
+
+    def _ask(service: Service, q: Question, asked_from: str) -> int:
+        try:
+            return service.ask(q.question.strip() or q.question, asked_from=asked_from, snapshot_id=q.snapshot_id,
+                               after=q.after)
+        except ValueError as e:
+            raise HTTPException(404, str(e)) from None
 
     # ------------------------------------------------------------ the monitor
 
     @resident.get("/health")
-    def health():
+    def health(service: Own):
         return service.health()
 
     @resident.get("/home")
-    def home():
+    def home(service: Own):
         return service.home()
 
     @resident.get("/home/stream", response_class=EventSourceResponse)
-    async def home_stream() -> AsyncIterable[ServerSentEvent]:
-        async for event in every_second(service.home):
-            yield event
+    async def home_stream(request: Request, service: Own, calm: bool = False) -> AsyncIterable[ServerSentEvent]:
+        """`calm` is for the black screen: it speaks only when something on it would change, so the device can rest."""
+        cookie, last, quiet_s = request.cookies.get(MONITOR_COOKIE), None, 0
+        while await run_in_threadpool(building.home_of, cookie):       # stops when the screen is removed
+            data = await run_in_threadpool(snapshot, service, service.home)
+            if not calm or (now := json.dumps(_calm_view(data), sort_keys=True)) != last:
+                last, quiet_s = now if calm else None, 0
+                yield ServerSentEvent(data=data, event="state")
+            elif quiet_s >= BEAT_S:              # proof that the link is alive
+                quiet_s = 0
+                yield ServerSentEvent(data={}, event="beat")
+            quiet_s += 1
+            await asyncio.sleep(1)
 
     @resident.get("/home/history")
-    def home_history(window_s: int = Query(default=3600, ge=600, le=10800)):
+    def home_history(service: Own, window_s: int = Query(default=3600, ge=600, le=10800)):
         return service.home_history(window_s, step_s=window_s // 60)
 
     @resident.get("/home/limits")
-    def limits():
+    def limits(service: Own):
         return service.limits()
 
     @resident.post("/home/ask")
-    def home_ask(q: Question):
-        return service.resident_answer(_ask(q, "monitor"))
+    def home_ask(service: Own, q: Question):
+        return service.resident_answer(_ask(service, q, "monitor"))
 
     @resident.get("/home/ask/{ask_id}")
-    def home_answer(ask_id: int):
+    def home_answer(service: Own, ask_id: int):
         return _found(service.resident_answer(ask_id))
 
     @resident.post("/home/alerts/{alert_id}/ack")
-    def home_acknowledge(alert_id: int):
-        return {"acknowledged": _found(service.acknowledge(alert_id, "resident") or None)}
+    def home_acknowledge(service: Own, alert_id: int):
+        return {"acknowledged": _found(service.acknowledge(alert_id, "resident"))}
+
+    @resident.put("/home/climate/{zone_id}")
+    def set_temperature(service: Own, zone_id: str, body: SetTemperature):
+        try:
+            return service.set_climate(zone_id, body.target_c)
+        except LookupError as e:
+            raise HTTPException(409, str(e)) from None
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+
+    @resident.get("/home/messages")
+    def own_messages(service: Own):
+        return service.resident_messages()
+
+    @resident.post("/home/messages")
+    def send_message(service: Own, m: NewMessage):
+        try:
+            return {"message_id": service.send_message(m.kind, m.text, m.zone_id)}
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        except TooManyMessages:
+            raise HTTPException(429, "You have sent several messages. The manager has them. Wait a few minutes.") from None
+
+    @resident.post("/home/messages/read")
+    def read_messages(service: Own):
+        service.mark_read()
+        return {"read": True}
+
+    @resident.post("/home/messages/{message_id}/reply")
+    def own_reply(service: Own, message_id: int, r: Reply):
+        return {"sent": _found(service.reply(message_id, "resident", r.text))}
 
     @resident.get("/profile")
-    def profile():
+    def profile(service: Own):
         return {"profile": service.profile(), "equipment_choices": service.equipment_choices()}
 
     @resident.put("/profile")
-    def save_profile(p: Profile):
+    def save_profile(service: Own, p: Profile):
         try:
             return {"profile": service.save_profile(p), "equipment_choices": service.equipment_choices()}
         except ValueError as e:
             raise HTTPException(422, str(e)) from None
 
     @resident.post("/snapshots")
-    async def add_photo(request: Request, agreed: bool = False):
+    async def add_photo(service: Own, request: Request, agreed: bool = False):
         """The body is the photo itself. `agreed` is the person's yes to sending it to a hosted model."""
         if service.photo_mode == "off":
             raise HTTPException(409, "No model that can look at photos is connected.")
@@ -146,17 +279,13 @@ def create_app(db: str, policy: Policy, provider: LLMProvider, scenarios: dict[s
         except BadPhoto as e:
             raise HTTPException(415, str(e)) from None
 
-    def _ask(q: Question, asked_from: str) -> int:
-        try:
-            return service.ask(q.question.strip() or q.question, asked_from=asked_from, snapshot_id=q.snapshot_id)
-        except ValueError as e:
-            raise HTTPException(404, str(e)) from None
-
     # ------------------------------------------------------------ signing in
 
     @resident.get("/session")
     def session(request: Request):
-        return {"signed_in": access.is_staff(request.cookies.get(COOKIE)), "passcode_set": access.configured}
+        own = building.home_of(request.cookies.get(MONITOR_COOKIE))
+        return {"signed_in": access.is_staff(request.cookies.get(COOKIE)), "passcode_set": access.configured,
+                "home": own.label if own else None}
 
     @resident.post("/session")
     def sign_in(body: SignIn, response: Response):
@@ -177,63 +306,144 @@ def create_app(db: str, policy: Policy, provider: LLMProvider, scenarios: dict[s
         response.delete_cookie(COOKIE, path="/api")
         return {"signed_in": False}
 
-    # ------------------------------------------------------------ the dashboard
+    @resident.post("/pair")
+    def pair(body: Pairing, response: Response):
+        """Connects this screen to one home, with a code the manager made."""
+        if building.only_home:
+            raise HTTPException(409, "There is only one home here, so there is nothing to connect.")
+        try:
+            paired = building.pair(body.code, body.label)
+        except TooManyTries:
+            raise HTTPException(429, "Too many wrong tries. Wait a minute, then try again.") from None
+        if paired is None:
+            raise HTTPException(401, "That code is not right, or it is too old. Ask the manager for a new one.")
+        home, cookie = paired
+        response.set_cookie(MONITOR_COOKIE, cookie, max_age=MONITOR_S, httponly=True, samesite="strict", path="/api")
+        return {"home": home.label}
+
+    # -------------------------------------------------------- the whole building
+
+    @staff.get("/building")
+    def whole_building():
+        return building.summary()
+
+    @staff.get("/building/messages")
+    def all_messages():
+        return building.messages()
+
+    @staff.get("/building/sensors")
+    def all_sensors():
+        return building.sensors()
+
+    @staff.get("/building/monitors")
+    def all_monitors():
+        return {"needs_pairing": building.only_home is None, "homes": building.monitors()}
+
+    @staff.post("/building/notices")
+    def notify(n: Notice):
+        if unknown := set(n.homes) - set(building.homes):
+            raise HTTPException(404, f"There is no home {sorted(unknown)[0]!r}.")
+        return {"sent_to": building.notify(n.text, list(dict.fromkeys(n.homes)))}
+
+    @staff.post("/pairing")
+    def pairing_code(service: Chosen, home: str | None = None):
+        if building.only_home:
+            raise HTTPException(409, "There is only one home here, so its screens need no code.")
+        return building.pairing_code(home)
+
+    @staff.delete("/monitors/{monitor_id}")
+    def remove_monitor(service: Chosen, monitor_id: int):
+        with service.open() as s:
+            return {"removed": _found(s.remove_monitor(monitor_id))}
+
+    @staff.post("/new-tenant")
+    def new_tenant(service: Chosen, body: NewTenant):
+        label = next(h.label for h in building.homes.values() if h.service is service)
+        if body.confirm != label:
+            raise HTTPException(422, f"Type {label} to confirm.")
+        service.new_tenant()
+        return {"done": True}
+
+    @staff.post("/messages/{message_id}/state")
+    def message_state(service: Chosen, message_id: int, body: StateChange):
+        return {"changed": _found(service.set_message_state(message_id, body.state))}
+
+    @staff.post("/messages/{message_id}/reply")
+    def staff_reply(service: Chosen, message_id: int, r: Reply):
+        return {"sent": _found(service.reply(message_id, "staff", r.text, r.private))}
+
+    @staff.get("/service")
+    def service_log(service: Chosen):
+        return service.service_log()
+
+    @staff.post("/service")
+    def add_service(service: Chosen, note: ServiceNote):
+        try:
+            service.add_service(note.text, note.channel_id)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        return {"saved": True}
+
+    # ------------------------------------------------- one home on the dashboard
 
     @staff.get("/state")
-    def state():
+    def state(service: Chosen):
         return service.state()
 
     @staff.get("/stream", response_class=EventSourceResponse)
-    async def stream() -> AsyncIterable[ServerSentEvent]:
-        async for event in every_second(service.state):
-            yield event
+    async def stream(service: Chosen) -> AsyncIterable[ServerSentEvent]:
+        """The chosen home in full, and every home in brief, so an alert anywhere shows on any page."""
+        while True:
+            data = await run_in_threadpool(lambda: snapshot(service, service.state) | {"building": building.summary()})
+            yield ServerSentEvent(data=data, event="state")
+            await asyncio.sleep(1)
 
     @staff.get("/overview")
-    def overview():
+    def overview(service: Chosen):
         return service.overview()
 
     @staff.get("/inventory")
-    def inventory():
+    def inventory(service: Chosen):
         return service.inventory()
 
     @staff.get("/sensors")
-    def sensors():
+    def sensors(service: Chosen):
         return service.sensors()
 
     @staff.get("/series")
-    def series(channel_id: str, window_s: int = Query(default=1800, ge=60, le=86400)):
+    def series(service: Chosen, channel_id: str, window_s: int = Query(default=1800, ge=60, le=86400)):
         try:
             return service.series(channel_id, window_s)
         except KeyError:
             raise HTTPException(404, f"There is no channel {channel_id!r}.") from None
 
     @staff.post("/ask")
-    def ask(q: Question):
-        return service.answer(_ask(q, "dashboard"))
+    def ask(service: Chosen, q: Question):
+        return service.answer(_ask(service, q, "dashboard"))
 
     @staff.get("/ask/{ask_id}")
-    def answer(ask_id: int):
+    def answer(service: Chosen, ask_id: int):
         return _found(service.answer(ask_id))
 
     @staff.get("/evidence/{response_id}/{handle}")
-    def evidence(response_id: int, handle: str):
+    def evidence(service: Chosen, response_id: int, handle: str):
         return _found(service.evidence(response_id, handle))
 
     @staff.get("/answers")
-    def answer_log():
+    def answer_log(service: Chosen):
         return service.answer_log()
 
     @staff.get("/answers/{response_id}")
-    def trace(response_id: int):
+    def trace(service: Chosen, response_id: int):
         return _found(service.trace(response_id))
 
     @staff.get("/alerts")
-    def alerts():
+    def alerts(service: Chosen):
         return service.alerts()
 
     @staff.post("/alerts/{alert_id}/ack")
-    def acknowledge(alert_id: int):
-        return {"acknowledged": _found(service.acknowledge(alert_id, "staff") or None)}
+    def acknowledge(service: Chosen, alert_id: int):
+        return {"acknowledged": _found(service.acknowledge(alert_id, "staff"))}
 
     @staff.get("/kpis")
     def list_kpis():
@@ -243,7 +453,7 @@ def create_app(db: str, policy: Policy, provider: LLMProvider, scenarios: dict[s
                 "run": EvalRun.model_validate_json(latest.read_text(encoding="utf-8")) if latest.exists() else None}
 
     @staff.post("/compare")
-    def compare(q: Question):
+    def compare(service: Chosen, q: Question):
         try:
             return service.compare(q.question)
         except NoModel:
@@ -253,11 +463,11 @@ def create_app(db: str, policy: Policy, provider: LLMProvider, scenarios: dict[s
             raise HTTPException(502, f"The model gave no answer: {e}.") from None
 
     @staff.get("/dev/scenarios")
-    def list_scenarios():
-        return [{"id": k, "label": v.label} for k, v in scenarios.items()]
+    def list_scenarios(service: Chosen):
+        return [{"id": k, "label": v.label} for k, v in scenarios.items() if service.has_targets(v.injections)]
 
     @staff.post("/dev/inject")
-    def inject(req: InjectRequest):
+    def inject(service: Chosen, req: InjectRequest):
         if req.scenario not in scenarios:
             raise HTTPException(404, f"There is no scenario {req.scenario!r}.")
         try:
@@ -270,5 +480,16 @@ def create_app(db: str, policy: Policy, provider: LLMProvider, scenarios: dict[s
 
     app.include_router(resident)
     app.include_router(staff)
-    app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
+    app.mount("/", Pages(directory=WEB, html=True), name="web")
     return app
+
+
+def _calm_view(data: dict) -> dict:
+    """What the black screen shows, rounded as it shows it."""
+    state = data["state"] or {}
+    return {
+        "health": {k: data["health"].get(k) for k in ("edge", "gas_monitoring")},
+        "alerts": state.get("alerts"), "unread": state.get("unread"), "origin": state.get("origin"),
+        "rooms": [[r["summary"], r["conditions"], r["gas"], r["climate"],
+                   [None if x["value"] is None else round(x["value"]) for x in r["readings"]]]
+                  for r in state.get("rooms", [])]}

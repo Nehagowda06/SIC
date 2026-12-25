@@ -37,7 +37,7 @@ def world(trace, inv, policy, tmp_path):
 class Naive:
     """Repeats the newest number it can see, and never admits to not knowing."""
 
-    name, hosted, sees_images = "naive", False, False
+    name, hosted, sees_images, trained = "naive", False, False, False
 
     def generate(self, request):
         body = json.loads(request.prompt)

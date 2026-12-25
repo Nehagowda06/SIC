@@ -7,6 +7,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from copilot import settings
@@ -22,17 +23,24 @@ from copilot.llm.prompt import build_request
 from copilot.policy import Policy
 from copilot.policy.hazard import reported_smell_text
 from copilot.policy.text import unit_label
-from copilot.store import ApiStore, Clock
+from copilot.store import ApiStore, Clock, utc_now
 
 from . import home, photos
 
 log = logging.getLogger("copilot.api")
 
 EDGE_SILENT_S = 5.0
+FOLLOW_UP_WITHIN = timedelta(minutes=5)     # after this, a question stands on its own
+SMELL_AGAIN = timedelta(minutes=30)         # one report of a smell is enough for this long
+MESSAGE_LIMIT, MESSAGE_WINDOW = 6, timedelta(minutes=10)
 
 
 class NoModel(RuntimeError):
     """Only the built-in template answers are available, so there is nothing to compare."""
+
+
+class TooManyMessages(RuntimeError):
+    pass
 
 
 class EdgeNotReady(RuntimeError):
@@ -55,11 +63,16 @@ class Edge:
 
 
 class Service:
-    def __init__(self, db: str, policy: Policy, provider: LLMProvider, clock=None):
-        self.db, self.policy, self.provider = db, policy, provider
+    """One home. Several homes are several of these, each with its own database: see building.py."""
+
+    def __init__(self, db: str, policy: Policy, providers: LLMProvider | list[LLMProvider], clock=None, pool=None):
+        self.db, self.policy = db, policy
+        given = providers if isinstance(providers, list) else [providers]
+        self.providers = [p for p in given if p.name != "template"]     # asked in this order
         self.clock = clock or Clock()
         self.template = TemplateProvider(policy)
-        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
+        # Homes share one queue, because they share one model.
+        self._pool = pool or ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
         self._pending: set[int] = set()
         self._inventories: dict[str, Inventory] = {}
         self._stop = threading.Event()
@@ -117,16 +130,20 @@ class Service:
             }
 
     def _provider_view(self) -> dict:
-        return {"provider": self.provider.name, "hosted": self.provider.hosted}
+        """`hosted` is true if any model in the chain is online, because any of them may get a question."""
+        online = next((p.name for p in self.providers if p.hosted), None)
+        return {"provider": online or (self.providers[0].name if self.providers else "template"),
+                "models": [p.name for p in self.providers], "hosted": online is not None}
+
+    def _photo_models(self) -> list[LLMProvider]:
+        return [p for p in self.providers
+                if p.sees_images and (not p.hosted or settings.flag("COPILOT_HOSTED_PHOTOS"))]
 
     @property
     def photo_mode(self) -> str:
-        """`ask_first` means a photo would leave this network, so the person must agree each time."""
-        if not self.provider.sees_images:
-            return "off"
-        if self.provider.hosted:
-            return "ask_first" if settings.flag("COPILOT_HOSTED_PHOTOS") else "off"
-        return "local"
+        """`ask_first` means a photo could leave this network, so the person must agree each time."""
+        models = self._photo_models()
+        return "off" if not models else "ask_first" if any(p.hosted for p in models) else "local"
 
     def home(self) -> dict:
         """The resident monitor's whole world."""
@@ -135,9 +152,13 @@ class Service:
             channels = self._channels(s, e)
             alerts = s.open_alerts("resident")
             profile = s.profile(self.policy.default_profile)
+            notices = s.notices(1)
             return {
                 "origin": self._origin(channels),
-                "rooms": home.rooms(e.inventory, channels, self.policy, profile, alerts),
+                "rooms": home.rooms(e.inventory, channels, self.policy, profile, alerts, self._climate(s, e)),
+                "unread": s.unread(),
+                "notice": {"id": notices[0]["id"], "text": notices[0]["text"], "ts_utc": notices[0]["ts_utc"]}
+                          if notices and notices[0]["read_utc"] is None else None,
                 "range": profile.model_dump(exclude={"equipment"}),
                 "alerts": [{"id": a.id, "active": a.state == "active", "text": a.text, "raised_utc": a.raised_utc,
                             "cleared_utc": a.cleared_utc, "seen": a.acked_utc is not None}
@@ -147,7 +168,185 @@ class Service:
 
     def home_history(self, window_s: int, step_s: int) -> dict:
         with self.open() as s:
-            return home.history(s, self.edge(s).inventory, self.clock, window_s, step_s)
+            return home.history(s, self.edge(s).inventory, self.clock, window_s, step_s, self._tenancy_age_s(s))
+
+    def _tenancy_age_s(self, s: ApiStore) -> float:
+        """A new tenant sees nothing from before they moved in."""
+        started = s.tenancy_started()
+        if started is None:
+            return float("inf")
+        return (datetime.fromisoformat(utc_now()) - datetime.fromisoformat(started)).total_seconds()
+
+    # ------------------------------------------------------- temperature control
+
+    def _climate(self, s: ApiStore, e: Edge) -> dict[str, dict]:
+        """Room -> what can be set there, what a person asked for and what the equipment is doing."""
+        targets, last = s.setpoints(), s.climate()
+        out = {}
+        for c in e.inventory.controls:
+            row, target = last.get(c.zone_id), targets.get(c.zone_id)
+            current = e.running and row is not None and row["session_id"] == e.session_id
+            out[c.zone_id] = {
+                "label": c.label, "can": c.can, "min_c": c.min_c, "max_c": c.max_c, "step_c": c.step_c,
+                "target_c": target,
+                "doing": "unknown" if not current else "changing" if row["target_c"] != target else row["doing"],
+                "reason": row["reason"] if current else None}
+        return out
+
+    def set_climate(self, zone_id: str, target_c: float | None) -> dict:
+        """Only a person calls this. No answer, model or rule ever does (DESIGN.md, rule 12)."""
+        with self.open() as s:
+            e = self.edge(s)
+            c = e.inventory.control_of(zone_id)
+            if c is None:
+                raise LookupError("Nothing in this room can be set from here.")
+            if target_c is not None:
+                if not c.min_c <= target_c <= c.max_c:
+                    raise ValueError(f"Choose from {c.min_c:g} to {c.max_c:g} °C.")
+                target_c = round(round((target_c - c.min_c) / c.step_c) * c.step_c + c.min_c, 2)
+            s.add_setpoint(zone_id, target_c)
+            return self._climate(s, e)[zone_id]
+
+    # ------------------------------------------------- messages to the manager
+
+    def _context(self, s: ApiStore, e: Edge) -> list[dict]:
+        """What each room was like when a message was sent, so the manager need not ask."""
+        climate = self._climate(s, e)
+        rooms = home.rooms(e.inventory, self._channels(s, e), self.policy, s.profile(self.policy.default_profile),
+                           s.open_alerts(), climate)
+        out = []
+        for r in rooms:
+            values = {x["quantity"]: x["value"] for x in r["readings"]}
+            out.append({"room": r["label"], "summary": r["summary"], "gas": r["gas"],
+                        "temperature_c": values.get("air_temperature"), "humidity_pct": values.get("relative_humidity"),
+                        "set_c": (climate.get(r["zone_id"]) or {}).get("target_c")})
+        return out
+
+    def _ago(self, span: timedelta) -> str:
+        return (datetime.fromisoformat(utc_now()) - span).isoformat(timespec="milliseconds")
+
+    def send_message(self, kind: str, text: str, zone_id: str | None = None) -> int:
+        cfg = self.policy.message_kinds.get(kind)
+        if cfg is None or not cfg.offered:
+            raise ValueError("Choose what it is about.")
+        with self.open() as s:
+            e = self.edge(s)
+            if zone_id is not None and zone_id not in e.inventory.zones:
+                raise ValueError("There is no such room.")
+            if s.messages_since(self._ago(MESSAGE_WINDOW)) >= MESSAGE_LIMIT:
+                raise TooManyMessages
+            return s.add_message(kind=kind, zone_id=zone_id, text=text.strip(), urgent=cfg.urgent,
+                                 context=self._context(s, e))
+
+    def _report_smell(self, s: ApiStore, question: str) -> None:
+        """The manager sees it at once. The person sees the same fixed steps whether or not this works."""
+        try:
+            if s.open_smell_report(self._ago(SMELL_AGAIN)) is None:
+                s.add_message(kind="smell", zone_id=None, text=question, urgent=True, context=self._context(s, self.edge(s)))
+        except Exception:
+            log.exception("could not pass on a report of a smell")
+
+    def _message_view(self, m: dict, e: Edge) -> dict:
+        kind = self.policy.message_kinds.get(m["kind"])
+        zone = e.inventory.zones.get(m["zone_id"])
+        return {k: m[k] for k in ("id", "kind", "text", "urgent", "state", "ts_utc", "updated_utc", "replies")} | {
+            "label": kind.label if kind else m["kind"], "room": zone.label if zone else None, "zone_id": m["zone_id"]}
+
+    def resident_messages(self) -> dict:
+        with self.open() as s:
+            e = self.edge(s)
+            return {"kinds": [{"id": k, "label": v.label} for k, v in self.policy.message_kinds.items() if v.offered],
+                    "messages": [self._message_view(m, e) for m in s.messages(30, private=False)],
+                    "notices": [{k: n[k] for k in ("id", "text", "ts_utc")} for n in s.notices()]}
+
+    def mark_read(self) -> None:
+        with self.open() as s:
+            s.mark_read()
+
+    def staff_messages(self) -> list[dict]:
+        with self.open() as s:
+            e = self.edge(s)
+            return [self._message_view(m, e) | {"context": m["context"]} for m in s.messages(private=True)]
+
+    def reply(self, message_id: int, author: str, text: str, private: bool = False) -> bool:
+        with self.open() as s:
+            return s.add_reply(message_id, author, text.strip(), private)
+
+    def set_message_state(self, message_id: int, state: str) -> bool:
+        with self.open() as s:
+            return s.set_message_state(message_id, state)
+
+    # --------------------------------------------------- for the building pages
+
+    def summary(self) -> dict:
+        """One home on the building page: what needs a person, and how the rooms are."""
+        with self.open() as s:
+            counts = s.message_counts()
+            out = {"messages": {"new": counts.get("new", 0), "open": sum(n for k, n in counts.items() if k != "done"),
+                                "changed_utc": s.messages_changed()},
+                   "monitors": len(s.monitors()), "alerts": [], "smell": None, "rooms": [], "origin": None,
+                   "sensors": {"total": 0, "answering": 0}, "gas": "unavailable", "edge": "never_started"}
+            try:
+                e = self.edge(s)
+            except EdgeNotReady:
+                return out | {"attention": 1}
+            channels = self._channels(s, e)
+            alerts = s.open_alerts("staff")
+            smell = next((m for m in s.messages(20, private=False) if m["kind"] == "smell" and m["state"] == "new"), None)
+            rooms = home.rooms(e.inventory, channels, self.policy, s.profile(self.policy.default_profile), alerts,
+                               self._climate(s, e))
+            hazard = [c for c in channels if c.channel.hazard]
+            reacting = any(a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in alerts)
+            lost = any(a.kind == "GAS_MONITORING_UNAVAILABLE" for a in alerts)
+            answering = sum(c.current is not None for c in channels) if e.running else 0
+            broken = answering < len(channels) or any((r["climate"] or {}).get("doing") == "failed" for r in rooms)
+            gas = ("not_installed" if not hazard else "elevated" if reacting and e.running
+                   else "unavailable" if lost or not e.running else "watching")
+            outside = any(r["conditions"] for r in rooms) and e.running
+            waiting = any(a.kind == "GAS_RESPONSE_ELEVATED" for a in alerts)
+            return out | {
+                "edge": "running" if e.running else "silent", "origin": self._origin(channels), "gas": gas,
+                "alerts": [{"id": a.id, "active": a.state == "active", "text": a.text, "raised_utc": a.raised_utc,
+                            "cleared_utc": a.cleared_utc, "seen": a.acked_utc is not None} for a in alerts if a.kind == "GAS_RESPONSE_ELEVATED"],
+                "smell": {"id": smell["id"], "ts_utc": smell["ts_utc"]} if smell else None,
+                "sensors": {"total": len(channels), "answering": answering},
+                "rooms": [{"label": r["label"], "zone_id": r["zone_id"], "summary": r["summary"],
+                           "conditions": r["conditions"], "climate": r["climate"],
+                           "readings": [x for x in r["readings"] if x["quantity"] in home.CLIMATE]} for r in rooms],
+                # Lower comes first. Gas, then blindness, then broken sensors, then people, then comfort.
+                "attention": (0 if gas == "elevated" or smell or waiting else 1 if gas == "unavailable" or not e.running
+                              else 2 if broken else 3 if counts.get("new") else 4 if outside else 5),
+            }
+
+    def checkup(self) -> list[dict]:
+        """Every sensor in this home against the checks, for the page that covers all homes."""
+        with self.open() as s:
+            e = self.edge(s)
+            views = {c.channel.channel_id: self._channel_view(s, c, e) for c in self._channels(s, e)}
+            log_rows = s.service_log(200)
+            return [
+                {k: views[c.channel_id][k] for k in ("channel_id", "zone_label", "label", "hazard", "flags", "reason")} | {
+                    "model": d.model, "status": views[c.channel_id]["status"] if e.running else "silent",
+                    "needs_burn_in": c.burn_in_s > 0 and not s.burn_in_done(c.channel_id),
+                    "calibrated": c.calibration != "none" or s.calibration(c.channel_id) is not None,
+                    "serviced_utc": next((r["ts_utc"] for r in log_rows if r["channel_id"] == c.channel_id), None)}
+                for d in e.inventory.devices for c in d.channels]
+
+    def service_log(self) -> list[dict]:
+        with self.open() as s:
+            return s.service_log()
+
+    def add_service(self, text: str, channel_id: str | None) -> None:
+        with self.open() as s:
+            if channel_id is not None and channel_id not in [c.channel_id for c in self.edge(s).inventory.channels]:
+                raise ValueError("There is no such sensor.")
+            s.add_service(text.strip(), channel_id)
+
+    def new_tenant(self) -> None:
+        """Everything the last tenant wrote, asked, saved or photographed goes, and their screens are signed out."""
+        with self.open() as s:
+            for path in s.start_tenancy():
+                Path(path).unlink(missing_ok=True)
 
     def limits(self) -> list[dict]:
         return self.inventory()["cannot"]
@@ -161,6 +360,8 @@ class Service:
                 "zones": [{"zone_id": z, "label": cfg.label} for z, cfg in e.inventory.zones.items()],
                 "channels": [self._channel_view(s, c, e) for c in channels],
                 "alerts": [a.model_dump() for a in s.open_alerts("staff")],
+                "climate": self._climate(s, e),
+                "range": s.profile(self.policy.default_profile).model_dump(exclude={"equipment"}),
                 "conditions": [
                     {"zone_id": ev["zone_id"], "label": ev["label"], "started_utc": ev["started_utc"]}
                     for ev in s.events(20) if ev["ended_utc"] is None and e.running],
@@ -226,6 +427,8 @@ class Service:
             e = self.edge(s)
             lex = self.policy.lexicon
             can = measurable(e.inventory, lex, list(e.inventory.zones))
+            if self.photo_mode != "off":
+                can = {*can, "photo_contents"}      # a model that can look at photos is connected
             return {
                 "site_id": e.inventory.site_id,
                 "devices": [
@@ -237,7 +440,7 @@ class Service:
                           "calibration": c.calibration, "hazard": c.hazard, "note": self._note(c.measurand)}
                          for c in d.channels]}
                     for d in e.inventory.devices],
-                "can": [lex.quantities[q].label for q in lex.quantities if q in can],
+                "can": [lex.quantities[q].label for q in lex.quantities if q in can and q != "photo_contents"],
                 "cannot": [
                     {"label": q.label, "reason": q.unavailable_reason}
                     for qid, q in lex.quantities.items() if qid not in can and q.unavailable_reason],
@@ -246,18 +449,29 @@ class Service:
     # ---------------------------------------------------------------- questions
 
     def _build_pack(self, s: ApiStore, question: str, trigger: str, focus: Route | None,
-                    photo: str | None = None) -> EvidencePack:
+                    photo: str | None = None, earlier: EvidencePack | None = None) -> EvidencePack:
         e = self.edge(s)
         builder = PackBuilder(
             s, e.inventory, self.policy, s.profile(self.policy.default_profile),
             boot_id=self.clock.boot_id, now_ns=self.clock.mono_ns(), now_utc=self.clock.utc(), clock_ok=e.clock_ok)
-        return builder.build(question, trigger=trigger, focus=focus, photo=photo)
+        return builder.build(question, trigger=trigger, focus=focus, photo=photo, earlier=earlier)
+
+    def _earlier(self, s: ApiStore, ask_id: int | None, asked_from: str) -> EvidencePack | None:
+        """The question before this one, if it is from the same screen and still fresh in mind."""
+        r = s.latest_response(ask_id) if ask_id is not None else None
+        if r is None or r["asked_from"] not in (asked_from, "event"):      # never across from monitor to dashboard
+            return None
+        return r["pack"] if r["asked_utc"] >= self._ago(FOLLOW_UP_WITHIN) else None
 
     def ask(self, question: str, *, asked_from: str, event_id: int | None = None, focus: Route | None = None,
-            snapshot_id: int | None = None) -> int:
-        """Answer at once from the template. A model's answer replaces it when it is ready."""
+            snapshot_id: int | None = None, after: int | None = None) -> int:
+        """Answer at once from the template. A model's answer replaces it when it is ready.
+
+        `after` is the question whose answer is on the screen, so "And the bedroom?" makes sense.
+        """
         trigger = "event" if asked_from == "event" else "user"
         images: list[bytes] = []
+        providers = self.providers
         with self.open() as s:
             started = time.perf_counter()
             photo = None
@@ -267,8 +481,9 @@ class Service:
                     raise ValueError("There is no such photo.")
                 photo = "unseen"
                 if self.photo_mode != "off":
-                    photo, images = "attached", [Path(shot["path"]).read_bytes()]
-            pack = self._build_pack(s, question, trigger, focus, photo)
+                    # Only models that can really see it are asked, so none can make up what it shows.
+                    photo, images, providers = "attached", [Path(shot["path"]).read_bytes()], self._photo_models()
+            pack = self._build_pack(s, question, trigger, focus, photo, self._earlier(s, after, asked_from))
             inventory = self.edge(s).inventory
             ask_id = s.add_ask(trigger, question, asked_from, event_id)
             raw = self.template.generate(LLMRequest(pack=pack))
@@ -276,26 +491,24 @@ class Service:
             s.add_response(ask_id=ask_id, provider="template", model=raw.model, is_fallback=False,
                            fallback_note=None, pack=pack, raw_output=raw.text, gate=result,
                            latency_ms=(time.perf_counter() - started) * 1000)
-        if self.provider.name != "template":
+            if pack.smell_reported and asked_from == "monitor":
+                self._report_smell(s, question)
+        # After a report of a gas smell only the fixed steps are shown, so there is nothing to ask a model.
+        if providers and not pack.smell_reported:
             self._pending.add(ask_id)
-            self._pool.submit(self._ask_model, ask_id, pack, inventory, result, images)
+            self._pool.submit(self._ask_model, ask_id, pack, inventory, result, images, providers)
         return ask_id
 
     def _ask_model(self, ask_id: int, pack: EvidencePack, inventory: Inventory, template: GateResult,
-                   images: list[bytes]) -> None:
+                   images: list[bytes], providers: list[LLMProvider]) -> None:
         try:
-            started = time.perf_counter()
-            try:
-                out = pipeline.run(self.provider, pack, inventory, self.policy, images)
-            except Exception as e:
-                log.warning("the model gave no answer: %s: %s", type(e).__name__, e)
-                out = pipeline.Outcome(template, "", self.provider.name, 1, False,
-                                       (time.perf_counter() - started) * 1000, "The model gave no answer.")
+            out = pipeline.run_chain(providers, pack, inventory, self.policy, images)
             with self.open() as s:
-                s.add_response(ask_id=ask_id, provider=self.provider.name, model=out.model,
+                s.add_response(ask_id=ask_id, provider=out.provider, model=out.model,
                                is_fallback=out.note is not None, fallback_note=out.note, pack=pack,
-                               raw_output=out.raw_text, gate=out.result, latency_ms=out.latency_ms,
-                               attempts=out.attempts, first_pass_ok=out.first_pass_ok)
+                               raw_output=out.raw_text, gate=out.result if out.raw_text else template,
+                               latency_ms=out.latency_ms, attempts=out.attempts, first_pass_ok=out.first_pass_ok,
+                               failed=out.failed)
         except Exception:
             log.exception("could not store the model's answer")
         finally:
@@ -323,6 +536,7 @@ class Service:
                 "ask_id": ask_id, "question": r["question"], "trigger": r["trigger"], "origin": pack.origin,
                 "pending": ask_id in self._pending, "standard_answer": r["is_fallback"],
                 "urgent": self._urgent(s, pack), "gas_alert_active": pack.gas_alert_active,
+                "manager_told": pack.smell_reported and s.open_smell_report(self._ago(SMELL_AGAIN)) is not None,
                 # After a report of a gas smell, only the safety steps: a quiet sensor
                 # must not talk anyone out of leaving.
                 "claims": [] if pack.smell_reported else [
@@ -451,7 +665,7 @@ class Service:
                 {"response_id": r["id"], "asked_from": r["asked_from"],
                  "question": None if r["asked_from"] == "monitor" else r["question"],
                  "asked_utc": r["asked_utc"], "provider": r["provider"], "model": r["model"],
-                 "is_fallback": r["is_fallback"], "first_pass_ok": r["first_pass_ok"], "attempts": r["attempts"],
+                 "failed": r["failed"], "is_fallback": r["is_fallback"], "first_pass_ok": r["first_pass_ok"], "attempts": r["attempts"],
                  "latency_ms": round(r["latency_ms"], 1),
                  "kept": sum(1 for d in r["gate"].decisions if d.rendered),
                  "held_back": [d.rule for d in r["gate"].decisions if d.status == "reject"]}
@@ -463,11 +677,11 @@ class Service:
             r = s.response(response_id)
             if r is None or r["asked_from"] == "monitor":
                 return None
-            request = build_request(r["pack"], self.policy)
+            request = build_request(r["pack"], self.policy, trained=r["provider"] == "own")
             return {
                 "response_id": response_id, "question": r["question"], "provider": r["provider"], "model": r["model"],
                 "attempts": r["attempts"], "first_pass_ok": r["first_pass_ok"], "latency_ms": round(r["latency_ms"], 1),
-                "note": r["fallback_note"], "origin": r["pack"].origin,
+                "note": r["fallback_note"], "failed": r["failed"], "origin": r["pack"].origin,
                 "must_abstain_on": r["pack"].must_abstain_on, "allowed_actions": r["pack"].allowed_actions,
                 "evidence": [self._evidence_view(i) for i in r["pack"].items],
                 "system": request.system, "prompt": request.prompt, "raw_output": r["raw_output"],
@@ -503,8 +717,11 @@ class Service:
 
         The unchecked half goes to signed-in staff only, and the page marks it as unchecked.
         """
-        if self.provider.name == "template":
+        if not self.providers:
             raise NoModel
+        # Our own model only ever saw checked evidence in training, so on raw readings it would look
+        # worse than it is. A general model makes the fair comparison when there is one.
+        provider = next((p for p in self.providers if not p.trained), self.providers[0])
         with self.open() as s:
             e = self.edge(s)
             pack = self._build_pack(s, question, "user", None)
@@ -512,17 +729,17 @@ class Service:
                                      int(self.policy.rules.trend.window_s))
             request = direct_request(question, readings, self.policy, s.profile(self.policy.default_profile))
         started = time.perf_counter()
-        raw = self.provider.generate(request)
+        raw = provider.generate(request)
         direct_ms = (time.perf_counter() - started) * 1000
         try:
             said = [{"type": c.type, "text": c.text} for c in CopilotResponse.model_validate_json(raw.text).claims]
         except ValidationError:
             said = [{"type": None, "text": raw.text[:1500]}]
-        ours = pipeline.run(self.provider, pack, e.inventory, self.policy)
+        ours = pipeline.run(provider, pack, e.inventory, self.policy)
         template = self.template.generate(LLMRequest(pack=pack))
         shown = ours.result if ours.note is None else gate(template.text, pack, e.inventory, self.policy)
         return {
-            "question": question, "origin": pack.origin, "model": raw.model, "canned": self.provider.name == "scripted",
+            "question": question, "origin": pack.origin, "model": raw.model, "canned": provider.name == "scripted",
             "direct": {"claims": said, "latency_ms": round(direct_ms)},
             "ours": {"claims": [c.model_dump() for c in ordered(shown)], "note": ours.note,
                      "latency_ms": round(ours.latency_ms),
@@ -585,12 +802,16 @@ class Service:
 
         with self.open() as s:
             inv = self.edge(s).inventory
-            for i in injections:
-                try:
-                    device = inv.device_of(i.channel_id)
-                except KeyError:
-                    raise ValueError(f"no channel {i.channel_id!r} in this installation") from None
-                if registry.origin_of(device.driver) is not Origin.SIM:
-                    raise PermissionError(f"{i.channel_id} is not simulated")
-            for i in injections:
-                s.add_injection(i.channel_id, i.kind, i.value, i.duration_s)
+            targets = [i.target(inv) for i in injections]
+            for i, cid in zip(injections, targets):
+                if cid is None:
+                    raise ValueError(f"This home has no {i.channel_id or i.measurand} sensor.")
+                if registry.origin_of(inv.device_of(cid).driver) is not Origin.SIM:
+                    raise PermissionError(f"{cid} is not simulated")
+            for i, cid in zip(injections, targets):
+                s.add_injection(cid, i.kind, i.value, i.duration_s)
+
+    def has_targets(self, injections) -> bool:
+        with self.open() as s:
+            inv = self.edge(s).inventory
+            return all(i.target(inv) for i in injections)

@@ -16,6 +16,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
+from copilot import controls
 from copilot.contracts import (
     DeviceConfig, Flag, FlagDetail, Inventory, Origin, Quality, RawReading, quality_of,
 )
@@ -24,6 +25,7 @@ from copilot.quality import ChannelValidator, VALIDATOR_VERSION
 from copilot.sensors import registry
 from copilot.store import Clock, EdgeStore
 
+from .climate import ClimateWorker, Thermostat
 from .events import ConditionTracker
 from .outputs import Outputs
 from .safety import GAS, Change, HazardMonitor, Sample, hazard_text, unavailable_text
@@ -145,6 +147,26 @@ class Edge:
         self._clock_ok = self.clock.synced()
         self._injection_id = self.store.last_injection_id()
         self._due: dict[str, int] = {}
+        self.climate = ClimateWorker(
+            [self._thermostat(c) for c in inventory.controls], db=db, session_id=self.session_id, clock=self.clock,
+            temperature=self._fresh_value, gas_alert=self.gas_alert, stop=self._halt)
+
+    def _thermostat(self, config) -> Thermostat:
+        driver, source = controls.create(config), self._channels[config.channel_id]
+        if hasattr(driver, "attach"):        # a simulated control moves the simulated sensor in its room
+            driver.attach(self._drivers[source.device.device_id])
+        elif source.origin is not Origin.LIVE:
+            raise ValueError(f"{config.control_id}: real equipment must not follow a {source.origin.value} temperature")
+        return Thermostat(config, driver)
+
+    def gas_alert(self) -> bool:
+        return any(GAS in x.alerts for x in list(self._channels.values()))
+
+    def _fresh_value(self, channel_id: str) -> float | None:
+        latest, cfg = self._latest.get(channel_id), self._channels[channel_id].cfg
+        if latest is None or self.clock.mono_ns() - latest.mono_ns > cfg.stale_after_s * 1e9:
+            return None
+        return latest.value
 
     def _add_device(self, device: DeviceConfig) -> None:
         origin = registry.origin_of(device.driver)
@@ -169,6 +191,8 @@ class Edge:
     def run(self) -> None:
         workers = [DeviceWorker(d, self._drivers[d.device_id], self._queue, self.clock, self._halt)
                    for d in self.inv.devices]
+        if self.climate.thermostats:
+            workers.append(self.climate)
         for w in workers:
             w.start()
         log.info("session %s, %d channels, inventory %s", self.session_id, len(self._channels), self.inventory_hash)
@@ -258,7 +282,7 @@ class Edge:
                     record.ended_utc = self.clock.utc()
                     record.dirty = True
                     log.info("%s ended on %s", c.kind, ch.cfg.channel_id)
-                if c.kind == GAS and not any(GAS in x.alerts for x in self._channels.values()):
+                if c.kind == GAS and not self.gas_alert():
                     self.outputs.quiet()
 
     def _write_alerts(self) -> None:
@@ -328,10 +352,9 @@ class Edge:
         for zone_id in self.inv.zones:
             values: dict[str, float] = {}
             for ch in self._channels.values():
-                latest = self._latest.get(ch.cfg.channel_id)
-                if (ch.device.zone_id == zone_id and latest is not None
-                        and now - latest.mono_ns <= ch.cfg.stale_after_s * 1e9):
-                    values.setdefault(ch.cfg.measurand, latest.value)
+                value = self._fresh_value(ch.cfg.channel_id) if ch.device.zone_id == zone_id else None
+                if value is not None:
+                    values.setdefault(ch.cfg.measurand, value)
             for c in self._tracker.update(zone_id, values, self._profile, now):
                 key = (c.zone_id, c.condition_id)
                 if c.started:

@@ -15,6 +15,7 @@ from .base import LLMRequest, RawResult
 
 class ScriptedProvider:
     name = "scripted"
+    trained = False
     hosted = False
     sees_images = True
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .inventory import Inventory
+
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -19,6 +21,7 @@ class QuantityTerm(_Strict):
     named_gas: bool = False      # only a selective, calibrated channel may claim it
     never: bool = False          # no channel may ever claim it
     derived_from: list[str] = []
+    name_includes: list[str] = []  # quantities whose names are part of this one's: "set temperature"
     forbidden_models: list[str] = []
 
 
@@ -36,6 +39,7 @@ class Lexicon(_Strict):
     quantities: dict[str, QuantityTerm]
     occupant_reports: dict[str, OccupantReport] = {}
     trend_terms: list[str] = []
+    follow_up_terms: list[str] = []              # "and", "what about": the question leans on the one before
     advice_terms: list[str] = []
     stat_terms: dict[str, list[str]] = {}       # mean, min, max
     visual_categories: dict[str, str] = {}      # what a photo claim may be about
@@ -115,10 +119,22 @@ class Profile(_Strict):
 
 
 class Injection(_Strict):
-    channel_id: str
+    channel_id: str | None = None   # one exact channel, or
+    measurand: str | None = None    # the first simulated channel of this kind, so it works in every home
     kind: str       # step, ramp, spike, stuck, dropout, hang
     value: float | None = None
     duration_s: float = Field(gt=0, le=3600)
+
+    @model_validator(mode="after")
+    def _one_target(self):
+        if (self.channel_id is None) == (self.measurand is None):
+            raise ValueError("an injection needs either channel_id or measurand")
+        return self
+
+    def target(self, inventory: Inventory) -> str | None:
+        """The channel this acts on in a given home, or None when the home has no such channel."""
+        return next((c.channel_id for c in inventory.channels if self.channel_id in (None, c.channel_id)
+                     and self.measurand in (None, c.measurand)), None)
 
 
 class Scenario(_Strict):

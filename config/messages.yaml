@@ -1,0 +1,10 @@
+# What a tenant may write to the building manager about. The labels are for the monitor,
+# so keep them to words anyone in the home would use.
+too_hot: {label: Too hot}
+too_cold: {label: Too cold}
+damp: {label: Damp or mould}
+broken: {label: Something is broken}
+screen: {label: This screen or a sensor}
+other: {label: Something else}
+# Filed by the "I smell gas or smoke" button. It never replaces the steps on the screen.
+smell: {label: Smell of gas or smoke, urgent: true, offered: false}

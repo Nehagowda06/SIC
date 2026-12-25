@@ -27,6 +27,11 @@ def db_path(explicit: str | None = None) -> str:
     return explicit or os.environ.get("COPILOT_DB") or DEFAULT_DB
 
 
+def home_db(home_id: str, folder: str | Path | None = None) -> str:
+    """Each home has its own file, so one home's questions can never return another home's rows."""
+    return str(Path(folder or os.environ.get("COPILOT_HOMES_DIR") or "data/homes") / f"{home_id}.db")
+
+
 class Store:
     """Read side. One instance per thread."""
 
@@ -43,6 +48,9 @@ class Store:
     def init_schema(self) -> None:
         self.db.execute("PRAGMA journal_mode = WAL")
         self.db.executescript(files("copilot.store").joinpath("schema.sql").read_text(encoding="utf-8"))
+        # Added after the first version, so an older file gets it here.
+        if "failed" not in {r["name"] for r in self.db.execute("PRAGMA table_info(responses)")}:
+            self.db.execute("ALTER TABLE responses ADD COLUMN failed TEXT NOT NULL DEFAULT '[]'")
 
     def close(self) -> None:
         self.db.close()
@@ -191,6 +199,74 @@ class Store:
             "SELECT 1 FROM calibrations WHERE channel_id = ? AND kind = 'burn_in'", (channel_id,)
         ).fetchone() is not None
 
+    # ---------------------------------------------------- temperature control
+
+    def setpoints(self) -> dict[str, float | None]:
+        """Room -> what a person asked for. A room nobody has set is not in it."""
+        return {r["zone_id"]: r["target_c"] for r in self.db.execute(
+            "SELECT zone_id, target_c FROM setpoints WHERE id IN (SELECT MAX(id) FROM setpoints GROUP BY zone_id)")}
+
+    def climate(self) -> dict[str, dict]:
+        """Room -> the last thing its control did."""
+        return {r["zone_id"]: dict(r) for r in self.db.execute(
+            "SELECT * FROM climate_log WHERE id IN (SELECT MAX(id) FROM climate_log GROUP BY zone_id)")}
+
+    def climate_log(self, limit: int = 50) -> list[dict]:
+        return [dict(r) for r in self.db.execute("SELECT * FROM climate_log ORDER BY id DESC LIMIT ?", (limit,))]
+
+    # -------------------------------------------------- tenants and the manager
+
+    def open_smell_report(self, since_utc: str) -> int | None:
+        """A person's report of a gas smell that nobody has closed yet, if it is recent."""
+        row = self.db.execute("SELECT MAX(id) FROM messages WHERE kind = 'smell' AND state <> 'done' AND ts_utc >= ?",
+                              (since_utc,)).fetchone()
+        return row[0]
+
+    def messages(self, limit: int = 100, *, private: bool) -> list[dict]:
+        """Newest first. `private` adds the notes staff wrote for themselves."""
+        found = [dict(r) for r in self.db.execute("SELECT * FROM messages ORDER BY id DESC LIMIT ?", (limit,))]
+        replies: dict[int, list[dict]] = {}
+        for r in self.db.execute("SELECT * FROM message_replies WHERE private <= ? ORDER BY id", (int(private),)):
+            replies.setdefault(r["message_id"], []).append(
+                {"author": r["author"], "private": bool(r["private"]), "text": r["text"], "ts_utc": r["ts_utc"]})
+        for m in found:
+            m["urgent"], m["context"], m["replies"] = bool(m["urgent"]), json.loads(m["context"]), replies.get(m["id"], [])
+        return found
+
+    def message_counts(self) -> dict[str, int]:
+        return {r[0]: r[1] for r in self.db.execute("SELECT state, COUNT(*) FROM messages GROUP BY state")}
+
+    def messages_changed(self) -> str | None:
+        return self.db.execute("SELECT MAX(updated_utc) FROM messages").fetchone()[0]
+
+    def messages_since(self, ts_utc: str) -> int:
+        return self.db.execute("SELECT COUNT(*) FROM messages WHERE ts_utc >= ?", (ts_utc,)).fetchone()[0]
+
+    def unread(self) -> int:
+        """Replies and notices from the manager that the tenant has not opened."""
+        return self.db.execute(
+            "SELECT (SELECT COUNT(*) FROM notices WHERE read_utc IS NULL) + (SELECT COUNT(DISTINCT m.id) FROM messages m"
+            " JOIN message_replies r ON r.message_id = m.id WHERE r.author = 'staff' AND r.private = 0"
+            " AND (m.read_utc IS NULL OR r.ts_utc > m.read_utc))").fetchone()[0]
+
+    def notices(self, limit: int = 20) -> list[dict]:
+        return [dict(r) for r in self.db.execute("SELECT * FROM notices ORDER BY id DESC LIMIT ?", (limit,))]
+
+    def monitors(self) -> list[dict]:
+        return [dict(r) for r in self.db.execute(
+            "SELECT id, label, paired_utc, seen_utc FROM monitors WHERE removed_utc IS NULL ORDER BY id")]
+
+    def monitor_by_hash(self, token_hash: str) -> dict | None:
+        row = self.db.execute("SELECT * FROM monitors WHERE token_hash = ? AND removed_utc IS NULL",
+                              (token_hash,)).fetchone()
+        return dict(row) if row else None
+
+    def service_log(self, limit: int = 50) -> list[dict]:
+        return [dict(r) for r in self.db.execute("SELECT * FROM service_log ORDER BY id DESC LIMIT ?", (limit,))]
+
+    def tenancy_started(self) -> str | None:
+        return self.db.execute("SELECT MAX(ts_utc) FROM tenancies").fetchone()[0]
+
     def injections_after(self, injection_id: int) -> list[dict]:
         return [dict(r) for r in self.db.execute(
             "SELECT * FROM dev_injections WHERE id > ? ORDER BY id", (injection_id,))]
@@ -229,6 +305,7 @@ class Store:
         d = dict(row)
         d["pack"] = EvidencePack.model_validate_json(d.pop("pack_json"))
         d["gate"] = GateResult.model_validate_json(d.pop("gate_json"))
+        d["failed"] = json.loads(d["failed"])
         d["is_fallback"], d["first_pass_ok"] = bool(d["is_fallback"]), bool(d["first_pass_ok"])
         return d
 
@@ -303,6 +380,12 @@ class EdgeStore(Store):
     def end_event(self, event_id: int, ts_utc: str) -> None:
         self.db.execute("UPDATE events SET ended_utc = ? WHERE id = ?", (ts_utc, event_id))
 
+    def log_climate(self, *, control_id, zone_id, doing, target_c, temp_c, reason, session_id, ts_utc) -> None:
+        self.db.execute(
+            "INSERT INTO climate_log (control_id, zone_id, doing, target_c, temp_c, reason, session_id, ts_utc)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (control_id, zone_id, doing, target_c, temp_c, reason, session_id, ts_utc))
+
     def add_calibration(self, channel_id: str, kind: str, values: dict, method: str) -> None:
         self.db.execute(
             "INSERT INTO calibrations (channel_id, kind, values_json, method, ts_utc) VALUES (?, ?, ?, ?, ?)",
@@ -331,6 +414,74 @@ class ApiStore(Store):
         return self.db.execute("INSERT INTO snapshots (path, source, sha256, ts_utc) VALUES (?, ?, ?, ?)",
                                (path, source, sha256, utc_now())).lastrowid
 
+    def add_setpoint(self, zone_id: str, target_c: float | None) -> None:
+        self.db.execute("INSERT INTO setpoints (zone_id, target_c, ts_utc) VALUES (?, ?, ?)",
+                        (zone_id, target_c, utc_now()))
+
+    def add_message(self, *, kind: str, zone_id: str | None, text: str, urgent: bool, context: list[dict]) -> int:
+        now = utc_now()
+        return self.db.execute(
+            "INSERT INTO messages (kind, zone_id, text, urgent, state, context, ts_utc, updated_utc)"
+            " VALUES (?, ?, ?, ?, 'new', ?, ?, ?)",
+            (kind, zone_id, text, int(urgent), json.dumps(context, ensure_ascii=False), now, now)).lastrowid
+
+    def set_message_state(self, message_id: int, state: str) -> bool:
+        return self.db.execute("UPDATE messages SET state = ?, updated_utc = ? WHERE id = ?",
+                               (state, utc_now(), message_id)).rowcount > 0
+
+    def add_reply(self, message_id: int, author: str, text: str, private: bool = False) -> bool:
+        if not self.db.execute("SELECT 1 FROM messages WHERE id = ?", (message_id,)).fetchone():
+            return False
+        now = utc_now()
+        with self.transaction():
+            self.db.execute("INSERT INTO message_replies (message_id, author, private, text, ts_utc)"
+                            " VALUES (?, ?, ?, ?, ?)", (message_id, author, int(private), text, now))
+            # A tenant who writes again on something seen or closed is waiting again.
+            self.db.execute("UPDATE messages SET updated_utc = ?, state = CASE WHEN ? = 'resident'"
+                            " AND state IN ('seen', 'done') THEN 'new' ELSE state END WHERE id = ?",
+                            (now, author, message_id))
+        return True
+
+    def add_notice(self, text: str) -> None:
+        self.db.execute("INSERT INTO notices (text, ts_utc) VALUES (?, ?)", (text, utc_now()))
+
+    def mark_read(self) -> None:
+        now = utc_now()
+        with self.transaction():
+            self.db.execute("UPDATE notices SET read_utc = ? WHERE read_utc IS NULL", (now,))
+            self.db.execute("UPDATE messages SET read_utc = ?", (now,))
+
+    def add_monitor(self, label: str, token_hash: str) -> None:
+        self.db.execute("INSERT INTO monitors (label, token_hash, paired_utc) VALUES (?, ?, ?)",
+                        (label, token_hash, utc_now()))
+
+    def monitor_seen(self, monitor_id: int) -> None:
+        self.db.execute("UPDATE monitors SET seen_utc = ? WHERE id = ?", (utc_now(), monitor_id))
+
+    def remove_monitor(self, monitor_id: int) -> bool:
+        return self.db.execute("UPDATE monitors SET removed_utc = ? WHERE id = ? AND removed_utc IS NULL",
+                               (utc_now(), monitor_id)).rowcount > 0
+
+    def add_service(self, text: str, channel_id: str | None) -> None:
+        self.db.execute("INSERT INTO service_log (channel_id, text, ts_utc) VALUES (?, ?, ?)",
+                        (channel_id, text, utc_now()))
+
+    def start_tenancy(self) -> list[str]:
+        """Remove everything personal the last tenant left. Returns the photo files to delete.
+
+        Sensor readings and alerts stay: they are append-only and describe the building.
+        The monitor shows a new tenant nothing from before this moment.
+        """
+        photos = [r[0] for r in self.db.execute("SELECT path FROM snapshots")]
+        now = utc_now()
+        with self.transaction():
+            for table in ("responses", "asks", "snapshots", "message_replies", "messages", "notices", "profile",
+                          "setpoints"):
+                self.db.execute(f"DELETE FROM {table}")
+            self.db.execute("UPDATE monitors SET removed_utc = ? WHERE removed_utc IS NULL", (now,))
+            self.db.execute("INSERT INTO tenancies (ts_utc) VALUES (?)", (now,))
+        return photos
+
     def add_derived(self, rows: list[dict]) -> None:
         with self.transaction():
             self.db.executemany(
@@ -340,13 +491,14 @@ class ApiStore(Store):
 
     def add_response(self, *, ask_id, provider, model, is_fallback, fallback_note, pack: EvidencePack,
                      raw_output: str, gate: GateResult, latency_ms: float, attempts: int = 1,
-                     first_pass_ok: bool = True) -> int:
+                     first_pass_ok: bool = True, failed: list[str] = ()) -> int:
         return self.db.execute(
             "INSERT INTO responses (ask_id, provider, model, is_fallback, fallback_note, pack_json,"
-            " raw_output, attempts, first_pass_ok, gate_json, latency_ms, ts_utc)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " raw_output, attempts, first_pass_ok, gate_json, latency_ms, ts_utc, failed)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (ask_id, provider, model, int(is_fallback), fallback_note, pack.model_dump_json(),
-             raw_output, attempts, int(first_pass_ok), gate.model_dump_json(), latency_ms, utc_now())).lastrowid
+             raw_output, attempts, int(first_pass_ok), gate.model_dump_json(), latency_ms, utc_now(),
+             json.dumps(list(failed)))).lastrowid
 
     def add_injection(self, channel_id: str, kind: str, value: float | None, duration_s: float) -> int:
         return self.db.execute(

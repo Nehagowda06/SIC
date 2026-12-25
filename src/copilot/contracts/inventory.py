@@ -15,6 +15,12 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def _module_name(v: str) -> str:
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", v):
+        raise ValueError("driver must be a lower-case module name")
+    return v
+
+
 class AlarmConfig(_Strict):
     """Hazard thresholds. `below` suits MQ sensors, whose Rs/R0 falls with gas."""
 
@@ -107,9 +113,7 @@ class DeviceConfig(_Strict):
     @field_validator("driver")
     @classmethod
     def _driver_is_a_module_name(cls, v: str) -> str:
-        if not re.fullmatch(r"[a-z][a-z0-9_]*", v):
-            raise ValueError("driver must be a lower-case module name")
-        return v
+        return _module_name(v)
 
     @model_validator(mode="after")
     def _defaults_and_rules(self):
@@ -155,12 +159,45 @@ class OutputConfig(_Strict):
         return self
 
 
+class ControlConfig(_Strict):
+    """Something that can warm or cool a room.
+
+    A person sets the target. The edge process does the switching. No model ever can.
+    """
+
+    control_id: str
+    zone_id: str
+    label: str = "air conditioner"                    # as it reads inside a sentence
+    driver: str
+    channel_id: str                                   # the temperature it works from
+    can: list[Literal["cool", "heat"]] = Field(min_length=1)
+    min_c: float = 18
+    max_c: float = 30
+    step_c: float = Field(default=0.5, gt=0)
+    deadband_c: float = Field(default=0.5, gt=0)      # how far past the target before it starts
+    min_switch_s: float = Field(default=180, ge=0)    # a compressor needs a rest between starts
+    bus: dict[str, Any] = {}
+    options: dict[str, Any] = {}
+
+    @field_validator("driver")
+    @classmethod
+    def _driver_is_a_module_name(cls, v: str) -> str:
+        return _module_name(v)
+
+    @model_validator(mode="after")
+    def _range(self):
+        if self.min_c >= self.max_c:
+            raise ValueError(f"{self.control_id}: min_c must be below max_c")
+        return self
+
+
 class Inventory(_Strict):
     site_id: str
     emergency_number: str = Field(min_length=1)  # required on purpose, no default
     zones: dict[str, ZoneConfig]
     outputs: list[OutputConfig] = Field(min_length=1)
     devices: list[DeviceConfig] = Field(min_length=1)
+    controls: list[ControlConfig] = []
 
     @model_validator(mode="after")
     def _unique_and_known(self):
@@ -174,7 +211,18 @@ class Inventory(_Strict):
         for d in self.devices:
             if d.zone_id not in self.zones:
                 raise ValueError(f"{d.device_id}: unknown zone_id {d.zone_id!r}")
+        zones = [c.zone_id for c in self.controls]
+        if len(set(zones)) != len(zones):
+            raise ValueError("a room can have only one control")
+        for c in self.controls:
+            source = next((x for d in self.devices if d.zone_id == c.zone_id for x in d.channels
+                           if x.channel_id == c.channel_id), None)
+            if source is None or source.measurand != "air_temperature":
+                raise ValueError(f"{c.control_id}: channel_id must be a temperature channel in the same room")
         return self
+
+    def control_of(self, zone_id: str) -> ControlConfig | None:
+        return next((c for c in self.controls if c.zone_id == zone_id), None)
 
     @property
     def channels(self) -> list[ChannelConfig]:

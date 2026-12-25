@@ -1,5 +1,6 @@
 """Command line for the edge process.
 
+  python -m copilot.edge --home flat-101 run                       a home listed in config/homes.yaml
   python -m copilot.edge run --inventory config/inventory.sim.yaml
   python -m copilot.edge calibrate room1.gas --set r0=9.8 --method "clean air, 30 min mean"
   python -m copilot.edge burn-in-done room1.gas --method "48 h powered, from 2027-01-02"
@@ -12,8 +13,8 @@ import logging
 import signal
 import sys
 
-from copilot.policy import load_inventory, load_policy
-from copilot.store import EdgeStore, db_path
+from copilot.policy import config_dir, load_building, load_inventory, load_policy
+from copilot.store import EdgeStore, db_path, home_db
 
 from .collector import Edge
 from .lock import AlreadyRunning, acquire
@@ -28,10 +29,12 @@ def main() -> int:
     p = argparse.ArgumentParser(prog="python -m copilot.edge", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--db", help="database file (default: $COPILOT_DB or data/copilot.db)")
+    p.add_argument("--home", help="a home from config/homes.yaml: picks its database and inventory")
+    p.add_argument("--data-dir", help="where the homes keep their databases (default: data/homes)")
     p.add_argument("--config-dir")
     sub = p.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="collect readings and raise alerts")
-    run.add_argument("--inventory", required=True)
+    run.add_argument("--inventory", help="needed unless --home is given")
     cal = sub.add_parser("calibrate", help="record a calibration")
     cal.add_argument("channel")
     cal.add_argument("--set", dest="values", action="append", type=_pair, required=True, metavar="NAME=VALUE")
@@ -42,7 +45,13 @@ def main() -> int:
     args = p.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    db = db_path(args.db)
+    home = None
+    if args.home:
+        homes = load_building(args.config_dir).homes
+        if args.home not in homes:
+            p.error(f"there is no home {args.home!r} in homes.yaml. Choose one of: {', '.join(homes)}")
+        home = homes[args.home]
+    db = home_db(args.home, args.data_dir) if home and not args.db else db_path(args.db)
 
     if args.command != "run":
         with EdgeStore(db) as store:
@@ -55,7 +64,9 @@ def main() -> int:
         return 0
 
     policy = load_policy(args.config_dir)
-    inventory = load_inventory(args.inventory, policy.lexicon)
+    if not (args.inventory or home):
+        p.error("run needs --inventory, or --home before the command")
+    inventory = load_inventory(args.inventory or config_dir(args.config_dir) / home.inventory, policy.lexicon)
     try:
         lock = acquire(db)
     except AlreadyRunning as e:

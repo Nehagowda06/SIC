@@ -6,12 +6,19 @@
 #   hints        everyday words that point to it (router only)
 #   never        no sensor in this project may ever claim it
 #   named_gas    only a selective, calibrated channel may claim it
+#   name_includes  quantities whose names are part of this one's name
 
 quantities:
   air_temperature:
     label: Temperature
     terms: [temperature, temp]
     hints: [hot, warm, cold, cool, heat, chilly, comfortable, comfort, stuffy]
+  set_temperature:
+    # What a person asked the air conditioner or heating for. It is a setting, not a reading.
+    label: Set temperature
+    terms: [set temperature, set to, thermostat, setpoint, target temperature]
+    name_includes: [air_temperature]
+    unavailable_reason: Nothing here can be set from this screen.
   relative_humidity:
     label: Humidity
     terms: [humidity]
@@ -190,6 +197,9 @@ visual_categories:
   haze_or_smoke: haze or smoke
   appliance_visible: an appliance
 photo_words: [window, windows, door, doors, condensation, haze, smoke, appliance]
+
+# A short question with one of these, that names nothing itself, leans on the question before it.
+follow_up_terms: [and, what about, how about, also, same, there, then, it, that, why, too]
 
 trend_terms: [trend, changing, changed, change, rising, falling, increasing, decreasing, why, getting, lately, since, over the last, past hour]
 

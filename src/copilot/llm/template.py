@@ -14,6 +14,7 @@ from .base import LLMRequest, RawResult
 
 class TemplateProvider:
     name = "template"
+    trained = False
     hosted = False
     sees_images = False
 
@@ -32,7 +33,7 @@ class TemplateProvider:
         for i in pack.items:
             if i.kind == "unavailable":
                 yield self._claim(i, "unavailable", reason=i.reason)
-            elif i.kind == "measured":
+            elif i.kind in ("measured", "setting"):
                 yield self._claim(i, "measurement", value=i.shown, unit=i.unit)
             elif i.kind == "derived" and i.metric == "trend":
                 yield self._claim(i, "trend", value=i.shown, unit=i.unit, window_s=i.window_s, direction=i.direction)

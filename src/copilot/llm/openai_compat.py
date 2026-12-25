@@ -21,10 +21,9 @@ def leaves_this_network(url: str) -> bool:
 
 
 class OpenAICompatProvider:
-    name = "local"
-
-    def __init__(self, base_url: str, model: str, *, api_key: str = "", sees_images: bool = False,
-                 timeout_s: float = 120):
+    def __init__(self, base_url: str, model: str, *, name: str = "local", trained: bool = False, api_key: str = "",
+                 sees_images: bool = False, timeout_s: float = 120):
+        self.name, self.trained = name, trained
         self.url = f"{base_url.rstrip('/')}/chat/completions"
         self.model, self.sees_images, self.timeout_s = model, sees_images, timeout_s
         self.hosted = leaves_this_network(base_url)

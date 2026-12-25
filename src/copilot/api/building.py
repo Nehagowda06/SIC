@@ -1,0 +1,139 @@
+"""All the homes behind one dashboard, and which screen may show which home."""
+
+from __future__ import annotations
+
+import hashlib
+import secrets
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+
+from .access import TooManyTries, Tries
+from .service import EdgeNotReady, Service
+
+CODE_S = 600                     # how long a pairing code works
+SUMMARY_S = 1.0
+
+
+@dataclass
+class Home:
+    home_id: str
+    label: str
+    floor: str | None
+    service: Service
+
+
+def _digest(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+class Building:
+    def __init__(self, name: str, homes: list[Home], now: Callable[[], float] = time.monotonic,
+                 pool: ThreadPoolExecutor | None = None):
+        self.name = name
+        self.homes = {h.home_id: h for h in homes}
+        self._now, self._pool = now, pool
+        self._codes: dict[str, tuple[str, float]] = {}       # code -> (home, until). In memory: they live ten minutes.
+        self._tries = Tries(now)
+        self._seen: dict[int, float] = {}
+        self._lock = threading.Lock()
+        self._summary: tuple[float, dict] | None = None
+
+    @property
+    def only_home(self) -> Home | None:
+        return next(iter(self.homes.values())) if len(self.homes) == 1 else None
+
+    def close(self) -> None:
+        for h in self.homes.values():
+            h.service.close()
+        if self._pool:
+            self._pool.shutdown(wait=False, cancel_futures=True)
+
+    # ------------------------------------------------------------------ screens
+
+    def pairing_code(self, home_id: str) -> dict:
+        """Six digits that connect one screen to one home, once."""
+        with self._lock:
+            now = self._now()
+            self._codes = {c: v for c, v in self._codes.items() if v[1] > now and v[0] != home_id}
+            code = next(c for c in iter(lambda: f"{secrets.randbelow(10**6):06d}", None) if c not in self._codes)
+            self._codes[code] = (home_id, now + CODE_S)
+            return {"code": code, "expires_s": CODE_S}
+
+    def pair(self, code: str, label: str) -> tuple[Home, str] | None:
+        """(home, cookie value), or None when the code is wrong or too old."""
+        with self._lock:
+            self._tries.check()
+            home_id, until = self._codes.pop(code, (None, 0))
+            if home_id is None or until <= self._now():
+                self._tries.failed()
+                return None
+        home, token = self.homes[home_id], secrets.token_urlsafe(32)
+        with home.service.open() as s:
+            s.add_monitor(label.strip() or "Monitor", _digest(token))
+        return home, f"{home_id}.{token}"
+
+    def home_of(self, cookie: str | None) -> Home | None:
+        """The one home this screen may show. With a single home there is nothing to choose, so no pairing."""
+        if self.only_home:
+            return self.only_home
+        home_id, _, token = (cookie or "").partition(".")
+        home = self.homes.get(home_id)
+        if home is None or not token:
+            return None
+        with home.service.open() as s:
+            monitor = s.monitor_by_hash(_digest(token))
+            if monitor is None:
+                return None
+            if self._now() - self._seen.get((home_id, monitor["id"]), float("-inf")) > 60:
+                self._seen[(home_id, monitor["id"])] = self._now()
+                s.monitor_seen(monitor["id"])
+        return home
+
+    # -------------------------------------------------------------------- pages
+
+    def summary(self) -> dict:
+        """Every home, most urgent first. Worked out at most once a second, however many people are looking."""
+        with self._lock:
+            if self._summary is None or self._now() - self._summary[0] >= SUMMARY_S:
+                homes = [{"home_id": h.home_id, "label": h.label, "floor": h.floor, **h.service.summary()}
+                         for h in self.homes.values()]
+                homes.sort(key=lambda h: h["attention"])
+                self._summary = (self._now(), {"name": self.name, "homes": homes})
+            return self._summary[1]
+
+    def _each(self, read: Callable[[Service], object]):
+        for h in self.homes.values():
+            try:
+                yield h, read(h.service)
+            except EdgeNotReady:
+                yield h, None
+
+    def messages(self) -> list[dict]:
+        found = [{"home_id": h.home_id, "home": h.label, **m}
+                 for h, rows in self._each(Service.staff_messages) for m in rows or []]
+        # Open before closed, urgent before the rest, then newest first.
+        return sorted(sorted(found, key=lambda m: m["ts_utc"], reverse=True),
+                      key=lambda m: (m["state"] == "done", not (m["urgent"] and m["state"] != "done")))
+
+    def sensors(self) -> list[dict]:
+        return [{"home_id": h.home_id, "home": h.label, "sensors": rows} for h, rows in self._each(Service.checkup)]
+
+    def monitors(self) -> list[dict]:
+        out = []
+        for h in self.homes.values():
+            with h.service.open() as s:
+                out.append({"home_id": h.home_id, "home": h.label, "floor": h.floor, "monitors": s.monitors(),
+                            "tenancy_started": s.tenancy_started()})
+        return out
+
+    def notify(self, text: str, home_ids: list[str]) -> int:
+        for home_id in home_ids:
+            with self.homes[home_id].service.open() as s:
+                s.add_notice(text.strip())
+        return len(home_ids)
+
+
+__all__ = ["Building", "Home", "TooManyTries"]
