@@ -31,7 +31,7 @@ def write(pack: EvidencePack, route: Route, home: Home, policy: Policy, rng: ran
 class _Writer:
     def __init__(self, pack, route, home, policy, rng):
         self.pack, self.route, self.home, self.policy, self.rng = pack, route, home, policy, rng
-        self.quiet = pack.gas_alert_active or pack.smell_reported
+        self.quiet = pack.gas_alert_active or pack.fixed_steps
         self.usable = [i for i in pack.items if i.quality != Quality.INVALID and not i.stale]
         self.by = {(i.zone_id, i.quantity, i.metric): i for i in self.usable if i.kind in ("measured", "derived")}
 

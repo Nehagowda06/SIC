@@ -105,7 +105,7 @@ def noticed(home: Home, policy: Policy):
 
 def example(home: Home, policy: Policy, question: str, kind: str, rng: random.Random, focus=None, earlier=None):
     pack = home.pack(question, focus=focus, earlier=earlier, photo="unseen" if rng.random() < 0.02 else None)
-    if pack.smell_reported:              # the system never asks a model about this
+    if pack.fixed_steps:              # the system never asks a model about this
         return None, pack
     r = focus or route(question, home.inv, policy.lexicon)
     if pack.earlier_question:

@@ -8,18 +8,21 @@ Team AVEXA, Samsung SIC hackathon. This file is the source of truth for the proj
 
 ## 1. Current state
 
-| Item | Status (2026-12-24) |
+| Item | Status (2026-12-26) |
 |---|---|
 | Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. |
-| Hardware kit | **Seen in the team's photos, 2026-12-25:** Raspberry Pi 4 Model B (4 GB), DHT11 module on 3 wires, Waveshare 800 × 480 HDMI touchscreen (LCD), 32 GB microSD card. **Not there:** gas sensor, ADC, buzzer, camera, microphone. The `dht` driver, `config/inventory.yaml` and `deploy/` are written and were rehearsed on a laptop with a stand-in for the sensor. Nothing of ours has run on the Pi yet. |
-| LLM | **No real model has been tried.** The clients are tested against a stand-in server only. The data builder and Colab notebook for **our own model** are written, but nobody has run the notebook, so there is no trained model. |
-| Results | None. `eval/` runs, but only on simulated sessions with no model. It labels such a run "a check of the tools, not a result". Every number in section 10 is a target. |
+| Hardware kit | **Seen in the team's photos, 2026-12-25:** Raspberry Pi 4 Model B (4 GB), DHT11 module on 3 wires, Waveshare 800 × 480 HDMI touchscreen (LCD), 32 GB microSD card. **From the lab's stock list, 2026-12-26, we take one MQ-2 module and one buzzer,** plus resistors, a breadboard and wires. The list has no ADC, camera or microphone. `config/inventory.yaml` and `deploy/README.md` cover all three parts. They were rehearsed on a laptop with stand-ins for the wires. Nothing of ours has run on the Pi yet. |
+| LLM | **Our own model is trained and answers in the app on a laptop,** with simulated sensors. On 120 questions about homes it had not seen, every answer had the right format, the gate stopped no statement, and it gave 97% of the facts we wanted (`training/README.md`). Not run on the Pi. No hosted model has been tried. |
+| Results | None. `eval/` has only run on simulated sessions with no model, and labels that "a check of the tools, not a result". Our model has had a smaller check on one simulated session, not a full `eval/` run. Every number in section 10 is a target. |
 
 Known weaknesses, found by our own tests:
 
 - **A slow offset in a sensor goes unnoticed** unless the channel has a `drift` block, and we have not measured how well that works. The built-in answers then state the wrong value with no warning.
 - **Two of our 36 attack texts still get past the gate** if a model obeys them completely. Both are hedged possible causes ("may be ... because the window is open"), which the screen labels as not verified. That number flatters us, because we fixed the rules against these texts. On its first try, our last new batch got 3 of 6 through.
+- **The MQ-2 only says above or below one level that we set by hand.** The Pi cannot read its analog pin without an ADC. So there is no amount and no trend, and the level is as good as our setting. The app cannot tell a gas release from a lost wire: both raise the alert.
 - No human has rated or audited any answer yet.
+- **We only notice what our word lists contain** (`config/lexicon.yaml`): someone ill, a room without sensors, an order, another subject. Words we did not think of, or another language, still get readings or "I can only answer questions about this home". We wrote both the lists and the questions we tried them on. No doctor has checked the steps for someone who feels ill.
+- **Long answers from our model are slow.** On an i5-11320H laptop, half came within 6 s, 1 in 20 took over 30 s, and `llama-server` used up to 2.6 GB of memory. Expect a 4 GB Pi to struggle, so run the model on the laptop.
 - **All homes run on one machine for now.** A gas alert still sounds only where its edge process runs, so a real home needs its own Pi and buzzer. The network link between several Pis and one dashboard is not built.
 - The black screen lights 3.4% of the pixels in screenshots. We have not measured power. **Our screen is an LCD, so black alone saves almost nothing.** Its manual gives about 490 mA with the backlight on and far less with it off. The backlight has a switch on the back of the screen, and we have no software control of it.
 - **In the team's own test script, 7 of 10 DHT11 reads failed** and the old value was printed again. Our driver uses the kernel instead and stores each failure. How often it fails on our Pi is not measured.
@@ -27,8 +30,8 @@ Known weaknesses, found by our own tests:
 Open questions, in the order they block work:
 
 1. Which GPIO is the DHT11's data wire on? (`config/inventory.yaml` assumes 4.)
-2. Can we get a gas sensor with a digital output, and a buzzer? Without them the gas alert can only be shown in the simulated homes.
-3. What are the submission date and demo format?
+2. Has the MQ-2 been powered for 48 hours? Until that is recorded, no gas alert can sound in the real home.
+3. What is the demo format? The demo is on 2026-12-29, so the MQ-2 must be powered by 2026-12-27 at the latest.
 4. How can a real air conditioner be controlled (relay, infrared, network)?
 5. Do the rules allow a hosted model during judging, and will the venue have internet?
 
@@ -249,10 +252,12 @@ controls:
 
 Real equipment that follows a simulated temperature is refused at start.
 
-**Our kit** (`config/inventory.yaml`, `config/homes.kit.yaml`, steps in `deploy/README.md`): everything runs on the Pi. Its touchscreen is Flat 101 with the real DHT11. Two phones are the tenants of two simulated homes. The laptop shows the dashboard and can run `llama-server`. The phones and the laptop only open a page, so no link between several edge machines is needed. `COPILOT_HOMES_FILE` picks the list of homes.
+**Our kit** (`config/inventory.yaml`, `config/homes.kit.yaml`, steps in `deploy/README.md`): everything runs on the Pi. Its touchscreen is Flat 101 with the real DHT11, an MQ-2 on GPIO 18 and a buzzer on GPIO 27. Two phones are the tenants of two simulated homes. The laptop shows the dashboard and can run `llama-server`. The phones and the laptop only open a page, so no link between several edge machines is needed. `COPILOT_HOMES_FILE` picks the list of homes.
 
 - The DHT11 is read through the kernel (`dtoverlay=dht11`), because Python misses many of its messages. Shown in whole degrees: it is only good to ±2 °C.
-- `stale_after_s` is 30 s there. Single reads often fail, and a room changes slowly. A hazard channel must never be given that much time.
+- The MQ-2 uses the `gpio_digital` driver and the quantity `gas_threshold_output`: two states, no number. Its output is low when it reacts, and resistors hold the pin low, so a lost wire raises the alert.
+- **Left out on purpose:** MQ-3 and MQ-135 (they cannot name a gas either), the dust sensor (needs an ADC), the flame sensor, PIR, relays (section 2: no driver for a real air conditioner) and ESP32. The DS18B20 is more accurate than the DHT11 (±0.5 °C, from its datasheet), and is the first part to add if the DHT11 keeps failing. The DS3231 clock is only worth adding if the demo has no internet.
+- `stale_after_s` is 30 s for the DHT11. Single reads often fail, and a room changes slowly. A hazard channel must never be given that much time.
 - A mistake in the file stops the edge process at once, with a message that names the channel. It never runs on a half-understood inventory.
 - A channel that names a gas, CO₂ included, needs `selective: true` and a calibration. A true CO₂ sensor has both. No MQ sensor may be marked selective.
 - After a burn-in or calibration, record it: `python -m copilot.edge burn-in-done …` or `calibrate …`.
@@ -340,6 +345,8 @@ The router maps the question to quantities using `lexicon.yaml`, then the pack i
 
 The pack also carries the part of the day, when the clock is set, and the question before. So "And the bedroom?" is understood. A follow-up borrows only the subject of the last question, and its evidence is always fresh.
 
+**Three limits are ours, not a sensor's.** They are `unavailable` items too: `room_without_sensors` ("There are no sensors in the kitchen"), `command` ("I cannot set or switch anything") and `off_topic`. Other rooms are not described in their place. When a reply holds nothing else, no model is asked.
+
 `unavailable` items are what make abstention work. If someone asks about a quantity we cannot measure, the pack says so explicitly and the model cites it.
 
 **Stuffiness** is an occupant report plus temperature and humidity. Without a CO₂ or airflow sensor we never state that ventilation is poor.
@@ -384,7 +391,7 @@ class CopilotResponse(BaseModel):
 | G7 | Invalid evidence supports nothing; degraded evidence gets a caveat added by the gate |
 | G8 | Trend direction matches the derived slope and exceeds noise |
 | G9 | Every number in `text` matches the claim's value or its cited evidence, and a reading states its number. **Every ordinary word is on the list in `words.yaml`** or belongs to the cited evidence. No forbidden terms from `lexicon.yaml`, no room, equipment, time or claim of having acted that the evidence does not carry |
-| G10 | `action_id` is in the set `rules.yaml` allows right now. No advice at all while gas is suspected, by a sensor or by a person who smells it |
+| G10 | `action_id` is in the set `rules.yaml` allows right now. No advice at all while gas is suspected, by a sensor or by a person who smells it, or when someone feels ill |
 | G11 | Every unmeasurable quantity in the question has an `unavailable` claim; the gate adds any that are missing |
 | G12 | A hypothesis cites valid evidence, contains no numbers and no unmeasured quantities, names what it explains, and has the shape "X may … because Y". An order or a cause stated as fact is rejected |
 
@@ -417,11 +424,12 @@ Every provider implements one method: `generate(LLMRequest) -> RawResult`. If th
 | Provider | Role |
 |---|---|
 | `template` | No model. Always available offline. The fallback for everything else. |
-| `own` | Our fine-tuned model behind `llama-server`, with a short prompt (`prompts/own.md`). Not trained yet: see `training/README.md`. |
+| `own` | Our fine-tuned model behind `llama-server`, with a short prompt (`prompts/own.md`). Trained on 2026-12-25: see `training/README.md`. |
 | `local` (`openai_compat.py`) | Local `llama-server`, which supports JSON-schema output and image input (with an mmproj file) |
 | `gemini` | Hosted free tier for the connected demo. Not tried with a real key yet. Start with `gemini-3.5-flash-lite` (free tier and image input confirmed 2026-12-24). |
 | `scripted` | Canned good and hostile outputs for tests |
 
+- **Every field in the answer schema is required, with one shape for each type of claim.** `llama-server` writes optional fields after the required ones. When `value` and `unit` were optional they came after `text`, our model left them out, and the gate stopped 9 of 10 statements.
 - **Fallback chain:** `COPILOT_PROVIDER=own,gemini` asks the next model only when the one before gives nothing we can show. The built-in answer stays when all fail. The Engineer page shows which failed. A chain with a hosted model still counts as hosted.
 - **Our own model is a fine-tuned open model, and we say so.** Its training answers are written by our rules and must pass the gate word for word. So it can become a fluent, local writer of answers we trust, not a source of new facts. Nothing from `eval/` is trained on.
 - **The template answer shows immediately** and the LLM version replaces it when ready. The UI never waits on a model.
@@ -438,7 +446,8 @@ Runs inside `edge` on every hazard reading.
 2. **Alert:** `edge` drives an output itself: buzzer or LED if the kit has one, otherwise sound or a full-screen notice on the attached monitor. The UI banner is a second copy, not the alert.
 3. **Clear:** the buzzer stops once readings stay below a lower threshold for 60 s, so it can always stop without `api`. The alert stays on screen until a person acknowledges it.
 4. **"I smell gas":** a person who reports a smell gets the fixed hazard steps and nothing else, whatever the sensor says. A quiet reading must never talk them out of leaving.
-5. **Lost sensor:** if a hazard channel is stale, failed or warming up, raise `GAS_MONITORING_UNAVAILABLE`.
+5. **"My grandma feels dizzy":** a person who says someone feels ill gets fixed steps (`policy/hazard.py`) and no readings, because normal ones could sound like reassurance. Carbon monoxide has no smell, and we cannot detect it. The steps name no cause. No model is asked, and the manager is not told, because health is private.
+6. **Lost sensor:** if a hazard channel is stale, failed or warming up, raise `GAS_MONITORING_UNAVAILABLE`.
 
 Fixed hazard text covers: response elevated, gas type unknown; do not operate switches or flames; open doors and windows if safe; leave; call the configured emergency number from outside. The number is a required setting, with no default.
 
@@ -504,6 +513,8 @@ All use the same model, decoding settings and output schema.
 | C1. Evidence pack | Pack with quality flags and handles | No |
 | C2. Full | **The same generations as C1** | Yes |
 
+**Do not compare A and B using our own model alone.** It was trained on our evidence pack, so it is at a disadvantage without one. Use a model we did not train for that comparison, and report ours beside it.
+
 A fifth, **T**, is the built-in answers without a model. It is scored to test the tools and is never a result about GenAI.
 
 C1 to C2 isolates the gate, and B to C1 isolates the quality-aware pack. C2 reuses C1's outputs, so it costs no extra model calls.
@@ -566,7 +577,7 @@ That is 17: 3 from the brief, 7 from the proposal, 2 from our design review and 
 4. Write the missing drivers (`sensors/drivers/`), decoding first, with tests.
 5. Start logging at once. Evaluation needs several separate sessions, and they cannot be recovered later.
 
-**M2. LLM.** Run `training/finetune.ipynb`, check the model on unseen homes, prompts, a hosted provider, a Pi benchmark for local, and the provider decision written into section 7.
+**M2. LLM.** Done 2026-12-25: our model is trained, checked on unseen homes and running in the app. Left: a hosted provider, a Pi benchmark, and the provider decision written into section 7.
 
 **M3. Multimodal.** Phone upload first, since it needs no kit part. Then the Pi camera and sound level if supplied.
 
@@ -657,4 +668,5 @@ All six references were checked and exist. The proposal's ASHRAE statement and i
 - Data completeness: ISO 8000-220. Known from its public listing only, so the formula is ours.
 - Time outside range: EU Level(s) indicator 4.2, linked in `config/kpis.yaml`
 - Reading level: Public Health Communications Collaborative checklist, linked in `config/kpis.yaml`
+- Steps for someone who feels ill (checked 2026-12-26, from search excerpts of these pages): https://www.nhs.uk/conditions/carbon-monoxide-poisoning/ and https://www.nhs.uk/conditions/heat-exhaustion-heatstroke/
 - Gas leak guidance: https://www.worksafe.govt.nz/managing-health-and-safety/consumers/safe-living-with-gas/gas-leaks

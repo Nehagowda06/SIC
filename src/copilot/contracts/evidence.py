@@ -72,6 +72,12 @@ class EvidencePack(BaseModel):
     gas_alert_active: bool = False
     gas_monitoring_unavailable: bool = False
     smell_reported: bool = False         # a person says they smell gas or smoke
+    unwell_reported: bool = False        # a person says someone feels ill
+
+    @property
+    def fixed_steps(self) -> bool:
+        """The person needs fixed steps, not readings: normal ones could talk them out of acting. No model is asked."""
+        return self.smell_reported or self.unwell_reported
 
     def get(self, handle: str) -> EvidenceItem | None:
         return next((i for i in self.items if i.handle == handle), None)

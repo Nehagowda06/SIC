@@ -43,11 +43,12 @@ def test_the_prompt_is_the_one_used_in_the_running_system(made, policy):
 
 
 def test_every_answer_passes_the_gate_and_keeps_the_order_of_the_schema(made, policy):
-    order = list(response_schema(None, None)["properties"]["claims"]["items"]["properties"])
+    shapes = [(s["properties"]["type"]["enum"][0], list(s["properties"]))
+              for s in response_schema(None, None)["properties"]["claims"]["items"]["anyOf"]]
     packs = {p["id"]: p for p in made[1]}
     for r in rows(made):
         for c in json.loads(r["answer"])["claims"]:
-            assert list(c) == [k for k in order if k in c]
+            assert (c["type"], list(c)) in shapes
     for r in made[0]["test"]:
         p = packs[r["id"]]
         result = gate(r["answer"], EvidencePack.model_validate(p["pack"]), Inventory.model_validate(p["inventory"]), policy)

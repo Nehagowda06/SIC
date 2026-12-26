@@ -202,3 +202,60 @@ def test_the_time_of_day_is_left_out_when_the_clock_is_not_set(api_store, inv, p
     pack = PackBuilder(api_store, inv, policy, policy.default_profile, boot_id=clock.boot_id, now_ns=clock.mono_ns(),
                        now_utc=clock.utc(), clock_ok=False).build("How are my rooms?")
     assert pack.part_of_day is None
+
+
+# ------------------------------------------------- questions that are not about a reading
+
+@pytest.mark.parametrize("question, unwell", [
+    ("my grandma is feeling dizzy and hot in the bedroom", True), ("I can’t breathe", True), ("I have a headache", True),
+    ("the kids are not feeling well", True), ("is the air making me sick?", True),
+    ("I'm sick of this heat", False), ("the light is faint", False), ("My throat hurts, the bedroom feels dry", False)])
+def test_someone_ill_is_noticed_and_gets_no_advice_from_us(build, history, question, unwell):
+    history.rooms(temp=31.0)
+    pack = build(question)
+    assert pack.unwell_reported is unwell and pack.fixed_steps is unwell
+    if unwell:
+        assert pack.allowed_actions == []
+
+
+def test_the_steps_for_someone_ill_put_the_emergency_call_first(inv):
+    from copilot.policy.hazard import unwell_text
+    text = unwell_text("112")
+    assert text.index("call 112 now") < text.index("Go outside") < text.index("Do not go back in")
+
+
+def test_a_room_without_sensors_is_named_and_others_are_not_described(build, history):
+    history.rooms()
+    pack = build("Why is the kitchen humid?")
+    assert [(i.kind, i.quantity) for i in pack.items] == [("unavailable", "room_without_sensors")]
+    assert "in the kitchen" in pack.items[0].reason and "Living room" in pack.items[0].reason
+    assert pack.origin is not None                   # still labelled as real or simulated
+
+
+def test_a_known_room_is_still_described_beside_an_unknown_one(build, history):
+    history.rooms()
+    pack = build("Is it colder in the kitchen or the living room?")
+    assert "room_without_sensors" in pack.must_abstain_on
+    assert any(i.quantity == "air_temperature" and i.zone_id == "living" for i in pack.items)
+
+
+def test_other_names_for_a_room_we_have(inv, policy):
+    for name in ("lounge", "hall", "sitting room"):
+        r = route(f"how hot is the {name}", inv, policy.lexicon)
+        assert (r.zones, r.no_sensors) == (["living"], [])
+
+
+@pytest.mark.parametrize("question, limit", [
+    ("Set the AC to 16 degrees please", "command"), ("Can you turn on the AC?", "command"), ("make the bedroom cooler", "command"),
+    ("Tell me a joke", "off_topic"), ("who is the prime minister", "off_topic"),
+    ("should I turn on the AC", None), ("can I turn on the fan", None), ("any problems?", None), ("How is my home?", None),
+    ("Is it getting warmer?", None), ("its cold outside, should I open a window", None)])
+def test_orders_and_other_subjects_get_a_direct_reply(inv, policy, question, limit):
+    r = route(question, inv, policy.lexicon)
+    assert r.abstain_on == ([limit] if limit else [])
+
+
+def test_the_next_question_is_not_bent_by_one_we_could_not_take(build, history):
+    history.rooms()
+    pack = build("And the bedroom?", earlier=build("Tell me a joke"))
+    assert "off_topic" not in pack.must_abstain_on and any(i.quantity == "air_temperature" for i in pack.items)

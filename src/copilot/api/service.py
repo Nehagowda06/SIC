@@ -16,12 +16,13 @@ from pydantic import ValidationError
 from copilot.contracts import CopilotResponse, EvidencePack, GateResult, Inventory, Origin, Profile, Quality
 from copilot.evidence import ChannelNow, PackBuilder, Route, channel_now, measurable
 from copilot.gate import gate, ordered
+from copilot.evidence.router import OUR_LIMITS
 from copilot.evidence.telemetry import raw_telemetry
 from copilot.llm import LLMProvider, LLMRequest, TemplateProvider, pipeline
 from copilot.llm.baseline import direct_request
 from copilot.llm.prompt import build_request
 from copilot.policy import Policy
-from copilot.policy.hazard import reported_smell_text
+from copilot.policy.hazard import reported_smell_text, unwell_text
 from copilot.policy.text import unit_label
 from copilot.store import ApiStore, Clock, utc_now
 
@@ -493,8 +494,10 @@ class Service:
                            latency_ms=(time.perf_counter() - started) * 1000)
             if pack.smell_reported and asked_from == "monitor":
                 self._report_smell(s, question)
-        # After a report of a gas smell only the fixed steps are shown, so there is nothing to ask a model.
-        if providers and not pack.smell_reported:
+        # After a report of a gas smell, or of someone ill, only fixed steps are shown, so there is nothing to ask a model.
+        # The same goes for "I can only answer questions about this home".
+        only_limits = bool(pack.items) and all(i.quantity in OUR_LIMITS for i in pack.items)
+        if providers and not pack.fixed_steps and not only_limits:
             self._pending.add(ask_id)
             self._pool.submit(self._ask_model, ask_id, pack, inventory, result, images, providers)
         return ask_id
@@ -523,7 +526,8 @@ class Service:
         return gate(raw.text, r["pack"], self.edge(s).inventory, self.policy)
 
     def _urgent(self, s: ApiStore, pack: EvidencePack) -> str | None:
-        return reported_smell_text(self.edge(s).inventory.emergency_number) if pack.smell_reported else None
+        text = reported_smell_text if pack.smell_reported else unwell_text if pack.unwell_reported else None
+        return text(self.edge(s).inventory.emergency_number) if text else None
 
     def resident_answer(self, ask_id: int) -> dict | None:
         """The same gated claims, with where each comes from in plain words."""
@@ -537,9 +541,8 @@ class Service:
                 "pending": ask_id in self._pending, "standard_answer": r["is_fallback"],
                 "urgent": self._urgent(s, pack), "gas_alert_active": pack.gas_alert_active,
                 "manager_told": pack.smell_reported and s.open_smell_report(self._ago(SMELL_AGAIN)) is not None,
-                # After a report of a gas smell, only the safety steps: a quiet sensor
-                # must not talk anyone out of leaving.
-                "claims": [] if pack.smell_reported else [
+                # Only the fixed steps, if there are any: a normal reading must not talk anyone out of leaving.
+                "claims": [] if pack.fixed_steps else [
                     {"type": c.type, "text": c.text, "note": c.note, "caveats": c.caveats,
                      "basis": list(dict.fromkeys(home.basis(pack.get(h)) for h in c.evidence))}
                     for c in ordered(self._shown(s, r))],

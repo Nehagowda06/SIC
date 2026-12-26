@@ -3,13 +3,15 @@
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import get_args
 
 import pytest
 
+from copilot.contracts import ClaimType
 from copilot.llm import GeminiProvider, OpenAICompatProvider, RawResult, create_chain, create_provider, pipeline
 from copilot.llm.http import ProviderError
 from copilot.llm.openai_compat import leaves_this_network
-from copilot.llm.prompt import build_request
+from copilot.llm.prompt import build_request, response_schema
 
 GOOD = json.dumps({"claims": [{"type": "measurement", "text": "The Living room is 26.4 °C.", "evidence": ["E1"],
                                "quantity": "air_temperature", "value": 26.4, "unit": "degC"}]})
@@ -134,6 +136,20 @@ def test_our_own_model_gets_the_short_prompt_it_was_trained_on(pack, policy):
     short, long = build_request(pack, policy, trained=True), build_request(pack, policy)
     assert len(short.system) < 500 < len(long.system)
     assert short.prompt == long.prompt and short.schema == long.schema
+
+
+def test_the_schema_leaves_no_field_optional():
+    """llama-server writes optional fields after `text`, so our own model left out every value it was asked for."""
+    shapes = response_schema(["E1"], ["use_fan"])["properties"]["claims"]["items"]["anyOf"]
+    for s in shapes:
+        assert s["required"] == list(s["properties"]) and s["required"][-1] == "text"
+    assert {s["properties"]["type"]["enum"][0] for s in shapes} == set(get_args(ClaimType))
+
+
+def test_advice_is_not_offered_to_the_model_when_none_is_allowed():
+    kinds = lambda actions: {s["properties"]["type"]["enum"][0]
+                             for s in response_schema(["E1"], actions)["properties"]["claims"]["items"]["anyOf"]}
+    assert "recommendation" not in kinds([]) and "recommendation" in kinds(["use_fan"]) and "recommendation" in kinds(None)
 
 
 def test_a_chain_is_read_from_its_setting(policy, monkeypatch):

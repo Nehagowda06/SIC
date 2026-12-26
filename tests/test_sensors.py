@@ -109,6 +109,26 @@ def test_gpio_driver_on_a_mock_pin(monkeypatch):
     d.close()
 
 
+@pytest.mark.parametrize("active_high", [True, False])
+def test_the_buzzer_sounds_on_either_kind_of_board_and_stops(monkeypatch, active_high):
+    gpiozero = pytest.importorskip("gpiozero")
+    from gpiozero.pins.mock import MockFactory
+    from copilot.contracts import OutputConfig
+    from copilot.edge.outputs import _build
+
+    factory = MockFactory()
+    monkeypatch.setattr(gpiozero.Device, "pin_factory", factory)
+    buzzer = _build(OutputConfig(kind="gpio_buzzer", pin=27, active_high=active_high))
+    level = lambda: bool(factory.pin(27).state)
+    assert level() != active_high            # silent from the start
+    buzzer.alarm("x")
+    seen = {level() for _ in range(20) if not __import__("time").sleep(0.05)}
+    assert active_high in seen
+    buzzer.quiet()
+    assert level() != active_high
+    buzzer.close()
+
+
 # ---------------------------------------------------------------------- DHT11 through the kernel
 
 def iio(root, n, name, temp="31700", rh="62000"):

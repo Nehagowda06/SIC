@@ -103,7 +103,7 @@ def check_inventory(inv: Inventory, lexicon: Lexicon) -> None:
                 if q is None:
                     raise ConfigError(f"{where} is not in lexicon.yaml. Add it there first, or use one of: "
                                   f"{', '.join(sorted(lexicon.quantities))}.")
-                if q.never or q.derived_from or q.name_includes:
+                if q.never or q.derived_from or qid == "set_temperature":     # a wish, not a reading
                     raise ConfigError(f"{where} is not allowed for any sensor.")
                 if any(model.startswith(m.upper()) for m in q.forbidden_models):
                     raise ConfigError(f"{where} is not allowed: {dev.model} does not measure it.")
