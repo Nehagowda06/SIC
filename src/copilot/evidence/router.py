@@ -64,6 +64,9 @@ def route(question: str, inventory: Inventory, lexicon: Lexicon, before: Route |
         # Otherwise abstain once: on what another room measures, or on the closest match.
         asked |= (set(pointed) & available) or (set(pointed) & installed) or set(pointed[:1])
 
+    # "The gas sensor" is the name of two quantities, and a home has one of them. The one it has answers.
+    asked -= {part for q in asked & available for part in lexicon.quantities[q].name_includes} - available
+
     for rid, report in lexicon.occupant_reports.items():
         if has_any(text, report.terms):
             r.reports.append(rid)

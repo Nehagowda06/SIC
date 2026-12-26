@@ -151,6 +151,7 @@ class ZoneConfig(_Strict):
 class OutputConfig(_Strict):
     kind: Literal["console", "beep", "screen", "gpio_buzzer"]
     pin: int | None = None
+    active_high: bool = True          # false for a buzzer board that sounds when its pin is low
 
     @model_validator(mode="after")
     def _pin(self):

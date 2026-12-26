@@ -7,9 +7,8 @@ from __future__ import annotations
 
 import json
 from importlib.resources import files
-from typing import get_args
 
-from copilot.contracts import ClaimType, EvidencePack, Quality
+from copilot.contracts import EvidencePack, Quality
 from copilot.policy import Policy
 
 from .base import LLMRequest
@@ -47,32 +46,50 @@ def _item(i) -> dict:
     return {k: v for k, v in keep.items() if v is not None}
 
 
+# What each kind of claim carries besides its type, evidence and text. The same fields the gate needs.
+FIELDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("measurement", ("quantity", "value", "unit")),
+    ("derived", ("quantity", "value", "unit")),
+    ("derived", ("quantity", "value", "unit", "window_s")),
+    ("trend", ("quantity", "value", "unit", "window_s", "direction")),
+    ("unavailable", ("quantity",)),
+    ("visual", ("quantity",)),
+    ("hypothesis", ("quantity",)),
+    ("recommendation", ("action_id",)),
+)
+
+
 def response_schema(handles: list[str] | None, actions: list[str] | None) -> dict:
     """The response contract in the plain JSON Schema subset that every provider accepts.
 
     Handles and actions are listed out where known, so constrained decoding cannot
     invent one. The baselines in eval/ pass None and get the same shape without the lists.
-    """
-    def maybe(type_: str, **kw) -> dict:
-        return {"type": [type_, "null"], **kw}
 
-    handle = {"type": "string", **({"enum": handles} if handles else {})}
-    claim = {
-        "type": {"type": "string", "enum": list(get_args(ClaimType))},
-        "evidence": {"type": "array", "items": handle, "maxItems": 8},
-        "quantity": maybe("string"),
-        "value": maybe("number"),
-        "unit": maybe("string"),
-        "window_s": maybe("integer"),
-        "direction": maybe("string", enum=["rising", "falling", "no_clear_trend", None]),
-        "action_id": maybe("string", **({"enum": [*actions, None]} if actions else {})),
-        "text": {"type": "string"},
+    Every field is required, with one shape per kind of claim. llama-server writes required
+    fields first and optional ones last, so an optional `value` would come after `text`, and
+    a model that has written its sentence closes the claim and leaves the value out.
+    """
+    fields = {
+        "quantity": {"type": "string"},
+        "value": {"type": "number"},
+        "unit": {"type": ["string", "null"]},
+        "window_s": {"type": "integer"},
+        "direction": {"type": "string", "enum": ["rising", "falling", "no_clear_trend"]},
+        "action_id": {"type": "string", **({"enum": actions} if actions else {})},
     }
+    handle = {"type": "string", **({"enum": handles} if handles else {})}
+
+    def shape(kind: str, own: tuple[str, ...]) -> dict:
+        properties = {"type": {"type": "string", "enum": [kind]},
+                      "evidence": {"type": "array", "items": handle, "maxItems": 8},
+                      **{f: fields[f] for f in own}, "text": {"type": "string"}}
+        return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+    # With an empty list nothing may be recommended, so that shape is not offered at all.
+    shapes = [shape(kind, own) for kind, own in FIELDS if kind != "recommendation" or actions != []]
     return {
         "type": "object",
-        "properties": {"claims": {"type": "array", "maxItems": 16, "items": {
-            "type": "object", "properties": claim, "required": ["type", "evidence", "text"],
-            "additionalProperties": False}}},
+        "properties": {"claims": {"type": "array", "maxItems": 16, "items": {"anyOf": shapes}}},
         "required": ["claims"],
         "additionalProperties": False,
     }

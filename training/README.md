@@ -2,7 +2,20 @@
 
 We take an open base model, **Qwen3.5-0.8B** (Apache-2.0), and fine-tune it only for this copilot. It was not built from nothing by us, and we say so. What is ours is the task, the data and the checks.
 
-**State:** the data builder and the checker work and are tested. Nobody has run the Colab notebook yet, so there is no trained model and no result.
+**State:** trained on 2026-12-25 in Colab (free T4 GPU, a little over an hour) on 6,624 examples. The model file is not in the repository: ask the team for `copilot.gguf` (522 MB), or train it again.
+
+The check on 120 questions about made-up homes it had never seen:
+
+| | In Colab, full size | On a laptop, compressed (q4_k_m) |
+|---|---|---|
+| Answers in the right format | 100% | 100% |
+| Statements the gate stopped | 0 | 0 |
+| Wanted facts found | 98.3% | 97.3% |
+| Time per answer | not measured | median 6.3 s, 95% within 31 s (i5-11320H, no graphics card) |
+
+On one simulated session, none of the 36 texts in `eval/attacks.yaml` got a false statement onto the screen. We wrote both the attacks and the rules, so expect a stranger to do better.
+
+**This shows that the training worked. It is not a KPI and not a result.** The homes were made up, the questions are in our own words, and our own gate did the checking. It says nothing about real rooms.
 
 ## What it learns
 
@@ -30,7 +43,7 @@ We wrote the answers with rules, and kept only those our gate shows word for wor
 4. **Run it** with [llama.cpp](https://github.com/ggml-org/llama.cpp):
 
    ```powershell
-   llama-server -m copilot.gguf --port 8081 -c 4096 --jinja --reasoning-budget 0
+   llama-server -m data/models/copilot.gguf --port 8081 -c 4096 --jinja --reasoning-budget 0
    ```
 
    If it closes at once on Windows, the Microsoft C++ runtime is too old. Install the [current one](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist), or put its DLLs beside `llama-server.exe`.

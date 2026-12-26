@@ -81,3 +81,23 @@ def test_the_kit_runs_one_real_home_and_labels_the_others_as_simulated(policy, m
     origins = {h: {origin_of(d.driver) for d in load_inventory(CONFIG / home.inventory, policy.lexicon).devices}
                for h, home in load_building(CONFIG).homes.items()}
     assert origins == {"flat-101": {Origin.LIVE}, "flat-102": {Origin.SIM}, "flat-201": {Origin.SIM}}
+
+
+def test_the_kits_gas_sensor_alerts_on_a_lost_wire_and_answers_by_its_own_name(policy):
+    from copilot.evidence.router import route
+    kit = load_inventory(CONFIG / "inventory.yaml", policy.lexicon)
+    device, gas = next((d, c) for d in kit.devices for c in d.channels if c.hazard)
+    assert device.options["active_high"] is False       # 0 V on the pin, as with a lost wire, reads as 1
+    assert gas.alarm.past_trigger(1) and gas.alarm.past_clear(0) and not gas.alarm.past_trigger(0)
+    assert len({d.bus["pin"] for d in kit.devices} | {o.pin for o in kit.outputs if o.pin}) == 3
+    r = route("What does the gas sensor show?", kit, policy.lexicon)
+    assert (r.quantities, r.abstain_on) == (["gas_threshold_output"], [])
+    sim = load_inventory(CONFIG / "inventory.sim.yaml", policy.lexicon)
+    r = route("What does the gas sensor show?", sim, policy.lexicon)
+    assert (r.quantities, r.abstain_on) == (["gas_response_ratio"], [])
+
+
+def test_setup_changes_only_the_temperature_sensors_pin():
+    """Both sensors have a line that starts the same way."""
+    script = (CONFIG.parent / "deploy" / "setup.sh").read_text(encoding="utf-8")
+    assert "/driver: dht/,/bus:/ s/" in script and "'.[pi]'" in script

@@ -1,10 +1,12 @@
 # The real installation: Raspberry Pi 4 Model B (4 GB), one DHT11, a Waveshare 800 x 480 touchscreen.
-# There is no gas sensor, so gas is not watched here, and the screens say so.
+# From the lab's stock: one MQ-2 gas sensor board and one buzzer. deploy/README.md shows the wiring.
+# Not wired yet? Delete the gas-1 block and the gpio_buzzer line, or the app reports a gas alert that is not real.
 site_id: kit
 emergency_number: "112"        # India's single emergency number. Change it if the demo is elsewhere.
 
 outputs:
-  - {kind: console}            # no buzzer in the kit. Add gpio_buzzer together with a gas sensor.
+  - {kind: console}
+  - {kind: gpio_buzzer, pin: 27, active_high: true}    # false if it sounds all the time while nothing is wrong
 
 zones:
   room:
@@ -45,3 +47,25 @@ devices:
         stuck_after_s: null
         calibration: factory
         may_claim: [relative_humidity]
+
+  - device_id: gas-1
+    model: MQ-2
+    driver: gpio_digital       # the Pi cannot read the board's AO pin, so we use DO: above or below one level
+    zone_id: room
+    bus: {type: gpio, pin: 18}
+    interval_s: 1
+    options: {active_high: false}   # DO goes low when the sensor reacts. A lost DO wire also reads low, so it alerts.
+    channels:
+      - channel_id: room.gas
+        measurand: gas_threshold_output
+        unit: state
+        range: [0, 1]
+        resolution: 1
+        state_labels: {0: below its alarm level, 1: above its alarm level}
+        hazard: true
+        selective: false
+        alarm: {direction: above, trigger: 1, clear: 0}
+        burn_in_s: 172800      # 48 h powered, once. Then record it: see deploy/README.md
+        warmup_s: 300          # after every start. A placeholder until we measure it on our part
+        calibration: none
+        may_claim: [gas_threshold_output]

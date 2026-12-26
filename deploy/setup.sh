@@ -16,10 +16,12 @@ boot=/boot/firmware/config.txt; [[ -f $boot ]] || boot=/boot/config.txt
 
 echo "1. Python packages"
 [[ -d .venv ]] || python3 -m venv .venv
-.venv/bin/pip install --quiet -e .
+.venv/bin/pip install --quiet -e '.[pi]'
 
 echo "2. DHT11 on GPIO $pin"
-sed -i -E "s/^(    bus: \{type: gpio, pin: )[0-9]+/\1$pin/" config/inventory.yaml
+(( pin != 18 && pin != 27 )) || { echo "GPIO 18 is for the gas sensor and 27 for the buzzer. Move the DHT11's data wire." >&2; exit 2; }
+# Only the DHT11's own pin: the gas sensor has a line that looks the same.
+sed -i -E "/driver: dht/,/bus:/ s/^(    bus: \{type: gpio, pin: )[0-9]+/\1$pin/" config/inventory.yaml
 sudo cp -n "$boot" "$boot.before-copilot" || true
 if grep -q '^dtoverlay=dht11' "$boot"; then
   sudo sed -i -E "s/^dtoverlay=dht11.*/dtoverlay=dht11,gpiopin=$pin/" "$boot"

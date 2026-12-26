@@ -36,12 +36,14 @@ quantities:
   gas_response_ratio:
     label: Gas sensor response
     terms: [gas sensor, gas response, gas or smoke sensor, sensor response]
-    hints: [gas, smoke, smell, leak, leaking, fumes, burning, fire, safe, unsafe, dangerous]
+    hints: [gas sensor, gas or smoke sensor, gas, smoke, smell, leak, leaking, fumes, burning, fire, safe, unsafe, dangerous]
     note: 1 is this sensor's clean-air level. The number falls when the sensor reacts to gas or smoke.
   gas_threshold_output:
-    label: Gas sensor threshold output
-    terms: [threshold output]
-    hints: [gas, smoke, smell, leak, fumes]
+    label: Gas sensor signal
+    terms: [gas sensor signal, threshold output]
+    name_includes: [gas_response_ratio]
+    hints: [gas sensor, gas or smoke sensor, gas, smoke, smell, leak, leaking, fumes, burning, fire, safe, unsafe, dangerous]
+    note: This sensor only signals above one level, set by hand. Below that level, there may still be gas or smoke.
   sound_relative:
     label: Relative loudness
     terms: [loudness, noise level]

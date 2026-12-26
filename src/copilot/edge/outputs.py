@@ -119,10 +119,10 @@ class Screen(Output):
 
 
 class GpioBuzzer(Output):
-    def __init__(self, pin: int):
+    def __init__(self, pin: int, active_high: bool = True):
         from gpiozero import Buzzer
 
-        self._buzzer = Buzzer(pin)
+        self._buzzer = Buzzer(pin, active_high=active_high)
 
     def alarm(self, text: str) -> None:
         self._buzzer.beep(on_time=0.4, off_time=0.2)
@@ -137,7 +137,7 @@ class GpioBuzzer(Output):
 
 def _build(cfg: OutputConfig) -> Output:
     if cfg.kind == "gpio_buzzer":
-        return GpioBuzzer(cfg.pin)
+        return GpioBuzzer(cfg.pin, cfg.active_high)
     return {"console": Console, "beep": Beep, "screen": Screen}[cfg.kind]()
 
 
