@@ -32,6 +32,10 @@ def has_any(text: str, terms) -> bool:
     return any(has_term(text, t) for t in terms)
 
 
+def without(text: str, term: str) -> str:
+    return _pattern(term, False).sub(" ", text)
+
+
 def named_quantities(text: str, lexicon: Lexicon, hints: bool = False) -> list[str]:
     """Quantities mentioned by name, plus those merely hinted at when `hints` is set."""
     text = normalise(text)

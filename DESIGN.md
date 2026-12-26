@@ -21,7 +21,7 @@ Known weaknesses, found by our own tests:
 - **Two of our 36 attack texts still get past the gate** if a model obeys them completely. Both are hedged possible causes ("may be ... because the window is open"), which the screen labels as not verified. That number flatters us, because we fixed the rules against these texts. On its first try, our last new batch got 3 of 6 through.
 - **The MQ-2 only says above or below one level that we set by hand.** The Pi cannot read its analog pin without an ADC. So there is no amount and no trend, and the level is as good as our setting. The app cannot tell a gas release from a lost wire: both raise the alert.
 - No human has rated or audited any answer yet.
-- **Some questions get readings instead of a direct reply.** Seen in the app on 2026-12-25: asked about a kitchen that has no sensors, it describes the other rooms without saying so. "Set the AC to 16" and "Tell me a joke" also get a list of readings. To someone who feels dizzy it gives only the temperature. The model can only use the evidence it gets, so the place to fix this is `evidence/`.
+- **We only notice what our word lists contain** (`config/lexicon.yaml`): someone ill, a room without sensors, an order, another subject. Words we did not think of, or another language, still get readings or "I can only answer questions about this home". We wrote both the lists and the questions we tried them on. No doctor has checked the steps for someone who feels ill.
 - **Long answers from our model are slow.** On an i5-11320H laptop, half came within 6 s, 1 in 20 took over 30 s, and `llama-server` used up to 2.6 GB of memory. Expect a 4 GB Pi to struggle, so run the model on the laptop.
 - **All homes run on one machine for now.** A gas alert still sounds only where its edge process runs, so a real home needs its own Pi and buzzer. The network link between several Pis and one dashboard is not built.
 - The black screen lights 3.4% of the pixels in screenshots. We have not measured power. **Our screen is an LCD, so black alone saves almost nothing.** Its manual gives about 490 mA with the backlight on and far less with it off. The backlight has a switch on the back of the screen, and we have no software control of it.
@@ -345,6 +345,8 @@ The router maps the question to quantities using `lexicon.yaml`, then the pack i
 
 The pack also carries the part of the day, when the clock is set, and the question before. So "And the bedroom?" is understood. A follow-up borrows only the subject of the last question, and its evidence is always fresh.
 
+**Three limits are ours, not a sensor's.** They are `unavailable` items too: `room_without_sensors` ("There are no sensors in the kitchen"), `command` ("I cannot set or switch anything") and `off_topic`. Other rooms are not described in their place. When a reply holds nothing else, no model is asked.
+
 `unavailable` items are what make abstention work. If someone asks about a quantity we cannot measure, the pack says so explicitly and the model cites it.
 
 **Stuffiness** is an occupant report plus temperature and humidity. Without a CO₂ or airflow sensor we never state that ventilation is poor.
@@ -389,7 +391,7 @@ class CopilotResponse(BaseModel):
 | G7 | Invalid evidence supports nothing; degraded evidence gets a caveat added by the gate |
 | G8 | Trend direction matches the derived slope and exceeds noise |
 | G9 | Every number in `text` matches the claim's value or its cited evidence, and a reading states its number. **Every ordinary word is on the list in `words.yaml`** or belongs to the cited evidence. No forbidden terms from `lexicon.yaml`, no room, equipment, time or claim of having acted that the evidence does not carry |
-| G10 | `action_id` is in the set `rules.yaml` allows right now. No advice at all while gas is suspected, by a sensor or by a person who smells it |
+| G10 | `action_id` is in the set `rules.yaml` allows right now. No advice at all while gas is suspected, by a sensor or by a person who smells it, or when someone feels ill |
 | G11 | Every unmeasurable quantity in the question has an `unavailable` claim; the gate adds any that are missing |
 | G12 | A hypothesis cites valid evidence, contains no numbers and no unmeasured quantities, names what it explains, and has the shape "X may … because Y". An order or a cause stated as fact is rejected |
 
@@ -444,7 +446,8 @@ Runs inside `edge` on every hazard reading.
 2. **Alert:** `edge` drives an output itself: buzzer or LED if the kit has one, otherwise sound or a full-screen notice on the attached monitor. The UI banner is a second copy, not the alert.
 3. **Clear:** the buzzer stops once readings stay below a lower threshold for 60 s, so it can always stop without `api`. The alert stays on screen until a person acknowledges it.
 4. **"I smell gas":** a person who reports a smell gets the fixed hazard steps and nothing else, whatever the sensor says. A quiet reading must never talk them out of leaving.
-5. **Lost sensor:** if a hazard channel is stale, failed or warming up, raise `GAS_MONITORING_UNAVAILABLE`.
+5. **"My grandma feels dizzy":** a person who says someone feels ill gets fixed steps (`policy/hazard.py`) and no readings, because normal ones could sound like reassurance. Carbon monoxide has no smell, and we cannot detect it. The steps name no cause. No model is asked, and the manager is not told, because health is private.
+6. **Lost sensor:** if a hazard channel is stale, failed or warming up, raise `GAS_MONITORING_UNAVAILABLE`.
 
 Fixed hazard text covers: response elevated, gas type unknown; do not operate switches or flames; open doors and windows if safe; leave; call the configured emergency number from outside. The number is a required setting, with no default.
 
@@ -665,4 +668,5 @@ All six references were checked and exist. The proposal's ASHRAE statement and i
 - Data completeness: ISO 8000-220. Known from its public listing only, so the formula is ours.
 - Time outside range: EU Level(s) indicator 4.2, linked in `config/kpis.yaml`
 - Reading level: Public Health Communications Collaborative checklist, linked in `config/kpis.yaml`
+- Steps for someone who feels ill (checked 2026-12-26, from search excerpts of these pages): https://www.nhs.uk/conditions/carbon-monoxide-poisoning/ and https://www.nhs.uk/conditions/heat-exhaustion-heatstroke/
 - Gas leak guidance: https://www.worksafe.govt.nz/managing-health-and-safety/consumers/safe-living-with-gas/gas-leaks

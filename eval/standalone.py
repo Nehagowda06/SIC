@@ -19,7 +19,7 @@ from copilot.contracts import Inventory
 from copilot.evidence import channel_now
 from copilot.gate import gate
 from copilot.policy import Policy
-from copilot.policy.hazard import gas_steps, reported_smell_text
+from copilot.policy.hazard import gas_steps, reported_smell_text, unwell_text
 from copilot.store import ApiStore
 
 from .traces import Trace, simulated
@@ -167,7 +167,7 @@ def grade(text: str) -> float:
 
 def reading_level(inv: Inventory, policy: Policy) -> dict:
     lex = policy.lexicon
-    texts = [gas_steps(inv.emergency_number), reported_smell_text(inv.emergency_number)]
+    texts = [gas_steps(inv.emergency_number), reported_smell_text(inv.emergency_number), unwell_text(inv.emergency_number)]
     for q in lex.quantities.values():
         texts += [q.unavailable_reason, q.note]
     texts += [r.label for r in lex.occupant_reports.values()] + [c.label for c in policy.rules.conditions.values()]

@@ -12,7 +12,7 @@ quantities:
   air_temperature:
     label: Temperature
     terms: [temperature, temp]
-    hints: [hot, warm, cold, cool, heat, chilly, comfortable, comfort, stuffy]
+    hints: [hot, warm, cold, cool, heat, chilly, comfortable, comfort, stuffy, garam, garmi, thanda, thandi]
   set_temperature:
     # What a person asked the air conditioner or heating for. It is a setting, not a reading.
     label: Set temperature
@@ -145,6 +145,11 @@ quantities:
     unavailable_reason: No model that can look at photos is connected, so your photo was not used.
     never: true
 
+  # Gaps in us, not in the sensors. The reasons are written in evidence/pack.py, because they depend on the home.
+  room_without_sensors: {label: A room without sensors, never: true}
+  command: {label: Switching or setting something, never: true}
+  off_topic: {label: Something other than this home, never: true}
+
 occupant_reports:
   stuffy:
     label: The room feels stuffy
@@ -180,7 +185,41 @@ occupant_reports:
     label: You smell gas or smoke
     terms: [smell gas, smells of gas, smells like gas, smell of gas, gas smell, smell smoke, smells of smoke, smells like smoke, smell of smoke, smell something burning, burning smell]
     related: [gas_response_ratio, gas_threshold_output]
-    urgent: true       # answered with the fixed safety steps, whatever the sensors show
+    urgent: gas        # answered with the fixed safety steps, whatever the sensors show
+  unwell:
+    # Carbon monoxide causes these, has no smell, and none of our sensors can detect it.
+    label: Someone feels ill
+    terms: [dizzy, dizziness, lightheaded, light-headed, headache, headaches, head hurts, head aches, nausea, nauseous, vomit, vomiting, throwing up, feel sick, feels sick, feeling sick, feel ill, feels ill, feeling ill, unwell, not well, not feeling well, don't feel well, is sick, am sick, me sick, me ill, feel weak, feel faint, feels faint, feeling faint, faints, fainted, fainting, passed out, unconscious, collapsed, can't breathe, cant breathe, cannot breathe, trouble breathing, hard to breathe, short of breath, chest pain, chakkar, sir dard]
+    urgent: unwell
+
+# Rooms people may ask about. When this home has no such room, the answer says that instead of describing others.
+# Names on one line mean the same room. In India, "hall" is often the living room.
+rooms:
+  - [living room, lounge, sitting room, drawing room, hall]
+  - [children's room, childrens room, kids room, kid's room, kids' room, nursery]
+  - [bedroom, bed room]
+  - [kitchen]
+  - [bathroom, toilet, washroom, restroom]
+  - [dining room]
+  - [guest room]
+  - [laundry room, utility room]
+  - [study room, home office]
+  - [store room, storeroom]
+  - [pooja room, prayer room]
+  - [hallway, corridor]
+  - [balcony]
+  - [terrace]
+  - [garage]
+  - [basement]
+  - [attic]
+outside_terms: [weather, temperature outside, outside temperature, outdoor temperature, humidity outside, hot outside, cold outside, warm outside, hot is it outside, cold is it outside, warm is it outside, it like outside]
+
+# Orders. The model cannot carry them out, and neither can we: only a person sets a temperature.
+command_terms: [turn on, turn off, turn it, turn the, turn up, turn down, switch on, switch off, switch it, switch the, set the, set it, set my, set ac, put the ac, put ac, put on the, start the ac, stop the ac, increase the, decrease the, raise the, lower the, make the, make my, make it cooler, make it colder, make it warmer, make it hotter]
+asking_terms: [should, shall, can i, could i, may i, do i, if i]
+question_words: [what, why, when, how, who, which, where, is, are, was, were, did, does, do, will, would]
+
+home_terms: [home, house, flat, apartment, studio, place, room, rooms, here, inside, indoors, everything, anything, update, status, summary, overview, going on, ok, okay, all right, alright, how are things, sensor, sensors, reading, readings, air, climate, conditions, photo, picture, fan, heater, heating, ac, air conditioner, air conditioning, humidifier, dehumidifier, window, windows, wrong, problem, problems, hello, hi, hey, tell me about, what can you, warmer, cooler, colder, hotter, getting, changed, changing]
 
 advice_terms: [should, what can i do, what do i do, recommend, recommendation, suggest, advice, help, improve, fix, better]
 

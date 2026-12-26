@@ -190,6 +190,24 @@ def test_a_gas_smell_gets_the_safety_steps_and_no_other_advice(monitor):
     assert a["claims"] == []       # a normal sensor reading must not sound like reassurance
 
 
+def test_someone_ill_gets_fixed_steps_and_no_readings(monitor):
+    a = monitor.post("/api/home/ask", json={"question": "My grandma is feeling dizzy and hot in the bedroom"}).json()
+    assert "faints" in a["urgent"] and "fresh air" in a["urgent"]
+    assert a["claims"] == [] and a["pending"] is False     # normal readings must not sound like reassurance
+    assert a["manager_told"] is False                      # health is private, and it is not a gas report
+    assert monitor.get("/api/home/messages").json()["messages"] == []
+
+
+@pytest.mark.parametrize("question, says", [
+    ("Why is the kitchen humid?", "There are no sensors in the kitchen."),
+    ("Set the AC to 16 degrees please", "I cannot set or switch anything."),
+    ("Tell me a joke", "I can only answer questions about this home.")])
+def test_a_question_we_cannot_take_gets_one_direct_reply(monitor, question, says):
+    a = monitor.post("/api/home/ask", json={"question": question}).json()
+    assert len(a["claims"]) == 1 and a["claims"][0]["text"].startswith(says)
+    assert a["claims"][0]["basis"] and a["origin"] == "sim"
+
+
 def test_asking_about_gas_is_not_a_smell_report(monitor):
     assert monitor.post("/api/home/ask", json={"question": "Is there a gas leak?"}).json()["urgent"] is None
 

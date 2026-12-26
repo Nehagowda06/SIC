@@ -213,8 +213,8 @@ def _g8_direction(claim: Claim, items: list[EvidenceItem]) -> Fail:
 def _g10_action(claim: Claim, pack: EvidencePack, policy: Policy, advice_so_far: int) -> Fail:
     if claim.type != "recommendation":
         return None
-    if pack.gas_alert_active or pack.smell_reported:
-        return "G10", "no advice is given while gas is suspected"
+    if pack.gas_alert_active or pack.fixed_steps:
+        return "G10", "no advice is given while gas is suspected or someone feels ill"
     if claim.action_id not in pack.allowed_actions:
         return "G10", f"{claim.action_id!r} is not allowed right now"
     if advice_so_far >= policy.rules.max_recommendations:

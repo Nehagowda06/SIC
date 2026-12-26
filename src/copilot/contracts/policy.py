@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .inventory import Inventory
@@ -31,7 +33,7 @@ class OccupantReport(_Strict):
     related: list[str] = []      # quantities worth showing
     unmeasured: list[str] = []   # quantities to be explicit about not knowing
     actions: list[str] = []
-    urgent: bool = False         # shows the fixed gas steps and stops all other advice
+    urgent: Literal["gas", "unwell"] | None = None   # shows fixed steps instead of any answer (policy/hazard.py)
     outranks_range: bool = False # how the person feels now counts for more than the range they once saved
 
 
@@ -41,6 +43,12 @@ class Lexicon(_Strict):
     trend_terms: list[str] = []
     follow_up_terms: list[str] = []              # "and", "what about": the question leans on the one before
     advice_terms: list[str] = []
+    rooms: list[list[str]] = []                  # names of rooms a home may have. Each list is one kind of room.
+    outside_terms: list[str] = []
+    command_terms: list[str] = []                # an order to switch or set something
+    asking_terms: list[str] = []                 # ...unless the person only asks whether to
+    question_words: list[str] = []
+    home_terms: list[str] = []                   # a question with none of these, that names nothing we know, is not about the home
     stat_terms: dict[str, list[str]] = {}       # mean, min, max
     visual_categories: dict[str, str] = {}      # what a photo claim may be about
     photo_words: list[str] = []                 # words that tie a possible cause to a photo

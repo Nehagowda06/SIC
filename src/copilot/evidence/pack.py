@@ -17,7 +17,7 @@ from copilot.policy.text import unit_label
 from copilot.store import ApiStore
 
 from . import derive
-from .router import Route, route
+from .router import OUR_LIMITS, Route, route
 
 DEGRADED_CAVEATS = {
     Flag.STUCK: "The sensor has repeated the same value for a while and may be stuck.",
@@ -66,8 +66,9 @@ def part_of_day(ts_utc: str, clock_ok: bool) -> str | None:
 def before(pack: EvidencePack) -> Route:
     """What an earlier question was about, for one that follows on from it."""
     known = {i.quantity for i in pack.items if i.kind != "unavailable"} | {i.quantity for i in pack.items if i.channel_ids}
-    return Route(quantities=[q for q in pack.about if q in known], abstain_on=[q for q in pack.about if q not in known],
-                 zones=pack.about_zones, zone_named=len(pack.about_zones) == 1, general=not pack.about,
+    about = [q for q in pack.about if q not in OUR_LIMITS]
+    return Route(quantities=[q for q in about if q in known], abstain_on=[q for q in about if q not in known],
+                 zones=pack.about_zones, zone_named=len(pack.about_zones) == 1, general=not about,
                  wants_trend=any(i.metric == "trend" for i in pack.items))
 
 
@@ -143,7 +144,8 @@ class PackBuilder:
 
         `earlier` is the pack of the question before this one on the same screen.
         """
-        r = focus or route(question, self.inv, self.lex, before(earlier) if earlier else None)
+        r = focus or route(question, self.inv, self.lex, before(earlier) if earlier else None,
+                           photo=photo is not None)
         self._settings, self._targets = self.store.climate(), self.store.setpoints()
         channels = [
             channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns)
@@ -177,9 +179,13 @@ class PackBuilder:
             self._profile_item()
 
         alerts = self.store.open_alerts()
-        smell = any(self.lex.occupant_reports[x].urgent for x in r.reports)
+        urgent = {self.lex.occupant_reports[x].urgent for x in r.reports}
+        smell, unwell = "gas" in urgent, "unwell" in urgent
         gas = any(a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in alerts)
-        origins = {c.origin for c in channels if c.origin}
+        # An answer with no reading in it still comes from a real or a simulated home.
+        origins = {c.origin for c in channels or [
+            channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns) for d in self.inv.devices for c in d.channels]
+            if c.origin}
         if self._derived_rows:
             self.store.add_derived(self._derived_rows)
         return EvidencePack(
@@ -191,9 +197,10 @@ class PackBuilder:
             origin=next((o for o in (Origin.SIM, Origin.REPLAY, Origin.LIVE) if o in origins), None),
             items=self.items,
             must_abstain_on=r.abstain_on,
-            allowed_actions=[] if gas or smell else list(reasons), action_reasons={} if gas or smell else reasons,
+            allowed_actions=[] if gas or smell or unwell else list(reasons),
+            action_reasons={} if gas or smell or unwell else reasons,
             active_conditions=sorted({c for ids in conditions.values() for c in ids}),
-            gas_alert_active=gas, smell_reported=smell,
+            gas_alert_active=gas, smell_reported=smell, unwell_reported=unwell,
             gas_monitoring_unavailable=any(
                 a.kind == "GAS_MONITORING_UNAVAILABLE" and a.state == "active" for a in alerts),
         )
@@ -304,6 +311,9 @@ class PackBuilder:
 
     def _not_measurable(self, quantity: str, r: Route) -> None:
         q = self.lex.quantities[quantity]
+        if quantity in OUR_LIMITS:
+            self._add(kind="unavailable", quantity=quantity, label=q.label, reason=self._our_limit(quantity, r))
+            return
         elsewhere = [
             self.inv.zones[d.zone_id].label for d in self.inv.devices for c in d.channels
             if quantity in c.may_claim and d.zone_id not in r.zones]
@@ -313,6 +323,17 @@ class PackBuilder:
         else:
             reason = q.unavailable_reason or f"No installed sensor measures this: {q.label.lower()}."
         self._add(kind="unavailable", quantity=quantity, label=q.label, reason=reason)
+
+    def _our_limit(self, quantity: str, r: Route) -> str:
+        rooms = [z.label for z in self.inv.zones.values()]
+        listed = " and ".join([", ".join(rooms[:-1]), rooms[-1]] if len(rooms) > 1 else rooms)
+        if quantity == "room_without_sensors":
+            return f"There are no sensors {' or '.join(r.no_sensors)}. I can only tell you about: {listed}."
+        if quantity == "command":
+            return "I cannot set or switch anything. " + (
+                "You can set the temperature yourself, with + and −." if self.inv.controls
+                else "Nothing in this home can be set from here.")
+        return f"I can only answer questions about this home. I have sensors in: {listed}."
 
     def _actions(self, r: Route, conditions: dict[str, list[str]]) -> dict[str, str]:
         """Which actions are allowed right now, and the condition that allows each."""

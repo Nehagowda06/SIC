@@ -5,6 +5,7 @@ from __future__ import annotations
 from copilot.contracts import EvidenceItem, Inventory, Origin
 from copilot.evidence import ChannelNow
 from copilot.evidence.pack import duration, zone_values
+from copilot.evidence.router import OUR_LIMITS
 from copilot.policy import Policy
 from copilot.policy.climate import heat_index_c
 from copilot.policy.conditions import active_conditions
@@ -74,6 +75,8 @@ def basis(item: EvidenceItem) -> str:
         return f"Worked out from the temperature and humidity in {item.zone_label}."
     if item.kind == "setting":
         return "What was set on this screen."
+    if item.quantity in OUR_LIMITS:
+        return "This is a limit of what I can do, not a reading."
     return {"occupant_report": "What you told me.", "profile": "Your preferences.", "visual": "Your photo.",
             "unavailable": "There is no reading I can use for this."}[item.kind]
 

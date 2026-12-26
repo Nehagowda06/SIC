@@ -336,7 +336,7 @@ const sentences = (text) => text.split(/(?<=\.)\s+(?=[A-Z])/);
 const stepList = (steps) => h("ol", { class: "steps" }, steps.map((x) => h("li", {}, x)));
 // The fixed safety text, word for word, with what to do set out as steps.
 function urgent(text) {
-  const all = sentences(text), first = Math.max(0, all.findIndex((x) => x.startsWith("Do not")));
+  const all = sentences(text), first = Math.max(0, all.findIndex((x) => /^(Do not|If anyone)/.test(x)));
   return h("div", { class: "urgent" }, first > 0 && h("p", {}, all.slice(0, first).join(" ")), stepList(all.slice(first)));
 }
 
@@ -525,7 +525,7 @@ function setHere(a, ideas) {
   answerRows = [];
   if (a.urgent || a.gas_alert_active || !can.length || !(ideas.some((c) => ABOUT_SETTING.test(c.text)) || /\b(set|turn|switch|make|lower|raise)\b/i.test(a.question))) return null;
   answerRows = [rowsFor(can)];
-  return h("div", { class: "card" }, h("h3", { class: "quiet" }, "I do not change the temperature myself. You can do it here."), h("div", { class: "list", style: "padding:0" }, answerRows[0].el));
+  return h("div", { class: "card" }, h("h3", { class: "quiet" }, a.claims.some((c) => /cannot set or switch/.test(c.text)) ? "Set the temperature" : "I do not change the temperature myself. You can do it here."), h("div", { class: "list", style: "padding:0" }, answerRows[0].el));
 }
 
 function showAnswer(a, asked = false) {
