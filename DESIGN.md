@@ -10,7 +10,7 @@ Team AVEXA, Samsung SIC hackathon. This file is the source of truth for the proj
 
 | Item | Status (2026-12-27) |
 |---|---|
-| Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. **Demo and Live for each home** (section 2) and the **container for the online version** work too, tested with the limits of Render's free plan. It is not online yet. |
+| Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. **Demo and Live for each home** (section 2) and the **container for the online version** work too, and since 2026-12-27 it is online: https://avexa-copilot.onrender.com |
 | Hardware kit | **Seen in the team's photos, 2026-12-25:** Raspberry Pi 4 Model B (4 GB), DHT11 module on 3 wires, Waveshare 800 × 480 HDMI touchscreen (LCD), 32 GB microSD card. **From the lab's stock list, 2026-12-26, we took one MQ-2 module,** plus resistors, a breadboard and wires. **We have no buzzer and no HDMI cable:** the board we got as a buzzer is a sound sensor, which we leave out. So the Pi is set up over Wi-Fi, any browser is its screen, and the alarm sound goes to the headphone jack. The list has no ADC or camera. `config/inventory.yaml` and `deploy/README.md` cover the parts. They were rehearsed on a laptop with stand-ins for the wires. Nothing of ours has run on the Pi yet. |
 | LLM | **Our own model is trained and answers in the app on a laptop,** with simulated sensors. On 120 questions about homes it had not seen, every answer had the right format, the gate stopped no statement, and it gave 97% of the facts we wanted (`training/README.md`). Not run on the Pi. No hosted model has been tried. |
 | Results | None. `eval/` has only run on simulated sessions with no model, and labels that "a check of the tools, not a result". Our model has had a smaller check on one simulated session, not a full `eval/` run. Every number in section 10 is a target. |
@@ -24,7 +24,7 @@ Known weaknesses, found by our own tests:
 - **We only notice what our word lists contain** (`config/lexicon.yaml`): someone ill, a room without sensors, an order, another subject. Words we did not think of, or another language, still get readings or "I can only answer questions about this home". We wrote both the lists and the questions we tried them on. No doctor has checked the steps for someone who feels ill.
 - **Long answers from our model are slow.** On an i5-11320H laptop, half came within 6 s, 1 in 20 took over 30 s, and `llama-server` used up to 2.6 GB of memory. Expect a 4 GB Pi to struggle, so run the model on the laptop.
 - **All homes run on one machine for now.** A gas alert still sounds only where its edge process runs, so a real home needs its own Pi, with a speaker or buzzer. A Pi can send its readings to a dashboard elsewhere (`copilot.relay`), but this was only tested with a stand-in, not a Pi.
-- **The online version is open to anyone with the link,** Live homes included, and its passcode is on its sign-in page. On a tenth of a processor, screens update about every 3 seconds, a start takes about 100 seconds, and the first question took 9 seconds.
+- **The online version is open to anyone with the link,** Live homes included, and its passcode is on its sign-in page. In a test on a laptop, with a tenth of a processor, screens update about every 3 seconds, a start takes about 100 seconds, and the first question took 9 seconds.
 - **Without a speaker or buzzer, the Pi's gas alert is silent.** It shows on the web pages, so it then depends on the api process.
 - The black screen lights 3.4% of the pixels in screenshots. We have not measured power. **Our screen is an LCD, so black alone saves almost nothing.** Its manual gives about 490 mA with the backlight on and far less with it off. The backlight has a switch on the back of the screen, and we have no software control of it.
 - **In the team's own test script, 7 of 10 DHT11 reads failed** and the old value was printed again. Our driver uses the kernel instead and stores each failure. How often it fails on our Pi is not measured.
@@ -33,7 +33,7 @@ Open questions, in the order they block work:
 
 1. Which GPIO is the DHT11's data wire on? (`config/inventory.yaml` assumes 4.)
 2. Has the MQ-2 been powered for 48 hours? Until that is recorded, no gas alert can sound in the real home.
-3. Where is the online version? **On 2026-12-29 we submit the repository. There is no live demo.** Its link belongs in `README.md`.
+3. On 2026-12-29 we submit the repository. There is no live demo. After the last push, press **Manual Deploy** on Render: the service reads the public repository and does not update by itself.
 4. How can a real air conditioner be controlled (relay, infrared, network)?
 5. Do the rules allow a hosted model during judging, and may the online version use one?
 

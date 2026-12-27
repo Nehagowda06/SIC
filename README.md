@@ -4,7 +4,9 @@ Team AVEXA, Samsung SIC hackathon.
 
 A Raspberry Pi watches the rooms of a home, and one dashboard looks after several homes. People ask questions in plain words, or the system speaks up by itself when a room gets uncomfortable. Every statement on the screen is checked against sensor readings first. When something cannot be known, it says so.
 
-> **Online demo:** not online yet. The link goes here once it is deployed ([Put it online](#put-it-online)).
+> **Online demo: https://avexa-copilot.onrender.com**
+>
+> It sleeps when nobody uses it, so the first visit can take a minute or two.
 
 | A tenant's screen | The manager's dashboard |
 |---|---|
@@ -16,10 +18,10 @@ This is a prototype to support decisions. **It is not a certified gas alarm.**
 
 | Screen | Address | For |
 |---|---|---|
-| Dashboard | `/dashboard/` | The manager (**Manager**) and whoever looks after the sensors (**Engineer**). The sign-in page of the demo shows the passcode. |
-| Flat 101 | `/tenant/flat-101/` | A tenant |
-| Flat 102 | `/tenant/flat-102/` | A tenant |
-| Flat 201 | `/tenant/flat-201/` | A tenant |
+| Dashboard | [`/dashboard/`](https://avexa-copilot.onrender.com/dashboard/) | The manager (**Manager**) and whoever looks after the sensors (**Engineer**). The sign-in page of the demo shows the passcode. |
+| Flat 101 | [`/tenant/flat-101/`](https://avexa-copilot.onrender.com/tenant/flat-101/) | A tenant |
+| Flat 102 | [`/tenant/flat-102/`](https://avexa-copilot.onrender.com/tenant/flat-102/) | A tenant |
+| Flat 201 | [`/tenant/flat-201/`](https://avexa-copilot.onrender.com/tenant/flat-201/) | A tenant |
 
 Open them on different devices, near or far. They are connected: what a tenant changes or writes shows on the dashboard within a few seconds, and the other way round.
 
@@ -77,11 +79,11 @@ To open them on other devices on your Wi-Fi, add `--host 0.0.0.0` and use the la
 
 ## Put it online
 
-The four screens are one website, so one free service is enough. The files are ready: `Dockerfile` and `render.yaml`.
+Ours runs on Render. To make your own: the four screens are one website, so one free service is enough. The files are ready: `Dockerfile` and `render.yaml`.
 
 1. Sign in at [Render](https://dashboard.render.com/) with GitHub.
 2. Open [this link](https://render.com/deploy?repo=https://github.com/Nehagowda06/SIC) and confirm. The first build takes several minutes.
-3. Copy the address that Render shows into the top of this file.
+3. Open the address that Render shows. After you push a change, press **Manual Deploy** there.
 
 Good to know:
 
