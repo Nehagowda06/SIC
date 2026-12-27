@@ -1,4 +1,4 @@
-# Simulated one-room flat, to show several homes behind one dashboard. Nothing here is a real sensor.
+# Simulated studio flat, to show several homes behind one dashboard. Nothing here is a real sensor.
 site_id: simulation-studio
 emergency_number: "your local emergency number (not set in the simulation)"
 
@@ -11,7 +11,18 @@ zones:
     plan:
       {x: 0, y: 0, width: 6, depth: 4.4, kind: living, openings: [
         {kind: window, wall: north, at: 0.5, width: 2.4}, {kind: door, wall: west, at: 0.8, width: 0.9}]}
+  kitchen:
+    label: Kitchen
+    plan:
+      {x: 6, y: 0, width: 2.8, depth: 2.4, kind: kitchen, openings: [
+        {kind: window, wall: east, at: 0.5, width: 1.0}, {kind: door, wall: west, at: 0.7, width: 0.8}]}
+  bathroom:
+    label: Bathroom
+    plan:
+      {x: 6, y: 2.4, width: 2.8, depth: 2.0, kind: bathroom, openings: [
+        {kind: window, wall: east, at: 0.5, width: 0.7}, {kind: door, wall: west, at: 0.4, width: 0.8}]}
 
+# The kitchen and the bathroom have nothing that can be set, so the monitor says so there.
 controls:
   - control_id: studio-ac
     zone_id: studio
@@ -76,3 +87,63 @@ devices:
         stuck_after_s: 120
         calibration: none
         may_claim: [gas_response_ratio]
+
+  - device_id: sim-climate-kitchen
+    model: SIM-CLIMATE
+    driver: sim
+    zone_id: kitchen
+    interval_s: 4
+    options:
+      seed: 13
+      signals:
+        kitchen.temp: {base: 24.9, swing: 0.3, period_s: 1100, noise: 0.05}
+        kitchen.rh: {base: 56.0, swing: 1.5, period_s: 900, noise: 0.2}
+    channels:
+      - channel_id: kitchen.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-10, 60]
+        accuracy: 0.5
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [air_temperature]
+      - channel_id: kitchen.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [0, 100]
+        accuracy: 3.0
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [relative_humidity]
+
+  - device_id: sim-climate-bathroom
+    model: SIM-CLIMATE
+    driver: sim
+    zone_id: bathroom
+    interval_s: 4
+    options:
+      seed: 14
+      signals:
+        bathroom.temp: {base: 24.0, swing: 0.3, period_s: 1200, noise: 0.05}
+        bathroom.rh: {base: 58.0, swing: 1.5, period_s: 1000, noise: 0.2}
+    channels:
+      - channel_id: bathroom.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-10, 60]
+        accuracy: 0.5
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [air_temperature]
+      - channel_id: bathroom.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [0, 100]
+        accuracy: 3.0
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [relative_humidity]

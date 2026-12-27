@@ -20,11 +20,14 @@ export function put(el, ...children) {
   el.replaceChildren(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
 }
 
+// In the online demo each tenant's screen has its own address, such as /tenant/flat-101/.
+const ROOT = location.pathname.match(/^\/tenant\/[^/]+/)?.[0] ?? "";
+
 export async function api(path, options = {}) {
   if (options.json !== undefined) {
     options = { ...options, body: JSON.stringify(options.json), headers: { "content-type": "application/json" } };
   }
-  const res = await fetch(`/${path}`, options);
+  const res = await fetch(`${ROOT}/${path}`, options);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     const error = new Error(typeof body.detail === "string" ? body.detail : `The request failed (${res.status}).`);

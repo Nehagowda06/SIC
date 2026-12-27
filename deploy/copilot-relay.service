@@ -1,0 +1,19 @@
+# Sends the real readings to the online dashboard. Only when COPILOT_ONLINE is set in .env.
+# If this stops, the sensors and the alarm on the Pi keep running.
+[Unit]
+Description=Copilot live readings to the online dashboard
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=@USER@
+WorkingDirectory=@FOLDER@
+EnvironmentFile=@FOLDER@/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@FOLDER@/.venv/bin/python -m copilot.relay --home flat-101 --to ${COPILOT_ONLINE}
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

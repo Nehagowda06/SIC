@@ -1,32 +1,39 @@
-# The demo with our kit
+# Run it on the Raspberry Pi
 
 | Device | Role | What runs on it |
 |---|---|---|
-| Raspberry Pi 4 (4 GB) with the touchscreen | Tenant 1, Flat 101, **real DHT11, MQ-2 gas sensor and buzzer** | Everything: sensors, alerts, web pages |
-| Laptop | Admin dashboard, and our AI model | A browser, and `llama-server` |
-| Phone 1 | Tenant 2, Flat 102, simulated sensors | A browser |
-| Phone 2 | Tenant 3, Flat 201, simulated sensors | A browser |
+| Raspberry Pi 4 | Flat 101, with a **real DHT11 and MQ-2 gas sensor** | Everything: sensors, alerts, web pages |
+| Laptop | Manager's dashboard, and our AI model if you use it | A browser, and `llama-server` |
+| Any phone or browser | A tenant's screen, for the real flat or for a simulated one (Flat 102, Flat 201) | A browser |
 
-All four must be on the **same Wi-Fi**. Many venue networks stop devices from reaching each other, so bring a phone hotspot or a small router. The connection is not encrypted.
+All of them must be on the **same Wi-Fi**. Many venue networks stop devices from reaching each other, so bring a phone hotspot. The connection is not encrypted.
 
 **None of these steps has been tried on a real Pi yet.**
 
-## Parts to take from the lab
+## Parts
 
 | Part | How many | For |
 |---|---|---|
-| Raspberry Pi 4 with card, USB-C adaptor, 7 inch touchscreen | 1 | We have these |
-| DHT11 module | 1, and 1 spare | Temperature and humidity |
-| **MQ-2 gas sensor module** | 1 (the lab has only one) | Gas alert |
-| **Buzzer on a small board with 3 pins** | 1 | Gas alert that works without a screen or network |
-| Breadboard, jumper wires | 1, about 12 | |
+| Raspberry Pi 4, its USB-C power adaptor, a microSD card | 1 each | |
+| Card reader | 1 | To write the card from a laptop |
+| DHT11 module, 3 pins | 1 | Temperature and humidity |
+| MQ-2 gas sensor module | 1 | Gas alert |
+| Breadboard | 1 | |
 | 10 kΩ resistors | 3 | Protect the Pi from the gas sensor's 5 V |
+| Jumper wires | 5 female to female, 3 male to female | |
 
-Nothing else on the list is needed.
+**Optional. We do not have these, and everything else works without them:**
+
+- **A screen.** The Pi 4 sends its picture only through micro HDMI, never through USB-C. Without an HDMI cable, use a phone or a laptop as the screen.
+- **A buzzer** on a small board with 3 pins (3 more female to female wires). Without one, plug a small speaker into the Pi's headphone jack. With neither, a gas alert shows on the web pages but makes no sound, so it then depends on the web server.
+
+A board with a small silver can and the pins `AO DO GND VCC` is a **sound sensor**. It listens and cannot make a sound, so it is not a buzzer.
 
 ## Wiring
 
 ![Wiring of the DHT11, MQ-2 and buzzer](wiring.png)
+
+No buzzer? Leave out its three wires.
 
 To print it, use [wiring.pdf](wiring.pdf). **Unplug the Pi first.** Pin 1 is at the memory card end of the header, on the row away from the board's edge.
 
@@ -44,7 +51,7 @@ To print it, use [wiring.pdf](wiring.pdf). **Unplug the Pi first.** Pin 1 is at 
 | Buzzer `VCC` or `+` | Pin 17 (3.3 V) |
 | Buzzer `GND` or `-` | Pin 25 (ground) |
 
-- **Never connect the MQ-2's `DO` straight to the Pi.** It can carry 5 V, and more than 3.3 V damages the Pi. With a multimeter, check that the point between the resistors reads between 2 and 3.3 V in clean air before you connect it to pin 12.
+- **Never connect the MQ-2's `DO` straight to the Pi.** It can carry 5 V, and more than 3.3 V damages the Pi. With three equal 10 kΩ resistors as shown, the Pi gets at most about 3.4 V. Check that all three have the same colour bands (brown, black, orange; or brown, black, black, red, brown). If you have a multimeter, check that the point between the resistors reads between 2 and 3.4 V in clean air before you connect it to pin 12.
 - The labels and their order differ between boards. Go by the labels, not the position.
 - A bare buzzer with two legs may draw more current than a Pi pin can give. Take one on a board.
 - The MQ-2 gets hot. Keep it away from the DHT11, or the temperature reads too high.
@@ -58,13 +65,29 @@ The picture is made from `wiring.html`. After a change, print that page to PDF a
 3. Once the setup below is done, record it on the Pi, with your own dates:
 
    ```bash
-   COPILOT_HOMES_FILE=homes.kit.yaml .venv/bin/python -m copilot.edge --home flat-101 burn-in-done room.gas --method "48 h powered, from 2026-12-26"
-   sudo systemctl restart copilot-edge@flat-101
+   COPILOT_HOMES_FILE=homes.kit.yaml .venv/bin/python -m copilot.edge --home flat-101.live burn-in-done room.gas --method "48 h powered, from 2026-12-26"
+   sudo systemctl restart copilot-edge@flat-101.live
    ```
 
-4. Wait 5 minutes, then hold an alcohol wipe near the sensor, away from flames. The buzzer should start within a few seconds, and stop a minute after the air clears. **Never use lighter gas.**
+4. Wait 5 minutes, then hold an alcohol wipe near the sensor, away from flames. The alert should come within a few seconds. Its sound should stop a minute after the air clears. **Never use lighter gas.**
 
 If the buzzer sounds all the time with no alert on the screen, set `active_high: false` on the buzzer's line in `config/inventory.yaml`.
+
+## Prepare the memory card, without a screen
+
+**This erases the card.** Copy anything you need from it first.
+
+1. On a laptop, install [Raspberry Pi Imager](https://www.raspberrypi.com/software/) and put the card in the reader.
+2. Choose **Raspberry Pi 4**, then **Raspberry Pi OS Lite (64-bit)**, then the card.
+3. In the customisation step, set the hostname to `copilot`, a user name and password, **your Wi-Fi's name and password**, and turn on **SSH**.
+4. Write the card, put it in the Pi, and plug in the Pi. The first start takes a few minutes.
+5. On the laptop, on the same Wi-Fi, open PowerShell:
+
+   ```powershell
+   ssh YOUR_USER_NAME@copilot.local
+   ```
+
+   If the name is not found, look up the Pi's address in your router or hotspot and use that instead.
 
 ## Once, on the Pi
 
@@ -73,12 +96,13 @@ If the buzzer sounds all the time with no alert on the screen, set `active_high:
 3. Get the project, then run the setup with that number:
 
    ```bash
-   git clone -b feat/m0-foundation https://github.com/Nehagowda06/SIC.git && cd SIC
+   sudo apt update && sudo apt install -y git python3-venv
+   git clone https://github.com/Nehagowda06/SIC.git && cd SIC
    bash deploy/setup.sh 4
    sudo reboot
    ```
 
-4. The monitor opens full screen and asks for a code.
+4. Open the pages from the laptop, as below. With a screen and the desktop version of the system, the monitor also opens full screen on the Pi.
 
 Did the sensor start? This must print a number such as `31700` (31.7 °C). An error now and then is normal:
 
@@ -91,10 +115,28 @@ If most readings fail, use shorter wires, seat the plugs firmly, and power the m
 ## Connect the screens
 
 1. On the laptop, open `http://<the Pi's address>:8000/dashboard/`. The passcode is in `.env` on the Pi. `hostname -I` on the Pi prints its address.
-2. Choose **Manager**, **Screens**, and make a code for each flat.
-3. Type the Flat 101 code on the Pi's screen. Open `http://<the Pi's address>:8000/` on each phone and type its code.
+2. Choose **Manager**, **Demo and Live**, and put **Flat 101** on **Live**. Every home starts on Demo.
+3. Choose **Screens**, and make a code for each flat.
+4. Open `http://<the Pi's address>:8000/` on each phone or browser and type the code of its flat. Only Flat 101 has real sensors.
 
 A screen stays connected after a restart.
+
+## Send live readings to the online dashboard
+
+Then the online screens of Flat 101 show the real sensors, from anywhere. The Pi only sends readings out. Nobody can reach the Pi from there, and its own alarm keeps working without internet.
+
+1. On Render, open the service, then **Environment**, and copy the value of `COPILOT_RELAY_TOKEN`.
+2. On the Pi, add both lines to `.env`:
+
+   ```bash
+   COPILOT_ONLINE=https://THE-ADDRESS-OF-THE-DEMO
+   COPILOT_RELAY_TOKEN=THE-VALUE-YOU-COPIED
+   ```
+
+3. Run `bash deploy/setup.sh 4` again, then `sudo reboot`.
+4. On the online dashboard, open **Demo and Live** and put Flat 101 on **Live**. It takes up to a minute.
+
+Two homes on Live need two Pis with their own sensors. On the second Pi, add `--as flat-102` after `--home flat-101` in `deploy/copilot-relay.service` before you run the setup. **Anyone with the online link can see these readings.**
 
 ## Our AI model, on the laptop
 
@@ -108,5 +150,5 @@ Allow it for private networks if Windows asks. In `.env` on the Pi, set `COPILOT
 
 ```bash
 systemctl status 'copilot-*'
-journalctl -u copilot-edge@flat-101 -n 50
+journalctl -u copilot-edge@flat-101.live -n 50
 ```

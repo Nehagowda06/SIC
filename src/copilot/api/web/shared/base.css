@@ -69,6 +69,7 @@ button.card:active { background: var(--inset); }
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.7rem; padding: .35rem 1.15rem;
   border: 0; border-radius: 99rem; background: var(--inset); font-weight: 600;
 }
+a.pill { display: inline-flex; text-decoration: none; }
 .pill:hover { filter: brightness(.96); }
 .night .pill:hover { filter: brightness(1.15); }
 .pill.solid { background: var(--blue); color: #fff; }
@@ -109,13 +110,6 @@ button.card:active { background: var(--inset); }
 .switch:checked { background: var(--blue-bright); }
 .switch:checked::after { left: 1.5rem; }
 
-input[type="range"] { appearance: none; height: 2.7rem; background: none; margin: 0; cursor: pointer; }
-input[type="range"]::-webkit-slider-runnable-track { height: .85rem; border-radius: 99rem; background: linear-gradient(90deg, var(--blue-bright) var(--at, 100%), var(--track, #cdd2da) var(--at, 100%)); }
-input[type="range"]::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; margin-top: -.33rem; border-radius: 50%; background: #fff; border: 3px solid var(--blue-bright); }
-input[type="range"]::-moz-range-track { height: .85rem; border-radius: 99rem; background: var(--track, #cdd2da); }
-input[type="range"]::-moz-range-progress { height: .85rem; border-radius: 99rem; background: var(--blue-bright); }
-input[type="range"]::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #fff; border: 3px solid var(--blue-bright); }
-.night input[type="range"] { --track: #474e59; }
 
 .field { display: flex; align-items: center; gap: .4rem; padding: .3rem; border-radius: 99rem; background: var(--card); box-shadow: var(--lift); }
 .field input:not([type="file"]) { flex: 1; min-width: 0; min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 99rem; background: none; }
@@ -131,3 +125,5 @@ dialog.wide { width: min(100% - 1.4rem, 60rem); }
 .toast { position: fixed; left: 50%; bottom: 6.6rem; transform: translateX(-50%); z-index: 9; width: max-content; max-width: min(92vw, 32rem); padding: .65rem 1.3rem; border-radius: 1.4rem; background: #2b2f36; color: #fff; text-align: center; box-shadow: 0 .3rem 1.4rem #0004; }
 .popup-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .8rem; }
 .popup-top .circle { background: var(--inset); box-shadow: none; }
+
+.segments button:disabled { opacity: .45; }

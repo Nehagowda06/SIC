@@ -8,12 +8,16 @@ from fastapi.testclient import TestClient
 
 from copilot.api.app import create_app, create_building
 from copilot.api.building import CODE_S
-from copilot.contracts import BuildingConfig
+from copilot.contracts import BuildingConfig, Origin
 from copilot.llm import ScriptedProvider
-from copilot.policy import load_building, load_inventory, load_scenarios
+from copilot.policy import load_building, load_demo, load_inventory, load_scenarios
+from copilot.relay import newest
+from copilot.sensors.drivers.remote import Driver as Remote, remote_copy
 from copilot.store import ApiStore, home_db
 
 CODE = "test-passcode"
+FLAT = ["Living room", "Bedroom", "Kitchen", "Bathroom"]
+STUDIO = ["Studio", "Kitchen", "Bathroom"]
 
 
 @pytest.fixture
@@ -70,7 +74,7 @@ def test_each_screen_shows_its_own_home_whatever_it_asks_for(screen):
     a, b = screen("flat-101"), screen("flat-102")
     assert a.get("/api/session").json()["home"] == "Flat 101"
     rooms = lambda c: [r["label"] for r in c.get("/api/home?home=flat-102").json()["rooms"]]  # noqa: E731
-    assert rooms(a) == ["Living room", "Bedroom"] and rooms(b) == ["Studio"]
+    assert rooms(a) == FLAT and rooms(b) == STUDIO
 
 
 def test_a_code_works_once_and_only_for_a_while(app, staff, clock):
@@ -275,3 +279,157 @@ def test_a_single_home_needs_no_code(policy, clock, tmp_path):
 def test_home_ids_are_safe_as_file_names(bad):
     with pytest.raises(ValueError):
         BuildingConfig.model_validate({"name": "x", "homes": {bad: {"label": "A", "inventory": "i.yaml"}}})
+
+
+# --------------------------------------------------------------- Demo and Live
+
+@pytest.fixture
+def demo(homes, policy, clock, tmp_path):
+    building = create_building(homes[0], policy, [], tmp_path, clock)
+    return TestClient(create_app(building, policy, [], load_scenarios(CONFIG), clock, CODE, demo=True,
+                                 controls=load_demo(CONFIG), relay_token="a-secret"))
+
+
+@pytest.fixture
+def admin(demo):
+    c = TestClient(demo.app)
+    assert c.post("/api/session", json={"passcode": CODE}).status_code == 200
+    return c
+
+
+@pytest.fixture
+def real(homes, policy, clock, tmp_path):
+    """The live side of Flat 101, as the edge process would write it."""
+    file = home_db("flat-101.live", tmp_path)
+    h = History(file, remote_copy(load_inventory(CONFIG / "inventory.yaml", policy.lexicon), file), clock)
+    h.add("room.temp", 31.0, origin=Origin.LIVE)
+    yield h
+    h.store.close()
+
+
+def rooms(c, home_id):
+    return [r["label"] for r in c.get(f"/tenant/{home_id}/api/home").json()["rooms"]]
+
+
+def test_every_tenant_has_an_address(demo):
+    assert rooms(demo, "flat-101") == FLAT and rooms(demo, "flat-102") == STUDIO
+    assert demo.get("/tenant/flat-102/api/session").json()["home"] == "Flat 102"
+    assert "monitor.js" in demo.get("/tenant/flat-101/").text and demo.get("/tenant/flat-101/monitor.js").status_code == 200
+    assert demo.get("/tenant/flat-101", follow_redirects=False).headers["location"] == "/tenant/flat-101/"
+    assert demo.get("/", follow_redirects=False).headers["location"] == "/dashboard/"
+    assert demo.get("/api/session").json()["demo_passcode"] == CODE
+
+
+def test_a_tenant_address_opens_nothing_of_the_staff(demo):
+    assert demo.get("/tenant/flat-101/api/building").status_code == 401
+    assert demo.put("/tenant/flat-101/api/building/mode", json={"mode": "live", "homes": ["flat-101"]}).status_code == 401
+    assert demo.get("/api/home").status_code == 401
+    assert demo.get("/tenant/nobody/api/home").status_code == 404
+
+
+def test_without_the_open_demo_only_staff_can_open_an_address_and_only_on_demo(app, staff):
+    assert TestClient(app).get("/tenant/flat-101/api/home").status_code == 401
+    assert TestClient(app).get("/api/session").json()["demo_passcode"] is None
+    assert staff.get("/tenant/flat-101/api/home").status_code == 200
+    staff.put("/api/building/mode", json={"mode": "live", "homes": ["flat-101"]})
+    assert staff.get("/tenant/flat-101/api/home").status_code == 401
+
+
+def test_the_manager_puts_one_home_on_live_and_the_other_stays(demo, admin, real):
+    assert admin.put("/api/building/mode", json={"mode": "live", "homes": ["flat-101"]}).status_code == 200
+    assert rooms(demo, "flat-101") == ["Living room"] and rooms(demo, "flat-102") == STUDIO
+    assert demo.get("/tenant/flat-101/api/home").json()["origin"] == "live"
+    assert {h["home_id"]: h["mode"] for h in admin.get("/api/building").json()["homes"]} == {
+        "flat-101": "live", "flat-102": "demo"}
+    admin.put("/api/building/mode", json={"mode": "demo", "homes": ["flat-101"]})
+    assert rooms(demo, "flat-101") == FLAT
+
+
+def test_live_without_any_sensor_shows_no_simulated_value(demo, admin):
+    admin.put("/api/building/mode", json={"mode": "live", "homes": ["flat-102"]})
+    assert demo.get("/tenant/flat-102/api/health").json()["edge"] == "never_started"
+    assert demo.get("/tenant/flat-102/api/home").status_code == 503
+
+
+def test_a_paired_screen_survives_the_change(screen, staff):
+    a = screen("flat-101")
+    staff.put("/api/building/mode", json={"mode": "live", "homes": ["flat-101"]})
+    assert a.get("/api/session").json()["home"] == "Flat 101"
+
+
+def test_messages_of_demo_and_live_stay_apart(demo, admin, real):
+    demo.post("/tenant/flat-101/api/home/messages", json={"kind": "broken", "text": "pretend"})
+    admin.put("/api/building/mode", json={"mode": "live", "homes": ["flat-101"]})
+    assert admin.get("/api/building/messages").json() == []
+
+
+def test_a_real_gas_alert_takes_the_home_to_live(demo, admin, real, homes):
+    assert rooms(demo, "flat-101") == FLAT
+    real.beat()
+    real.store.open_alert(kind="GAS_RESPONSE_ELEVATED", channel_id="room.gas", zone_id="room", text="Leave.", reason="",
+                          boot_id=real.clock.boot_id, session_id="s", observation_ids=[], onset_mono_ns=0, raised_mono_ns=0,
+                          raised_utc="2027-01-01T00:00:00+00:00")
+    demo.app.state.building.homes["flat-101"]._alert = (float("-inf"), False)
+    assert demo.get("/tenant/flat-101/api/home").json()["alerts"][0]["active"]
+    r = admin.put("/api/building/mode", json={"mode": "demo", "homes": ["flat-101"]})
+    assert r.status_code == 409 and "real gas sensor" in r.json()["detail"]
+
+
+def held(stores, home_id):
+    return [(r["channel_id"], r["kind"], r["value"]) for r in stores[home_id].store.injections_after(0)]
+
+
+def test_a_tenant_changes_only_their_own_simulated_home(demo, homes):
+    assert demo.post("/tenant/flat-102/api/home/demo", json={"air_temperature": 99}).status_code == 200
+    assert {row[1:] for row in held(homes[1], "flat-102")} == {("hold", 42.0)}       # every room, inside the limits of config/demo.yaml
+    assert held(homes[1], "flat-101") == []
+
+
+def test_the_manager_cannot_change_a_tenants_values(admin, homes):
+    """Only the tenant's own screen can, on Demo too."""
+    for url in ("/api/building/demo", "/api/dev/inject?home=flat-101"):
+        assert admin.post(url, json={"air_temperature": 30, "scenario": "gas_rise", "homes": ["flat-101"]}).status_code in (404, 405)
+    assert admin.post("/api/home/demo", json={"air_temperature": 30}).status_code == 401
+    assert admin.put("/api/home/climate/living", json={"target_c": 20}).status_code == 401
+    assert held(homes[1], "flat-101") == []
+
+
+def test_the_manager_reads_what_happened_and_the_tenant_gets_the_steps(demo, admin, homes):
+    from copilot.policy.hazard import gas_steps
+    h = homes[1]["flat-101"]
+    h.store.open_alert(kind="GAS_RESPONSE_ELEVATED", channel_id="living.gas", zone_id="living", reason="",
+                       text=f"Living room: response is elevated. Gas type unknown. {gas_steps('112')}", boot_id="b", session_id="s",
+                       observation_ids=[], onset_mono_ns=0, raised_mono_ns=0, raised_utc="2027-01-01T00:00:00+00:00")
+    assert "then leave" in demo.get("/tenant/flat-101/api/home").json()["alerts"][0]["text"]
+    seen = [admin.get("/api/state?home=flat-101").json()["alerts"][0], admin.get("/api/alerts?home=flat-101").json()["alerts"][0],
+            next(x for x in admin.get("/api/building").json()["homes"] if x["home_id"] == "flat-101")["alerts"][0]]
+    assert {a["text"] for a in seen} == {"Living room: response is elevated. Gas type unknown."}
+
+
+def test_nothing_can_be_changed_on_live(demo, admin, real):
+    admin.put("/api/building/mode", json={"mode": "live", "homes": ["flat-101"]})
+    assert demo.post("/tenant/flat-101/api/home/demo", json={"event": "gas"}).status_code == 409
+    assert real.store.injections_after(0) == []
+
+
+def test_only_a_pi_with_the_token_sends_live_readings(demo, app, real, policy, clock):
+    url, body = "/api/live/flat-101", [{"channel_id": "room.temp", "value": 27.0, "age_s": 0.5}]
+    assert demo.post(url, json=body).status_code == 401
+    assert TestClient(app).post(url, json=body, headers={"Authorization": "Bearer "}).status_code == 401
+    ok = {"Authorization": "Bearer a-secret"}
+    assert demo.post(url, json=body, headers=ok).json() == {"received": 1}
+    inv = real.store.inventory(real.hash)
+    driver = Remote(inv.devices[0], clock)
+    got = {r.channel_id: r for r in driver.read()}
+    assert got["room.temp"].value == 27.0 and got["room.rh"].value is None
+    clock.now_s += 60
+    assert driver.read()[0].error == "no new reading from the Raspberry Pi"
+    assert demo.post("/api/live/nobody", json=body, headers=ok).status_code == 404
+
+
+def test_the_pi_never_sends_a_simulated_reading(homes, real, clock):
+    assert newest(homes[1]["flat-101"].store, clock) == []
+    (r,) = newest(real.store, clock)
+    assert (r.channel_id, r.value) == ("room.temp", 31.0)
+    real.add("room.temp", 31.0, origin=Origin.LIVE, flags=["WARMING_UP"])
+    assert newest(real.store, clock)[0].error == "the sensor is warming up"

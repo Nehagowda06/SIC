@@ -1,7 +1,7 @@
 """Shared data models. This package imports nothing else from `copilot`."""
 
 from .alerts import Alert, AlertKind, AlertState
-from .building import BuildingConfig, HomeConfig, MessageKind, MessageState
+from .building import BuildingConfig, DemoConfig, HomeConfig, MessageKind, MessageState, Mode
 from .claims import (
     Claim, ClaimType, CopilotResponse, Decision, GateResult, RenderedClaim,
 )
@@ -17,7 +17,7 @@ from .policy import (
 )
 from .readings import (
     Flag, FlagDetail, INVALIDATING, Observation, Origin, Quality, RawReading,
-    quality_of,
+    RemoteReading, quality_of,
 )
 
 __all__ = [n for n in dir() if not n.startswith("_")]

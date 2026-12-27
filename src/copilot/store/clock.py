@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -28,6 +29,8 @@ def boot_id() -> str:
 
 def clock_synced() -> bool:
     """Whether wall time can be trusted. Most Pi models have no real-time clock."""
+    if os.environ.get("COPILOT_CLOCK") == "trusted":      # a hosted server keeps the time, but a container cannot tell
+        return True
     if sys.platform == "linux":
         return Path("/run/systemd/timesync/synchronized").exists()
     return True

@@ -129,7 +129,7 @@ class Profile(_Strict):
 class Injection(_Strict):
     channel_id: str | None = None   # one exact channel, or
     measurand: str | None = None    # the first simulated channel of this kind, so it works in every home
-    kind: str       # step, ramp, spike, stuck, dropout, hang
+    kind: str       # step, ramp, spike, stuck, dropout, hang, hold, release
     value: float | None = None
     duration_s: float = Field(gt=0, le=3600)
 

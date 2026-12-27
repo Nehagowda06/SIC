@@ -176,3 +176,25 @@ def test_dht_is_found_by_its_pin(tmp_path, monkeypatch):
 def test_a_missing_overlay_says_what_to_do(tmp_path):
     with pytest.raises(OSError, match="dtoverlay=dht11,gpiopin=4"):
         dht.find(tmp_path, 4)
+
+
+def test_a_simulated_room_moves_to_a_chosen_value_and_back():
+    from copilot.sensors.sim import GLIDE_S, Driver
+    t = [0.0]
+    d = Driver(DeviceConfig(device_id="x", model="sim", driver="sim", zone_id="z", interval_s=1,
+                            options={"signals": {"c": {"base": 24.0}}},
+                            channels=[dict(channel_id="c", measurand="air_temperature", unit="degC", range=[-20, 60],
+                                           resolution=0.1, calibration="factory", may_claim=["air_temperature"])]),
+               now=lambda: t[0])
+    value = lambda: d.read()[0].value  # noqa: E731
+    d.inject("c", "hold", 34.0, 600)
+    t[0] = GLIDE_S / 2
+    assert value() == 29.0                 # a room does not jump, and a jump would be flagged as a spike
+    t[0] = GLIDE_S
+    d.push("c", -0.1)                      # the air conditioner still works against it
+    value(); t[0] += 20  # noqa: E702
+    assert value() == 32.0
+    d.push("c", 0.0)
+    d.inject("c", "release", None, 600)
+    t[0] += GLIDE_S
+    assert value() == 24.0

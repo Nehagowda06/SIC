@@ -34,15 +34,26 @@ echo "3. Dashboard passcode"
 chmod 600 .env
 
 echo "4. Services"
-for unit in copilot-edge@.service copilot-api.service; do
+for unit in copilot-edge@.service copilot-api.service copilot-relay.service; do
   sed -e "s|@USER@|$USER|" -e "s|@FOLDER@|$folder|" "deploy/$unit" | sudo tee "/etc/systemd/system/$unit" >/dev/null
 done
 sudo systemctl daemon-reload
-sudo systemctl enable copilot-edge@flat-101 copilot-edge@flat-102 copilot-edge@flat-201 copilot-api
+# flat-101.live has the real sensors. The other three are the simulated homes, for Demo.
+sudo systemctl enable copilot-edge@flat-101.live copilot-edge@flat-101 copilot-edge@flat-102 copilot-edge@flat-201 copilot-api
+if grep -q '^COPILOT_ONLINE=https' .env; then
+  sudo systemctl enable copilot-relay
+else
+  sudo systemctl disable copilot-relay 2>/dev/null || true
+  echo "   Real readings stay on this Pi. To send them to the online dashboard, see deploy/README.md."
+fi
 
-echo "5. Full-screen monitor when the desktop starts"
-mkdir -p ~/.config/autostart
-cp deploy/copilot-monitor.desktop ~/.config/autostart/
+if command -v chromium >/dev/null || command -v chromium-browser >/dev/null; then
+  echo "5. Full-screen monitor when the desktop starts"
+  mkdir -p ~/.config/autostart
+  cp deploy/copilot-monitor.desktop ~/.config/autostart/
+else
+  echo "5. No browser on this Pi, so no full-screen monitor. Open the pages on another device."
+fi
 
 address="$(hostname -I | awk '{print $1}')"
 cat <<END
@@ -50,5 +61,5 @@ cat <<END
 Done. Stop your own DHT11 script, because two programs cannot use the pin. Then: sudo reboot
 
   Laptop (dashboard)   http://$address:8000/dashboard/     the passcode is in $folder/.env
-  Phones (tenants)     http://$address:8000/               each needs a code: dashboard, Manager, Screens
+  Homes (tenants)      http://$address:8000/               any phone or browser. Each needs a code: dashboard, Manager, Screens
 END

@@ -73,14 +73,15 @@ def test_a_real_co2_sensor_may_claim_co2(policy):
     check_inventory(inventory(dev), policy.lexicon)
 
 
-def test_the_kit_runs_one_real_home_and_labels_the_others_as_simulated(policy, monkeypatch):
+def test_only_the_live_side_of_the_kits_first_home_is_real(policy, monkeypatch):
     from copilot.contracts import Origin
     from copilot.policy import load_building
     from copilot.sensors.registry import origin_of
     monkeypatch.setenv("COPILOT_HOMES_FILE", "homes.kit.yaml")
-    origins = {h: {origin_of(d.driver) for d in load_inventory(CONFIG / home.inventory, policy.lexicon).devices}
-               for h, home in load_building(CONFIG).homes.items()}
-    assert origins == {"flat-101": {Origin.LIVE}, "flat-102": {Origin.SIM}, "flat-201": {Origin.SIM}}
+    homes = load_building(CONFIG).homes
+    origins = lambda file: {origin_of(d.driver) for d in load_inventory(CONFIG / file, policy.lexicon).devices}  # noqa: E731
+    assert all(origins(h.inventory) == {Origin.SIM} for h in homes.values())
+    assert {k: origins(h.live) for k, h in homes.items() if h.live} == {"flat-101": {Origin.LIVE}}
 
 
 def test_the_kits_gas_sensor_alerts_on_a_lost_wire_and_answers_by_its_own_name(policy):

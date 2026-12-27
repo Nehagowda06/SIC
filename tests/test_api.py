@@ -54,13 +54,14 @@ RESIDENT = {
     ("POST", "/api/home/alerts/{alert_id}/ack"), ("GET", "/api/profile"), ("PUT", "/api/profile"),
     ("POST", "/api/snapshots"), ("GET", "/api/session"), ("POST", "/api/session"), ("DELETE", "/api/session"),
     ("PUT", "/api/home/climate/{zone_id}"), ("GET", "/api/home/messages"), ("POST", "/api/home/messages"),
+    ("GET", "/api/home/demo"), ("POST", "/api/home/demo"), ("POST", "/api/live/{home_id}"),   # the last needs a token
     ("POST", "/api/home/messages/read"), ("POST", "/api/home/messages/{message_id}/reply"), ("POST", "/api/pair"),
 }
 STAFF = [
     ("GET", "/api/state"), ("GET", "/api/stream"), ("GET", "/api/overview"), ("GET", "/api/inventory"),
     ("GET", "/api/sensors"), ("GET", "/api/series?channel_id=living.temp"), ("POST", "/api/ask"),
     ("GET", "/api/ask/1"), ("GET", "/api/evidence/1/E1"), ("GET", "/api/answers"), ("GET", "/api/answers/1"),
-    ("GET", "/api/alerts"), ("POST", "/api/alerts/1/ack"), ("GET", "/api/dev/scenarios"), ("POST", "/api/dev/inject"),
+    ("GET", "/api/alerts"), ("POST", "/api/alerts/1/ack"),
     ("GET", "/api/kpis"), ("POST", "/api/compare"), ("GET", "/api/building"), ("GET", "/api/building/messages"),
     ("GET", "/api/building/sensors"), ("GET", "/api/building/monitors"), ("POST", "/api/building/notices"),
     ("POST", "/api/pairing"), ("DELETE", "/api/monitors/1"), ("POST", "/api/new-tenant"),
@@ -265,15 +266,6 @@ def test_engineer_views(staff):
     assert gas["driver"] == "sim" and gas["config"]["alarm"]["trigger"] == 0.6 and gas["rows"][0]["flags"]
     o = staff.get("/api/overview").json()
     assert o["data"] and o["comfort"][0]["air_temperature"]["outside"] == 0
-
-
-def test_faults_only_reach_simulated_sensors(staff, history, monkeypatch):
-    assert staff.post("/api/dev/inject", json={"scenario": "gas_rise"}).status_code == 200
-    assert staff.post("/api/dev/inject", json={"scenario": "nope"}).status_code == 404
-    from copilot.contracts import Origin
-    from copilot.sensors import registry
-    monkeypatch.setattr(registry, "origin_of", lambda d: Origin.LIVE)
-    assert staff.post("/api/dev/inject", json={"scenario": "gas_rise"}).status_code == 403
 
 
 # ------------------------------------------------------------------ with a model

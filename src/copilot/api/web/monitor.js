@@ -4,10 +4,12 @@ import { AIR, HomeScene, airOf } from "./home3d.js";
 import { setRows } from "./climate.js";
 import { managerPage } from "./messages.js";
 import { OffScreen } from "./offscreen.js";
+import { demoControls } from "./demo.js";
 
 const $ = (id) => document.getElementById(id);
 const IDLE_MS = 120000;        // then the screen goes dark and back to the start, so the next person does not see your question
-let home = null, health = null, scene = null, lost = false, past = null, back = null, night = false;
+let home = null, health = null, scene = null, lost = false, night = false;
+let past = null, pastAt = 0, back = null;          // the last hour, when it was read, and the minute being looked at
 let tab = "home", view = "home", page = null, noticed = null, dismissed = "", lastEvent = null, openAsk = null, plansKey = "";
 
 const TEMP = "air_temperature", RH = "relative_humidity";
@@ -96,9 +98,11 @@ function draw() {
   const values = back === null ? valuesNow() : valuesThen(back);
   scene?.set(values, home.range);
   drawLabels(values);
+  drawHour();
   drawNow();
   drawTiles();
   drawSet();
+  drawDemo();
   drawBar();
   if (tab === "rooms") drawRoom();
   drawWatch();
@@ -166,9 +170,9 @@ function drawNow() {
     }
     if (troubled.length) {
       const [name, kind] = CONDITION[troubled[0].conditions[0]] ?? ["info", "blue"];
-      const many = troubled.length > 1;
+      const many = troubled.length > 1, alike = many && troubled.every((r) => r.summary === troubled[0].summary);
       return card(sign(name, kind), many ? `${troubled.length} rooms need a look` : troubled[0].label,
-        many ? troubled.map((r) => `${r.label}: ${lower(r.summary)}`).join(" ") : troubled[0].summary,
+        alike ? `All of them: ${lower(troubled[0].summary)}` : many ? troubled.map((r) => `${r.label}: ${lower(r.summary)}`).join(" ") : troubled[0].summary,
         button("What can I do?", () => ask(many ? "What should I do?" : `What should I do in the ${troubled[0].label.toLowerCase()}?`)));
     }
     if (unknown.length) {
@@ -225,9 +229,25 @@ function drawSet() {
 }
 let answerRows = [];
 
+// Only while the manager has this home on Demo. On Live there are real sensors, and nothing to pretend.
+let demo = null, demoLimits = null;
+function drawDemo() {
+  $("demo").hidden = !home.demo;
+  if (!home.demo) return;
+  if (!demo) {
+    demoLimits ??= api("api/home/demo").then((limits) => {
+      const now = (q) => home.demo?.[q] ?? known(home.rooms[0], q);
+      demo = demoControls({ limits, now, send: (change) => api("api/home/demo", { method: "POST", json: change }) });
+      put($("demo"), h("h2", {}, "Try it: change this simulated home"), h("p", {}, "The manager sees what you change here."), demo.el);
+    }).catch(() => { demoLimits = null; });
+    return;
+  }
+  demo.update();
+}
+
 /* ------------------------------------------------------------------ one room */
 const ICON = { [TEMP]: "temperature", [RH]: "humidity" };
-let parts = {}, hour = null, hourAt = 0;
+let parts = {};
 
 function drawRoom() {
   const room = here();
@@ -249,10 +269,6 @@ function drawRoom() {
       el.textContent = v === null ? "Not known" : x.state ?? (x.quantity === TEMP || x.quantity === RH ? show(r, x.quantity, v) : `${v} ${x.unit}`.trim());
       el.classList.toggle("unknown", v === null);
     }
-  }
-  if (room && live() && Date.now() - hourAt > 60000) {
-    hourAt = Date.now();
-    api("api/home/history?window_s=3600").then((d) => { hour = d; drawTraces(); }).catch(() => {});
   }
 }
 function roomList() {
@@ -282,10 +298,10 @@ function roomPage(room) {
 }
 function drawTraces() {
   const room = here();
-  if (!room || !hour || !parts.traces) return;
+  if (!room || !past || !parts.traces) return;
   for (const [q, box] of Object.entries(parts.traces)) {
     const range = q === TEMP ? [home.range.temp_min_c, home.range.temp_max_c] : [home.range.rh_min_pct, home.range.rh_max_pct];
-    put(box, trace(hour.rooms[room.zone_id]?.[q] ?? [], hour.step_s, range, q === TEMP ? "°" : "%", (v) => show(room, q, v)));
+    put(box, trace(past.rooms[room.zone_id]?.[q] ?? [], past.step_s, range, q === TEMP ? "°" : "%", (v) => show(room, q, v)));
   }
 }
 
@@ -374,6 +390,8 @@ function connect() {
   source.addEventListener("state", (e) => {
     heard = Date.now();
     const data = JSON.parse(e.data);
+    // Demo and Live are two different sets of rooms, so the page starts again when the manager changes it.
+    if (health?.mode && data.health.mode !== health.mode) { location.reload(); return; }
     health = data.health;
     if (!data.state) { starting(); return; }
     lost = false;
@@ -423,7 +441,9 @@ $("pair").addEventListener("submit", async (e) => {
 });
 function starting() {
   $("lost").hidden = false;
-  $("lost").textContent = "The sensors have not started yet. This screen fills in by itself when they do.";
+  $("lost").textContent = health.mode === "live" && health.can_choose
+    ? "This home is on Live, and no real sensor has answered yet. This screen fills in by itself when one does."
+    : "The sensors have not started yet. This screen fills in by itself when they do.";
 }
 // Something changed without anybody asking. It waits on the first page, and never takes the screen
 // away from a person who is reading something else.
@@ -448,23 +468,43 @@ $("plan").addEventListener("click", () => {
   $("plan").setAttribute("aria-label", scene.flat ? "Show in 3D" : "Show as a floor plan");
   scene.show(view);
 });
-function slide(step) {
-  $("back").value = step;
-  $("back").style.setProperty("--at", `${(step / 59) * 100}%`);
-  $("when").textContent = step === 59 ? "Now" : `${59 - step} min ago`;
+
+/* ------------------------------------------------------------------ the last hour */
+const NOW = 59;
+// The average of the rooms on show: one room, or the whole home. The last point is this moment.
+function warmth(step) {
+  const all = step === NOW ? valuesNow() : valuesThen(step);
+  const seen = home.rooms.filter((r) => !here() || r === here()).map((r) => all[r.zone_id].temperature).filter((t) => t !== null);
+  return seen.length ? seen.reduce((a, b) => a + b, 0) / seen.length : null;
 }
-$("back").addEventListener("input", async () => {
+// Green in the middle of the range the person likes, full blue or orange 3 degrees past its edge.
+function tint(t) {
+  if (t === null) return "var(--inset)";
+  const { temp_min_c: low, temp_max_c: high } = home.range, off = t - (low + high) / 2;
+  const share = Math.min(1, Math.abs(off) / ((high - low) / 2 + 3));
+  return `color-mix(in srgb, var(--${off > 0 ? "warm" : "cold"}) ${Math.round(share * 100)}%, var(--right))`;
+}
+function drawHour() {
+  if (live() && back === null && Date.now() - pastAt > 60000) {
+    pastAt = Date.now();
+    api("api/home/history?window_s=3600").then((d) => { if (back === null) past = d; drawHour(); drawTraces(); }).catch(() => {});
+  }
+  if (!past) return;
+  const hour = Array.from({ length: NOW + 1 }, (_, n) => warmth(n));
+  const first = Math.max(0, Math.min(NOW - 1, hour.findIndex((t) => t !== null)));
+  $("back").style.setProperty("--hour", `linear-gradient(90deg, ${hour.slice(first).map(tint).join(", ")})`);
+  // Right after a start there is no whole hour yet. The bar then covers the time we do know.
+  $("back").min = first;
+  const at = back ?? NOW, t = hour[at], degrees = t === null ? "not known" : show(here() ?? home.rooms[0], TEMP, t);
+  $("back").value = at;
+  $("when").textContent = `${at === NOW ? "Now" : `${NOW - at} min ago`}, ${degrees}`;
+  $("back").setAttribute("aria-valuetext", $("when").textContent);
+}
+$("back").addEventListener("input", () => {
   const step = Number($("back").value);
-  if (step === 59) { now(); return; }
-  slide(step);
-  try {
-    past ??= await api("api/home/history?window_s=3600");
-    if (Number($("back").value) !== step) return;
-    back = step;
-    draw();
-  } catch { now(); }
+  back = past && step !== NOW ? step : null;
+  draw();
 });
-function now() { slide(59); back = null; past = null; draw(); }
 
 /* ------------------------------------------------------------------ asking */
 const FEEL = [["Too hot", "I feel too hot", "hot"], ["Too cold", "I feel too cold", "cold"], ["Stuffy", "It feels stuffy", "stuffy"],
@@ -664,7 +704,7 @@ function sleep() {
   page = null;
   $("question").value = "";
   closePopups();
-  now();
+  back = null;
   open("home");
   scene?.rest(true);
   document.body.toggleAttribute("data-off", true);
@@ -701,7 +741,6 @@ try {
   $("flat").hidden = false;           // no WebGL: the cards already say everything the picture does
   for (const id of ["labels", "map-buttons", "time", "key"]) $(id).hidden = true;
 }
-slide(59);
 open("home");
 if (await connected()) {
   connect();

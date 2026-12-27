@@ -74,12 +74,14 @@ def before(pack: EvidencePack) -> Route:
 
 def channel_now(store, channel: ChannelConfig, zone_id: str, boot_id: str, now_ns: int) -> ChannelNow:
     """STALE and MISSING are worked out here. They are never stored on a reading."""
-    rows = store.recent(channel.channel_id, boot_id)
+    rows = store.recent(channel.channel_id, boot_id, limit=1)
+    if rows and rows[0].quality == Quality.INVALID:         # rarely needed, and 30 times the work
+        rows = store.recent(channel.channel_id, boot_id)
     if not rows:
         return ChannelNow(channel, zone_id, "missing", reason="there are no readings since the system started")
     newest = rows[0]
     good = next((o for o in rows if o.quality != Quality.INVALID), None)
-    age = (now_ns - good.mono_ns) / 1e9 if good else None
+    age = max(0.0, (now_ns - good.mono_ns) / 1e9) if good else None      # it can arrive while we are looking
     state = ChannelNow(channel, zone_id, "valid", last_good=good, age_s=age, origin=newest.origin)
     if good and age <= channel.stale_after_s:
         state.current = good

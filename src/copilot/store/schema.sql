@@ -225,6 +225,21 @@ CREATE TABLE IF NOT EXISTS tenancies (         -- a new tenant sees nothing from
     ts_utc TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS home_mode (         -- what the manager chose: demo or live. In the home's first file only
+    id     INTEGER PRIMARY KEY CHECK (id = 1),
+    mode   TEXT NOT NULL,
+    ts_utc TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS remote_readings (   -- the newest reading a Raspberry Pi sent. The edge process stores it for good
+    channel_id  TEXT PRIMARY KEY,
+    value       REAL,
+    raw         REAL,
+    error       TEXT,
+    age_s       REAL NOT NULL,                 -- how old it was when it was sent
+    received_ns INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS dev_injections (    -- simulated channels only
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     channel_id TEXT NOT NULL,

@@ -1,0 +1,7 @@
+# The Dockerfile copies only what it names. This keeps the build fast.
+.git
+.venv
+.env
+data
+**/__pycache__
+*.egg-info
