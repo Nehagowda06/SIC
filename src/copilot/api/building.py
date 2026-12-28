@@ -17,12 +17,57 @@ CODE_S = 600                     # how long a pairing code works
 SUMMARY_S = 1.0
 
 
+class RealAlert(RuntimeError):
+    """The real gas sensor of this home is reacting, so the home stays on Live."""
+
+
 @dataclass
 class Home:
+    """One home. With `live` it has two sides that never mix: simulated sensors, and real ones, each with its own
+    database. The manager chooses which side every screen of this home shows."""
+
     home_id: str
     label: str
     floor: str | None
-    service: Service
+    base: Service                        # the simulated side, or the only one. Screens and the choice are kept here.
+    live: Service | None = None
+    fed: bool = False                    # the live readings come from a Raspberry Pi elsewhere
+    _mode: str | None = None
+    _alert: tuple[float, bool] = (float("-inf"), False)
+
+    @property
+    def mode(self) -> str:
+        if self.live is None:
+            return "demo" if self.base.simulated() else "live"
+        if self._mode is None:
+            with self.base.open() as s:
+                self._mode = s.mode() or "demo"
+        return "live" if self._mode == "live" or self.real_alert() else "demo"
+
+    def real_alert(self) -> bool:
+        """A real alert shows on every screen of the home, also when the manager is trying things out on Demo."""
+        if self.live is None:
+            return False
+        if time.monotonic() - self._alert[0] > SUMMARY_S:
+            self._alert = (time.monotonic(), self.live.gas_alert())
+        return self._alert[1]
+
+    @property
+    def service(self) -> Service:
+        return self.live if self.live and self.mode == "live" else self.base
+
+    @property
+    def sides(self) -> list[Service]:
+        return [self.base, self.live] if self.live else [self.base]
+
+    def choose(self, mode: str) -> None:
+        if self.live is None:
+            raise ValueError(f"{self.label} has only one kind of sensors, so there is nothing to choose.")
+        if mode == "demo" and self.real_alert():
+            raise RealAlert(f"The real gas sensor in {self.label} is reacting, so it stays on Live.")
+        with self.base.open() as s:
+            s.set_mode(mode)
+        self._mode = mode
 
 
 def _digest(token: str) -> str:
@@ -47,7 +92,8 @@ class Building:
 
     def close(self) -> None:
         for h in self.homes.values():
-            h.service.close()
+            for side in h.sides:
+                side.close()
         if self._pool:
             self._pool.shutdown(wait=False, cancel_futures=True)
 
@@ -71,7 +117,7 @@ class Building:
                 self._tries.failed()
                 return None
         home, token = self.homes[home_id], secrets.token_urlsafe(32)
-        with home.service.open() as s:
+        with home.base.open() as s:
             s.add_monitor(label.strip() or "Monitor", _digest(token))
         return home, f"{home_id}.{token}"
 
@@ -83,7 +129,7 @@ class Building:
         home = self.homes.get(home_id)
         if home is None or not token:
             return None
-        with home.service.open() as s:
+        with home.base.open() as s:
             monitor = s.monitor_by_hash(_digest(token))
             if monitor is None:
                 return None
@@ -98,7 +144,8 @@ class Building:
         """Every home, most urgent first. Worked out at most once a second, however many people are looking."""
         with self._lock:
             if self._summary is None or self._now() - self._summary[0] >= SUMMARY_S:
-                homes = [{"home_id": h.home_id, "label": h.label, "floor": h.floor, **h.service.summary()}
+                homes = [{"home_id": h.home_id, "label": h.label, "floor": h.floor, **h.service.summary(),
+                          "mode": h.mode, "can_choose": h.live is not None, "real_alert": h.real_alert()}
                          for h in self.homes.values()]
                 homes.sort(key=lambda h: h["attention"])
                 self._summary = (self._now(), {"name": self.name, "homes": homes})
@@ -124,10 +171,16 @@ class Building:
     def monitors(self) -> list[dict]:
         out = []
         for h in self.homes.values():
-            with h.service.open() as s:
+            with h.base.open() as s:
                 out.append({"home_id": h.home_id, "home": h.label, "floor": h.floor, "monitors": s.monitors(),
                             "tenancy_started": s.tenancy_started()})
         return out
+
+    def choose_mode(self, mode: str, home_ids: list[str]) -> None:
+        for home_id in home_ids:
+            self.homes[home_id].choose(mode)
+        with self._lock:
+            self._summary = None                # the next look shows it
 
     def notify(self, text: str, home_ids: list[str]) -> int:
         for home_id in home_ids:
@@ -136,4 +189,4 @@ class Building:
         return len(home_ids)
 
 
-__all__ = ["Building", "Home", "TooManyTries"]
+__all__ = ["Building", "Home", "RealAlert", "TooManyTries"]

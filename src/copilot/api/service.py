@@ -13,7 +13,7 @@ from pathlib import Path
 from copilot import settings
 from pydantic import ValidationError
 
-from copilot.contracts import CopilotResponse, EvidencePack, GateResult, Inventory, Origin, Profile, Quality
+from copilot.contracts import CopilotResponse, EvidencePack, GateResult, Inventory, Origin, Profile, Quality, RemoteReading
 from copilot.evidence import ChannelNow, PackBuilder, Route, channel_now, measurable
 from copilot.gate import gate, ordered
 from copilot.evidence.router import OUR_LIMITS
@@ -22,7 +22,7 @@ from copilot.llm import LLMProvider, LLMRequest, TemplateProvider, pipeline
 from copilot.llm.baseline import direct_request
 from copilot.llm.prompt import build_request
 from copilot.policy import Policy
-from copilot.policy.hazard import reported_smell_text, unwell_text
+from copilot.policy.hazard import reported_smell_text, unwell_text, what_happened
 from copilot.policy.text import unit_label
 from copilot.store import ApiStore, Clock, utc_now
 
@@ -89,6 +89,29 @@ class Service:
         self._pool.shutdown(wait=False, cancel_futures=True)
 
     # --------------------------------------------------------------------- edge
+
+    def simulated(self) -> bool:
+        """No real sensor in this home. False when that is not known."""
+        try:
+            with self.open() as s:
+                return all(d.driver in ("sim", "replay") for d in self.edge(s).inventory.devices)
+        except EdgeNotReady:
+            return False
+
+    def gas_alert(self) -> bool:
+        """A running edge process says that gas is suspected right now."""
+        with self.open() as s:
+            try:
+                return self.edge(s).running and any(
+                    a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in s.open_alerts())
+            except EdgeNotReady:
+                return False
+
+    def receive(self, readings: list[RemoteReading]) -> int:
+        """From a Raspberry Pi somewhere else. The edge process here picks them up and checks them like any other."""
+        with self.open() as s:
+            s.save_remote(readings, self.clock.mono_ns())
+        return len(readings)
 
     def edge(self, s: ApiStore) -> Edge:
         row = s.edge_status()
@@ -307,7 +330,7 @@ class Service:
             waiting = any(a.kind == "GAS_RESPONSE_ELEVATED" for a in alerts)
             return out | {
                 "edge": "running" if e.running else "silent", "origin": self._origin(channels), "gas": gas,
-                "alerts": [{"id": a.id, "active": a.state == "active", "text": a.text, "raised_utc": a.raised_utc,
+                "alerts": [{"id": a.id, "active": a.state == "active", "text": what_happened(a.text), "raised_utc": a.raised_utc,
                             "cleared_utc": a.cleared_utc, "seen": a.acked_utc is not None} for a in alerts if a.kind == "GAS_RESPONSE_ELEVATED"],
                 "smell": {"id": smell["id"], "ts_utc": smell["ts_utc"]} if smell else None,
                 "sensors": {"total": len(channels), "answering": answering},
@@ -360,7 +383,7 @@ class Service:
                 "origin": self._origin(channels),
                 "zones": [{"zone_id": z, "label": cfg.label} for z, cfg in e.inventory.zones.items()],
                 "channels": [self._channel_view(s, c, e) for c in channels],
-                "alerts": [a.model_dump() for a in s.open_alerts("staff")],
+                "alerts": [a.model_dump() | {"text": what_happened(a.text)} for a in s.open_alerts("staff")],
                 "climate": self._climate(s, e),
                 "range": s.profile(self.policy.default_profile).model_dump(exclude={"equipment"}),
                 "conditions": [
@@ -613,7 +636,7 @@ class Service:
     def alerts(self) -> dict:
         with self.open() as s:
             seen = s.acks()
-            return {"alerts": [a.model_dump() | {"seen": seen.get(a.id, {})} for a in s.alerts()],
+            return {"alerts": [a.model_dump() | {"seen": seen.get(a.id, {}), "text": what_happened(a.text)} for a in s.alerts()],
                     "events": s.events()}
 
     def acknowledge(self, alert_id: int, acked_by: str) -> bool:
@@ -814,7 +837,25 @@ class Service:
             for i, cid in zip(injections, targets):
                 s.add_injection(cid, i.kind, i.value, i.duration_s)
 
-    def has_targets(self, injections) -> bool:
+    def hold(self, quantity: str, value: float | None, duration_s: float) -> None:
+        """Move every simulated sensor of one kind to a value. None lets the room go back to its own."""
+        self._simulated_channels(quantity, "release" if value is None else "hold", value, duration_s)
+
+    def _simulated_channels(self, quantity: str, kind: str, value: float | None, duration_s: float) -> None:
+        if not self.simulated():
+            raise PermissionError("this home shows real sensors")
         with self.open() as s:
-            inv = self.edge(s).inventory
-            return all(i.target(inv) for i in injections)
+            for c in self.edge(s).inventory.channels:
+                if quantity in (c.measurand, "all"):
+                    s.add_injection(c.channel_id, kind, value, duration_s)
+
+    def held(self, hold_s: float) -> dict[str, float | None]:
+        """What somebody chose in this simulated home, while it lasts."""
+        out = {"air_temperature": None, "relative_humidity": None}
+        since = (datetime.fromisoformat(utc_now()) - timedelta(seconds=hold_s)).isoformat(timespec="milliseconds")
+        with self.open() as s:
+            kinds = {c.channel_id: c.measurand for c in self.edge(s).inventory.channels}
+            for row in s.injections_since(since):
+                if row["kind"] in ("hold", "release") and kinds.get(row["channel_id"]) in out:
+                    out[kinds[row["channel_id"]]] = row["value"]
+        return out

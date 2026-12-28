@@ -1,11 +1,12 @@
-# The real installation: Raspberry Pi 4 Model B (4 GB), one DHT11, a Waveshare 800 x 480 touchscreen.
-# From the lab's stock: one MQ-2 gas sensor board and one buzzer. deploy/README.md shows the wiring.
-# Not wired yet? Delete the gas-1 block and the gpio_buzzer line, or the app reports a gas alert that is not real.
+# The real installation: Raspberry Pi 4 Model B, one DHT11 and one MQ-2 gas sensor board. deploy/README.md shows the wiring.
+# We have no buzzer. The alarm sound goes to the Pi's headphone jack, and to a buzzer if one is wired.
+# Not wired yet? Delete the gas-1 block, or, once its burn-in is recorded, the app reports a gas alert that is not real.
 site_id: kit
 emergency_number: "112"        # India's single emergency number. Change it if the demo is elsewhere.
 
 outputs:
   - {kind: console}
+  - {kind: beep}               # headphone jack: plug in a small speaker. Not tried on the Pi yet.
   - {kind: gpio_buzzer, pin: 27, active_high: true}    # false if it sounds all the time while nothing is wrong
 
 zones:

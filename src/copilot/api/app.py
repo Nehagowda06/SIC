@@ -9,6 +9,7 @@ passcode, and take `?home=` to say which home they are about.
 
 import asyncio
 import json
+import secrets
 import threading
 from collections.abc import AsyncIterable, Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -23,14 +24,17 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from copilot.contracts import BuildingConfig, EvalRun, KpiDefinition, MessageState, Profile, Scenario
+from copilot.contracts import (
+    BuildingConfig, DemoConfig, EvalRun, KpiDefinition, MessageState, Mode, Profile, RemoteReading, Scenario,
+)
 from copilot.llm import LLMProvider
 from copilot.llm.http import ProviderError
 from copilot.policy import Policy
 from copilot.store import home_db
 
 from .access import COOKIE, MONITOR_COOKIE, MONITOR_S, SESSION_S, Access, NoPasscode, TooManyTries
-from .building import Building, Home
+from .building import Building, Home, RealAlert
+from .demo import TenantAddresses
 from .photos import MAX_BYTES, BadPhoto
 from .service import EdgeNotReady, NoModel, Service, TooManyMessages
 
@@ -96,8 +100,16 @@ class NewTenant(BaseModel):
     confirm: str                         # the home's label, typed by a person
 
 
-class InjectRequest(BaseModel):
-    scenario: str
+class ModeChange(BaseModel):
+    mode: Mode
+    homes: list[str] = Field(min_length=1)
+
+
+class DemoChange(BaseModel):
+    air_temperature: float | None = None
+    relative_humidity: float | None = None
+    event: str | None = None
+    reset: bool = False                  # every room goes back to its own values, and faults stop
 
 
 def _found(value):
@@ -110,23 +122,28 @@ def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMP
                     data_dir: str | None = None, clock=None) -> Building:
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
     return Building(config.name, [
-        Home(home_id, h.label, h.floor, Service(home_db(home_id, data_dir), policy, providers, clock, pool))
+        Home(home_id, h.label, h.floor, Service(home_db(home_id, data_dir), policy, providers, clock, pool),
+             Service(home_db(f"{home_id}.live", data_dir), policy, providers, clock, pool) if h.live else None,
+             fed=h.live_from == "pi")
         for home_id, h in config.homes.items()], pool=pool)
 
 
 def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
                scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
-               kpis: dict[str, KpiDefinition] | None = None, eval_dir: str | Path = "data/eval") -> FastAPI:
-    """`where` is a building, or the database file of a single home."""
+               kpis: dict[str, KpiDefinition] | None = None, eval_dir: str | Path = "data/eval",
+               demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None) -> FastAPI:
+    """`where` is a building, or the database file of a single home. `demo` opens every home to everyone (demo.py)."""
     building = where if isinstance(where, Building) else Building(
         "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))])
     access = Access(passcode)
     scenarios = scenarios or {}
+    tick_s = 2 if demo else 1            # the online demo runs on a tenth of a processor
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         for h in building.homes.values():
-            threading.Thread(target=h.service.watch_events, name=f"events-{h.home_id}", daemon=True).start()
+            for side in h.sides:
+                threading.Thread(target=side.watch_events, name=f"events-{h.home_id}", daemon=True).start()
         yield
         building.close()
 
@@ -134,7 +151,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
                   openapi_url=None)
     app.state.building = building
     if building.only_home:
-        app.state.service = building.only_home.service
+        app.state.service = building.only_home.base
 
     @app.exception_handler(EdgeNotReady)
     async def not_ready(request: Request, exc: EdgeNotReady):
@@ -145,28 +162,72 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         if not access.is_staff(request.cookies.get(COOKIE)):
             raise HTTPException(401, "Sign in to the dashboard first.")
 
+    app.add_middleware(TenantAddresses, homes=building.homes, demo=demo)
+
+    def screen_home(request: Request) -> Home | None:
+        """The home this screen was connected to, or the one in its address when that is allowed (demo.py)."""
+        if home_id := getattr(request.state, "address_home", None):
+            home = building.homes[home_id]
+            staff_on_demo = home.mode == "demo" and access.is_staff(request.cookies.get(COOKIE))
+            return home if demo or staff_on_demo else None
+        return building.home_of(request.cookies.get(MONITOR_COOKIE))
+
     def own_home(request: Request) -> Service:
-        """The home this screen was connected to. Nothing in the request can choose another one."""
-        home = building.home_of(request.cookies.get(MONITOR_COOKIE))
+        home = screen_home(request)
         if home is None:
             raise HTTPException(401, "Connect this screen to a home first.")
         return home.service
 
-    def chosen_home(home: str | None = None) -> Service:
+    def the_home(home: str | None = None) -> Home:
         if home is None and building.only_home:
-            return building.only_home.service
+            return building.only_home
         if home not in building.homes:
             raise HTTPException(404, "There is no such home.")
-        return building.homes[home].service
+        return building.homes[home]
+
+    def chosen_home(home: Annotated[Home, Depends(the_home)]) -> Service:
+        return home.service
+
+    def known(home_ids: list[str]) -> None:
+        if unknown := set(home_ids) - set(building.homes):
+            raise HTTPException(404, f"There is no home {sorted(unknown)[0]!r}.")
 
     Own = Annotated[Service, Depends(own_home)]
     Chosen = Annotated[Service, Depends(chosen_home)]
     resident = APIRouter(prefix="/api")
     staff = APIRouter(prefix="/api", dependencies=[Depends(staff_only)])
 
-    def snapshot(service: Service, read: Callable[[], dict]) -> dict:
-        health = service.health()
-        return {"health": health, "state": read() if health["edge"] != "never_started" else None}
+    def snapshot(home: Home, read: Callable[[Service], dict]) -> dict:
+        service = home.service               # asked each time, because the manager can change Demo and Live
+        health = service.health() | {"mode": home.mode, "can_choose": home.live is not None}
+        return {"health": health, "state": read(service) if health["edge"] != "never_started" else None}
+
+    def with_demo(home: Home) -> dict:
+        data = snapshot(home, Service.home)
+        if data["state"] and controls and data["health"]["mode"] == "demo":
+            data["state"]["demo"] = home.base.held(controls.hold_s)
+        return data
+
+    def change(home: Home, c: DemoChange) -> None:
+        """Somebody tries something in a simulated home. Real sensors cannot be reached from here."""
+        if home.mode != "demo" or controls is None:
+            raise HTTPException(409, f"{home.label} is on Live, so its values come from real sensors.")
+        service = home.base
+        try:
+            if c.reset:
+                service.hold("all", None, controls.hold_s)
+            for quantity in ("air_temperature", "relative_humidity"):
+                if (value := getattr(c, quantity)) is not None:
+                    limits = getattr(controls, quantity)
+                    service.hold(quantity, min(limits.max, max(limits.min, value)), controls.hold_s)
+            if c.event:
+                if c.event not in controls.events:
+                    raise HTTPException(404, f"There is no event {c.event!r}.")
+                service.inject(scenarios[controls.events[c.event]].injections)
+        except PermissionError as e:
+            raise HTTPException(409, str(e)) from None
+        except ValueError as e:
+            raise HTTPException(409, str(e)) from None
 
     def _ask(service: Service, q: Question, asked_from: str) -> int:
         try:
@@ -186,19 +247,28 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         return service.home()
 
     @resident.get("/home/stream", response_class=EventSourceResponse)
-    async def home_stream(request: Request, service: Own, calm: bool = False) -> AsyncIterable[ServerSentEvent]:
+    async def home_stream(request: Request, own: Own, calm: bool = False) -> AsyncIterable[ServerSentEvent]:
         """`calm` is for the black screen: it speaks only when something on it would change, so the device can rest."""
-        cookie, last, quiet_s = request.cookies.get(MONITOR_COOKIE), None, 0
-        while await run_in_threadpool(building.home_of, cookie):       # stops when the screen is removed
-            data = await run_in_threadpool(snapshot, service, service.home)
+        last, quiet_s = None, 0
+        while home := await run_in_threadpool(screen_home, request):       # stops when the screen is removed
+            data = await run_in_threadpool(with_demo, home)
             if not calm or (now := json.dumps(_calm_view(data), sort_keys=True)) != last:
                 last, quiet_s = now if calm else None, 0
                 yield ServerSentEvent(data=data, event="state")
             elif quiet_s >= BEAT_S:              # proof that the link is alive
                 quiet_s = 0
                 yield ServerSentEvent(data={}, event="beat")
-            quiet_s += 1
-            await asyncio.sleep(1)
+            quiet_s += tick_s
+            await asyncio.sleep(tick_s)
+
+    @resident.get("/home/demo")
+    def demo_limits(service: Own):
+        return controls
+
+    @resident.post("/home/demo")
+    def own_demo(request: Request, service: Own, c: DemoChange):
+        change(screen_home(request), c)
+        return {"done": True}
 
     @resident.get("/home/history")
     def home_history(service: Own, window_s: int = Query(default=3600, ge=600, le=10800)):
@@ -283,9 +353,9 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
 
     @resident.get("/session")
     def session(request: Request):
-        own = building.home_of(request.cookies.get(MONITOR_COOKIE))
+        own = screen_home(request)
         return {"signed_in": access.is_staff(request.cookies.get(COOKIE)), "passcode_set": access.configured,
-                "home": own.label if own else None}
+                "home": own.label if own else None, "demo_passcode": passcode if demo else None}
 
     @resident.post("/session")
     def sign_in(body: SignIn, response: Response):
@@ -297,13 +367,13 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
             raise HTTPException(429, "Too many wrong tries. Wait a minute, then try again.") from None
         if token is None:
             raise HTTPException(401, "That passcode is not right.")
-        response.set_cookie(COOKIE, token, max_age=SESSION_S, httponly=True, samesite="strict", path="/api")
+        response.set_cookie(COOKIE, token, max_age=SESSION_S, httponly=True, samesite="strict", path="/")
         return {"signed_in": True}
 
     @resident.delete("/session")
     def sign_out(request: Request, response: Response):
         access.sign_out(request.cookies.get(COOKIE))
-        response.delete_cookie(COOKIE, path="/api")
+        response.delete_cookie(COOKIE, path="/")
         return {"signed_in": False}
 
     @resident.post("/pair")
@@ -341,9 +411,17 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
 
     @staff.post("/building/notices")
     def notify(n: Notice):
-        if unknown := set(n.homes) - set(building.homes):
-            raise HTTPException(404, f"There is no home {sorted(unknown)[0]!r}.")
+        known(n.homes)
         return {"sent_to": building.notify(n.text, list(dict.fromkeys(n.homes)))}
+
+    @staff.put("/building/mode")
+    def choose_mode(body: ModeChange):
+        known(body.homes)
+        try:
+            building.choose_mode(body.mode, body.homes)
+        except (RealAlert, ValueError) as e:
+            raise HTTPException(409, str(e)) from None
+        return {"mode": body.mode}
 
     @staff.post("/pairing")
     def pairing_code(service: Chosen, home: str | None = None):
@@ -352,16 +430,16 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         return building.pairing_code(home)
 
     @staff.delete("/monitors/{monitor_id}")
-    def remove_monitor(service: Chosen, monitor_id: int):
-        with service.open() as s:
+    def remove_monitor(home: Annotated[Home, Depends(the_home)], monitor_id: int):
+        with home.base.open() as s:
             return {"removed": _found(s.remove_monitor(monitor_id))}
 
     @staff.post("/new-tenant")
-    def new_tenant(service: Chosen, body: NewTenant):
-        label = next(h.label for h in building.homes.values() if h.service is service)
-        if body.confirm != label:
-            raise HTTPException(422, f"Type {label} to confirm.")
-        service.new_tenant()
+    def new_tenant(home: Annotated[Home, Depends(the_home)], body: NewTenant):
+        if body.confirm != home.label:
+            raise HTTPException(422, f"Type {home.label} to confirm.")
+        for side in home.sides:
+            side.new_tenant()
         return {"done": True}
 
     @staff.post("/messages/{message_id}/state")
@@ -391,12 +469,12 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         return service.state()
 
     @staff.get("/stream", response_class=EventSourceResponse)
-    async def stream(service: Chosen) -> AsyncIterable[ServerSentEvent]:
+    async def stream(home: Annotated[Home, Depends(the_home)]) -> AsyncIterable[ServerSentEvent]:
         """The chosen home in full, and every home in brief, so an alert anywhere shows on any page."""
         while True:
-            data = await run_in_threadpool(lambda: snapshot(service, service.state) | {"building": building.summary()})
+            data = await run_in_threadpool(lambda: snapshot(home, Service.state) | {"building": building.summary()})
             yield ServerSentEvent(data=data, event="state")
-            await asyncio.sleep(1)
+            await asyncio.sleep(tick_s)
 
     @staff.get("/overview")
     def overview(service: Chosen):
@@ -462,21 +540,17 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         except ProviderError as e:
             raise HTTPException(502, f"The model gave no answer: {e}.") from None
 
-    @staff.get("/dev/scenarios")
-    def list_scenarios(service: Chosen):
-        return [{"id": k, "label": v.label} for k, v in scenarios.items() if service.has_targets(v.injections)]
+    # ------------------------------------------------- from a Raspberry Pi elsewhere
 
-    @staff.post("/dev/inject")
-    def inject(service: Chosen, req: InjectRequest):
-        if req.scenario not in scenarios:
-            raise HTTPException(404, f"There is no scenario {req.scenario!r}.")
-        try:
-            service.inject(scenarios[req.scenario].injections)
-        except PermissionError as e:
-            raise HTTPException(403, f"Faults can only be injected into simulated sensors: {e}") from None
-        except ValueError as e:
-            raise HTTPException(409, str(e)) from None
-        return {"injected": req.scenario}
+    @app.post("/api/live/{home_id}")
+    def receive(home_id: str, readings: Annotated[list[RemoteReading], Field(max_length=100)], request: Request):
+        given = request.headers.get("authorization", "").removeprefix("Bearer ")
+        if not relay_token or not secrets.compare_digest(given.encode(), relay_token.encode()):
+            raise HTTPException(401, "Wrong or missing token.")
+        home = building.homes.get(home_id)
+        if home is None or home.live is None or not home.fed:
+            raise HTTPException(404, "This home takes no readings from a Raspberry Pi.")
+        return {"received": home.live.receive(readings)}
 
     app.include_router(resident)
     app.include_router(staff)

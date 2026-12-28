@@ -14,7 +14,8 @@
 <section id="signin" hidden>
   <h1>Building dashboard</h1>
   <div class="card">
-    <p>For the building manager and engineers. The passcode is in the <b>.env</b> file on the device, as COPILOT_PASSCODE.</p>
+    <p id="demo-says" hidden></p>
+    <p id="where-passcode">For the building manager and engineers. The passcode is in the <b>.env</b> file on the device, as COPILOT_PASSCODE.</p>
     <form>
       <label class="sr" for="passcode">Passcode</label>
       <input id="passcode" type="password" autocomplete="current-password" placeholder="Passcode" required>
@@ -22,12 +23,13 @@
     </form>
     <p id="signin-error" role="alert"></p>
   </div>
-  <p><a href="/">Go to the home monitor</a>. It needs no passcode.</p>
+  <p id="to-monitor"><a href="/">Go to the home monitor</a>. It needs no passcode.</p>
 </section>
 
 <div id="app" hidden>
   <aside>
     <p id="name" class="name">Building dashboard</p>
+    <div id="source" hidden></div>
     <div id="modes" class="segments" role="group" aria-label="Mode"></div>
     <nav id="side" aria-label="Pages"></nav>
     <p id="watch"></p>
@@ -46,6 +48,9 @@
       <section id="page-messages" hidden>
         <div class="column"><div id="message-tabs" class="tabs"></div><div id="message-list"></div></div>
         <div id="notice-form" class="card"></div>
+      </section>
+      <section id="page-modes" hidden>
+        <div id="mode-list" class="card list"></div>
       </section>
       <section id="page-screens" hidden><div id="screen-list"></div></section>
       <section id="page-health" hidden><div id="health-now" class="now checkup"></div><div id="health-list"></div></section>
@@ -85,11 +90,6 @@
       <!-- Engineer -->
       <section id="page-signals" hidden>
         <div id="readings"></div>
-        <div id="faults" class="card" hidden>
-          <h2>Try a fault</h2>
-          <p class="quiet">These change the simulated sensors only.</p>
-          <div class="buttons"></div>
-        </div>
       </section>
       <section id="page-sensors" hidden>
         <div id="check" class="now checkup"></div><div id="sensor-list"></div><p id="session-facts" class="quiet"></p>

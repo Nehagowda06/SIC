@@ -19,7 +19,7 @@ export function problems(home) {
   if (home.alerts.some((a) => a.active) && home.edge === "running") out.push(["warning", "gas", "Gas or smoke sensor is reacting"]);
   if (home.smell) out.push(["warning", "gas", `Someone reported a smell of gas or smoke at ${clockTime(home.smell.ts_utc)}`]);
   if (home.alerts.some((a) => !a.active)) out.push(["warning", "gas", "The gas sensor reacted earlier. Confirm that you have seen it"]);
-  if (home.edge === "never_started") return [...out, ["", "unknown", "Its sensors have never been started"]];
+  if (home.edge === "never_started") return [...out, ["", "unknown", home.mode === "live" && home.can_choose ? "On Live, but no real sensor has answered yet" : "Its sensors have never been started"]];
   if (home.edge !== "running") return [...out, ["", "unknown", "Nothing is being measured, and gas is not being watched"]];
   if (home.gas === "unavailable") out.push(["", "unknown", "Gas monitoring is not available"]);
   const lost = home.sensors.total - home.sensors.answering;
@@ -45,11 +45,11 @@ export function drawHomes(data) {
   for (const home of shown) {
     const row = rows.get(home.home_id) ?? { el: h("button", { type: "button", class: "card home", onclick: () => openHome(home.home_id) }) };
     rows.set(home.home_id, row);
-    const wrong = problems(home), key = JSON.stringify([wrong, home.rooms, home.gas]);
+    const wrong = problems(home), key = JSON.stringify([wrong, home.rooms, home.gas, home.mode]);
     if (key === row.key) continue;
     row.key = key;
     put(row.el, wrong.length ? sign(wrong[0][0], wrong[0][1]) : sign("check", "right"),
-      h("span", { class: "what" }, h("b", {}, home.label), home.floor && h("small", {}, home.floor)),
+      h("span", { class: "what" }, h("b", {}, home.label), h("small", {}, [home.can_choose && (home.mode === "live" ? "Live" : "Demo"), home.floor].filter(Boolean).join(", "))),
       h("span", { class: "wrong" }, wrong.length ? wrong.slice(0, 3).map(([, , text]) => h("span", {}, text)) : h("span", { class: "quiet" }, "Nothing needs attention"),
         wrong.length > 3 && h("small", {}, `and ${wrong.length - 3} more`)),
       h("span", { class: "chips" }, home.rooms.map(chip)), icon("next"));
@@ -67,6 +67,35 @@ function chip(r) {
 }
 $("home-search").addEventListener("input", (e) => { wanted = e.target.value.trim().toLowerCase(); if (building) drawHomes(building); });
 $("home-search-icon").append(icon("search"));
+
+/* ---------------------------------------------------------------- Demo and Live */
+// Demo or Live, for one home or several. `null` means they differ, so neither is pressed.
+export const modeSwitch = (mode, pick, disabled = false) => h("div", { class: "segments", role: "group", "aria-label": "Demo or Live" },
+  [["demo", "Demo"], ["live", "Live"]].map(([id, label]) => h("button", { type: "button", disabled, "aria-pressed": String(id === mode), onclick: () => pick(id) }, label)));
+export const commonMode = (homes) => (new Set(homes.map((x) => x.mode)).size === 1 ? homes[0].mode : null);
+export const setMode = (mode, homes) => api("api/building/mode", { method: "PUT", json: { mode, homes } })
+  .then(() => toast(`${homes.length === 1 ? building.homes.find((x) => x.home_id === homes[0]).label : "Every home"} is on ${mode === "live" ? "Live. It shows real sensors only" : "Demo. It shows simulated sensors"}.`)).catch(fail);
+const byLabel = (homes) => [...homes].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+// The screen's own address. Without --demo it opens for signed-in staff only, and only on Demo.
+const address = (x) => new URL(`../tenant/${x.home_id}/`, location.href).href;
+const says = (x) => (x.real_alert ? "The real gas sensor is reacting, so it stays on Live"
+  : x.mode === "demo" ? "Simulated sensors. The tenant can change them on their own screen"
+    : x.edge === "never_started" || !x.sensors.answering ? "Real sensors. None is answering: is the Raspberry Pi on and sending?"
+      : `Real sensors. ${x.sensors.answering} of ${x.sensors.total} answering`);
+let modesKey = "";
+
+async function loadModes() { modesKey = ""; if (building) drawModes(building); }
+export function drawModes(data) {
+  building = data;
+  if ($("page-modes").hidden) return;
+  const homes = byLabel(building.homes), key = JSON.stringify(homes.map((x) => [x.home_id, x.mode, says(x)]));
+  if (key === modesKey) return;
+  modesKey = key;
+  put($("mode-list"), homes.map((x) => h("div", {}, h("span", { class: "what" }, h("b", {}, x.label), h("small", {}, says(x))),
+    h("a", { class: "pill", href: address(x), target: "_blank", rel: "noopener" }, icon("compare"), "Tenant's screen"),
+    h("button", { type: "button", class: "pill", onclick: () => navigator.clipboard.writeText(address(x)).then(() => toast("Copied. Open it on any other device."), () => toast(address(x), true)) }, "Copy link"),
+    modeSwitch(x.mode, (mode) => setMode(mode, [x.home_id]), !x.can_choose))));
+}
 
 /* ---------------------------------------------------------------- messages */
 const STATES = [["new", "New"], ["seen", "Seen"], ["working", "Working on it"], ["done", "Done"]];
@@ -225,6 +254,7 @@ async function serviceBox(s) {
 export const BUILDING = {
   homes: ["Homes", "building", "Every home, the most urgent first.", async () => { if (building) drawHomes(building); }],
   messages: ["Messages", "mail", "What tenants wrote to you. Their questions to the assistant stay private and are not here.", loadMessages],
+  modes: ["Demo and Live", "sensor", "Choose for each home: simulated sensors to try things out, or the real ones.", loadModes],
   screens: ["Screens", "compare", "Which screens show which home, and what to do when a tenant moves.", loadScreens],
 };
 export const HEALTH = ["All sensors", "tool", "Every sensor in every home. The ones to look at come first.", loadHealth];

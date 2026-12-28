@@ -179,7 +179,7 @@ def test_real_equipment_never_follows_a_simulated_temperature(inv, policy, db, c
         Edge(inv, policy, db, clock=clock, outputs=Outputs([]))
 
 
-@pytest.mark.parametrize("name", ["inventory.sim.yaml", "inventory.sim-studio.yaml", "inventory.sim-family.yaml"])
+@pytest.mark.parametrize("name", ["inventory.sim.yaml", "inventory.sim-flat.yaml", "inventory.sim-studio.yaml", "inventory.sim-family.yaml"])
 def test_every_simulated_home_starts(name, policy, db, clock):
     e = Edge(load_inventory(CONFIG / name, policy.lexicon), policy, db, clock=clock, outputs=Outputs([]))
     assert e.climate.thermostats

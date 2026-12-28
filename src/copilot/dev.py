@@ -2,6 +2,7 @@
 
   python -m copilot.dev up                         one simulated home: edge and api together
   python -m copilot.dev up --homes                 every home in config/homes.yaml, behind one dashboard
+  python -m copilot.dev up --demo                  the same, with every screen open: one address for each tenant
   python -m copilot.dev inject gas_rise            inject a fault, even while the api is stopped
   python -m copilot.dev --home flat-201 inject gas_rise
   python -m copilot.dev export SESSION out.csv     save a session for the replay driver
@@ -13,6 +14,7 @@ import argparse
 import csv
 import os
 import secrets
+import sqlite3
 import subprocess
 import sys
 import time
@@ -40,24 +42,44 @@ def database(args) -> str:
     return home_db(args.home, args.data_dir) if args.home else db_path(args.db)
 
 
+def on_live(db: str) -> bool:
+    try:
+        with Store(db) as store:
+            return store.mode() == "live"
+    except sqlite3.OperationalError:         # the file is new, and its tables are not there yet
+        return False
+
+
 def up(args) -> int:
-    ensure_passcode()
+    if not args.demo:                        # the open demo makes its own, and shows it
+        ensure_passcode()
     base = [sys.executable, "-m"]
+    args.homes |= args.demo
+    if args.demo and not args.data_dir:
+        args.data_dir = "data/demo"          # visitors never touch the homes you work with
     folder = ["--data-dir", args.data_dir] if args.data_dir else []
     if args.homes:
-        edges = {h: subprocess.Popen([*base, "copilot.edge", "--home", h, *folder, "run"])
-                 for h in load_building().homes}
+        homes = load_building().homes
+        edge = lambda h: subprocess.Popen([*base, "copilot.edge", "--home", h, *folder, "run"])  # noqa: E731
+        edges = {h: edge(h) for h in homes}
+        edges |= {f"{h}.live": edge(f"{h}.live") for h, c in homes.items() if c.live and c.live_from == "here"}
+        # Readings from a Pi elsewhere need nobody here until the manager chooses Live, so a small server stays quiet.
+        waiting = {h for h, c in homes.items() if c.live and c.live_from == "pi"}
         where = ["--homes", *folder]
     else:
-        db = ["--db", db_path(args.db)]
+        db, waiting = ["--db", db_path(args.db)], set()
         edges = {"home": subprocess.Popen([*base, "copilot.edge", *db, "run", "--inventory", args.inventory])}
         where = db
-    api = subprocess.Popen([*base, "copilot.api", *where, "--port", str(args.port),
+    api = subprocess.Popen([*base, "copilot.api", *where, "--host", args.host, "--port", str(args.port),
+                            *(["--demo"] if args.demo else []),
                             *(["--provider", args.provider] if args.provider else [])])
-    print(f"Monitor:   http://127.0.0.1:{args.port}/\n"
-          f"Dashboard: http://127.0.0.1:{args.port}/dashboard/   (Ctrl+C stops everything)", flush=True)
-    if args.homes:
-        print("Each monitor needs a code from the dashboard once: Homes, then Connect a screen.", flush=True)
+    if args.demo:
+        print(f"Dashboard, with the way to every tenant's screen: http://127.0.0.1:{args.port}/   (Ctrl+C stops everything)", flush=True)
+    else:
+        print(f"Monitor:   http://127.0.0.1:{args.port}/\n"
+              f"Dashboard: http://127.0.0.1:{args.port}/dashboard/   (Ctrl+C stops everything)", flush=True)
+    if args.homes and not args.demo:
+        print("The dashboard opens each tenant's screen. Another device needs a code once: Screens, then Connect a screen.", flush=True)
     news = {name: f"The edge process of {name} has stopped. Nothing watches it now." for name in edges} | {
         "api": "The api has stopped. The edge processes keep watching. Ctrl+C to stop them."}
     try:
@@ -65,6 +87,10 @@ def up(args) -> int:
             for name, proc in (*edges.items(), ("api", api)):
                 if proc.poll() is not None and name in news:
                     print(news.pop(name), file=sys.stderr)
+            for h in list(waiting):
+                if on_live(home_db(h, args.data_dir)):
+                    waiting.remove(h)
+                    edges[f"{h}.live"] = edge(f"{h}.live")
             time.sleep(0.5)
         print("No edge process is left, so nothing is watched.", file=sys.stderr)
         return 1
@@ -122,6 +148,8 @@ def main() -> int:
     u = sub.add_parser("up")
     u.add_argument("--inventory", default="config/inventory.sim.yaml")
     u.add_argument("--homes", action="store_true", help="run every home in config/homes.yaml")
+    u.add_argument("--demo", action="store_true", help="--homes, with every screen open to anyone who has the address")
+    u.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to let other devices in")
     u.add_argument("--port", type=int, default=8000)
     u.add_argument("--provider", help="overrides COPILOT_PROVIDER in .env")
     u.set_defaults(func=up)

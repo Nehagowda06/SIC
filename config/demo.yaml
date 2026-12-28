@@ -1,0 +1,7 @@
+# What can be changed in a home that is on Demo, from the tenant's screen or for every home from the dashboard.
+air_temperature: {min: 10, max: 42, step: 1}
+relative_humidity: {min: 15, max: 95, step: 5}
+hold_s: 1800              # then the room goes back to its own values
+events:                   # button -> scenario in scenarios.yaml
+  gas: gas_rise
+  sensor: humidity_dropout

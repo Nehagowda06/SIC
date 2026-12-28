@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Origin(StrEnum):
@@ -62,6 +62,12 @@ class RawReading(BaseModel):
 class FlagDetail(BaseModel):
     flag: Flag
     detail: str = ""
+
+
+class RemoteReading(RawReading):
+    """A reading on its way from a Raspberry Pi to a dashboard somewhere else."""
+
+    age_s: float = Field(ge=0)
 
 
 class Observation(BaseModel):

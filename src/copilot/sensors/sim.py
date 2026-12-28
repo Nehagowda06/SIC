@@ -23,8 +23,9 @@ from .base import BaseDriver
 RECOVERY_S = 30.0
 SETTLE_C_PER_S = 0.5 / 60          # how fast a room drifts back once nothing heats or cools it
 MOST_MOVED_C = 6.0                 # no real unit cools or heats a room without end
-KINDS = ("step", "ramp", "spike", "stuck", "dropout", "hang")
-NEEDS_VALUE = ("step", "ramp", "spike")
+GLIDE_S = 20.0                     # a room takes a moment to reach a value that somebody chose
+KINDS = ("step", "ramp", "spike", "stuck", "dropout", "hang", "hold", "release")
+NEEDS_VALUE = ("step", "ramp", "spike", "hold")
 
 
 class Signal(BaseModel):
@@ -62,6 +63,7 @@ class Driver(BaseDriver):
         self._active: dict[str, list[_Active]] = {}
         self._push: dict[str, float] = {}         # degrees a second, from a simulated air conditioner
         self._moved: dict[str, tuple[float, float]] = {}       # (degrees moved so far, at what time)
+        self._held: dict[str, tuple[float, float, float, float]] = {}     # (from, to, since when, until when)
         self._lock = threading.Lock()
 
     def inject(self, channel_id: str, kind: str, value: float | None, duration_s: float) -> None:
@@ -71,6 +73,14 @@ class Driver(BaseDriver):
         if kind in NEEDS_VALUE and value is None:
             raise ValueError(f"injection {kind!r} needs a value")
         with self._lock:
+            if kind in ("hold", "release"):
+                now, own = self._now(), self._signals[channel_id].base
+                if kind == "release":
+                    self._active.pop(channel_id, None)
+                    value = own
+                self._held[channel_id] = (self._base(channel_id, now), value, now, now + duration_s)
+                self._moved.pop(channel_id, None)      # the air conditioner starts again from the new value
+                return
             self._active.setdefault(channel_id, []).append(
                 _Active(kind, value or 0.0, self._now(), duration_s))
 
@@ -78,6 +88,16 @@ class Driver(BaseDriver):
         """Called by a simulated control, from the collector's thread."""
         with self._lock:
             self._push[channel_id] = per_s
+
+    def _base(self, cid: str, now: float) -> float:
+        """The value this channel moves around: its own, or the one somebody chose."""
+        own = self._signals[cid].base
+        if cid not in self._held:
+            return own
+        start, goal, since, until = self._held[cid]
+        if now >= until:
+            start, goal, since = goal, own, until
+        return start + (goal - start) * min(1.0, (now - since) / GLIDE_S)
 
     def _shift(self, cid: str, now: float) -> float:
         rate, (moved, at) = self._push.get(cid, 0.0), self._moved.get(cid, (0.0, now))
@@ -100,9 +120,10 @@ class Driver(BaseDriver):
             self._active[cid] = keep
             active = list(keep)
             shift = self._shift(cid, now) if cid in self._push else 0.0
+            base = self._base(cid, now)
 
         s = self._signals[cid]
-        value = (s.base + shift + s.swing * math.sin(2 * math.pi * (now - self._start) / s.period_s)
+        value = (base + shift + s.swing * math.sin(2 * math.pi * (now - self._start) / s.period_s)
                  + self._rng.gauss(0, s.noise))
         for a in active:
             t = now - a.start

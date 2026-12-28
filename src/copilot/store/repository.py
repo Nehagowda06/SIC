@@ -15,7 +15,7 @@ from pathlib import Path
 
 from copilot.contracts import (
     Alert, EvidencePack, Flag, FlagDetail, GateResult, INVALIDATING, Inventory,
-    Observation, Origin, Profile,
+    Observation, Origin, Profile, RemoteReading,
 )
 
 from .clock import utc_now
@@ -271,6 +271,17 @@ class Store:
         return [dict(r) for r in self.db.execute(
             "SELECT * FROM dev_injections WHERE id > ? ORDER BY id", (injection_id,))]
 
+    def injections_since(self, ts_utc: str) -> list[dict]:
+        return [dict(r) for r in self.db.execute(
+            "SELECT * FROM dev_injections WHERE ts_utc >= ? ORDER BY id", (ts_utc,))]
+
+    def mode(self) -> str | None:
+        row = self.db.execute("SELECT mode FROM home_mode WHERE id = 1").fetchone()
+        return row["mode"] if row else None
+
+    def remote_readings(self) -> dict[str, dict]:
+        return {r["channel_id"]: dict(r) for r in self.db.execute("SELECT * FROM remote_readings")}
+
     def last_injection_id(self) -> int:
         return self.db.execute("SELECT COALESCE(MAX(id), 0) FROM dev_injections").fetchone()[0]
 
@@ -504,3 +515,11 @@ class ApiStore(Store):
         return self.db.execute(
             "INSERT INTO dev_injections (channel_id, kind, value, duration_s, ts_utc) VALUES (?, ?, ?, ?, ?)",
             (channel_id, kind, value, duration_s, utc_now())).lastrowid
+
+    def set_mode(self, mode: str) -> None:
+        self.db.execute("INSERT OR REPLACE INTO home_mode (id, mode, ts_utc) VALUES (1, ?, ?)", (mode, utc_now()))
+
+    def save_remote(self, readings: list[RemoteReading], received_ns: int) -> None:
+        with self.transaction():
+            self.db.executemany("INSERT OR REPLACE INTO remote_readings VALUES (?, ?, ?, ?, ?, ?)",
+                                [(r.channel_id, r.value, r.raw, r.error, r.age_s, received_ns) for r in readings])

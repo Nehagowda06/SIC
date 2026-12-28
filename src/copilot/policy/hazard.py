@@ -1,9 +1,17 @@
 """What to do about gas, or when someone feels ill. Fixed wording: never generated, never shortened by a model."""
 
 
+FIRST_STEP = "Do not operate any switches, appliances or flames. "
+
+
+def what_happened(alert_text: str) -> str:
+    """An alert without the steps. The steps are for the people in the home; the dashboard says what is going on."""
+    return alert_text.partition(FIRST_STEP)[0].rstrip()
+
+
 def gas_steps(emergency_number: str) -> str:
     return (
-        "Do not operate any switches, appliances or flames. "
+        f"{FIRST_STEP}"
         "Open doors and windows if you can do so safely, then leave. "
         f"From outside, call {emergency_number}."
     )

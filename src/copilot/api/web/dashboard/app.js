@@ -3,7 +3,7 @@ import { barButtons, closePopups, icon, sign, toast } from "../shared/ui.js";
 import { climatePlot, shortUnit, sparkline, zoneColour } from "./charts.js";
 import { answerView, flagLabel } from "./answers.js";
 import { ENGINEER } from "./engineer.js";
-import { BUILDING, HEALTH, drawHomes, messagesChanged, setUp } from "./building.js";
+import { BUILDING, HEALTH, commonMode, drawHomes, drawModes, messagesChanged, modeSwitch, setMode, setUp } from "./building.js";
 import { at, choose, homeId, withHome } from "./here.js";
 
 const $ = (id) => document.getElementById(id);
@@ -15,6 +15,9 @@ async function start() {
   $("signin").hidden = s.signed_in;
   $("app").hidden = !s.signed_in;
   if (!s.signed_in) {
+    $("demo-says").hidden = !s.demo_passcode;
+    $("demo-says").textContent = `This is an open demo. The passcode is ${s.demo_passcode}`;
+    $("where-passcode").hidden = $("to-monitor").hidden = Boolean(s.demo_passcode);
     source?.close();
     toast("");
     $("signin-error").textContent = s.passcode_set ? "" : "No passcode is set yet. Put COPILOT_PASSCODE in the .env file and restart.";
@@ -26,7 +29,6 @@ async function start() {
   $("name").textContent = several() ? building.name : "Building dashboard";
   connect();
   route();
-  loadFaults().catch(showError);
   setTimeout(() => refresh().catch(() => {}), 1200);
 }
 $("signin").querySelector("form").addEventListener("submit", async (e) => {
@@ -59,20 +61,23 @@ MODES.engineer.pages = { signals: MODES.engineer.pages.signals, ...oneHome };
 MODES.engineer.all.kpis = kpis;
 
 const pagesOf = (mode) => ({ ...MODES[mode].all, ...MODES[mode].pages });
-const allowed = (page) => page !== "homes" || several();
+const allowed = (page) => (page === "homes" ? several() : page !== "modes" || building.homes.some((x) => x.can_choose || x.mode === "demo"));
 const modeOf = (page) => Object.keys(MODES).find((m) => page in pagesOf(m) && allowed(page));
 const firstPage = (mode) => Object.keys(pagesOf(mode)).find((p) => (mode === "manager" && !several() ? p === "overview" : allowed(p)));
 function openHome(id, page = "overview") {
   if (id !== homeId()) {
     choose(id);
-    state = health = null;
-    series = {}; lastEventAsk = null; attentionKey = statusKey = settingsKey = "";
-    rows.clear();
-    put($("answers"));
+    forget();
     connect();
-    loadFaults().catch(showError);
   }
   if (location.hash === `#${page}`) route(); else location.hash = page;
+}
+// What is on these pages belongs to another home, or to its other side.
+function forget() {
+  state = health = null;
+  series = {}; lastEventAsk = null; attentionKey = statusKey = settingsKey = "";
+  rows.clear();
+  put($("answers"));
 }
 setUp({ openHome, fail: (e) => showError(e) });
 
@@ -120,7 +125,14 @@ function connect() {
   source = new EventSource(withHome("/api/stream"));
   source.addEventListener("state", (e) => {
     if (!streamUp) { streamUp = true; notice(""); }
+    const before = health?.mode;
     ({ health, state, building } = JSON.parse(e.data));
+    if (before && before !== health.mode) {        // somebody put this home on Demo or on Live
+      const now = { health, state };
+      forget();
+      ({ health, state } = now);
+      route();
+    }
     if (state) profile = state.range;
     draw();
   });
@@ -145,6 +157,17 @@ function gasWatch() {
   return ["watching", none ? `Gas monitoring is on in ${all.length - none} of ${all.length} homes` : "Gas monitoring is on in every home"];
 }
 
+let sourceKey = "";
+function drawSource() {                            // Demo or Live for every home. One by one is on its own page.
+  const can = building.homes.filter((x) => x.can_choose), key = JSON.stringify(can.map((x) => x.mode).sort());
+  $("source").hidden = !can.length;
+  if (key === sourceKey) return;
+  sourceKey = key;
+  const on = can.filter((x) => x.mode === "live").length, mode = commonMode(can);
+  put($("source"), modeSwitch(mode, (next) => setMode(next, can.map((x) => x.home_id))),
+    mode === null && h("p", { class: "quiet" }, `${on} on Live, ${can.length - on} on Demo`));
+}
+
 let postKey = null;
 function draw() {
   const post = JSON.stringify(building.homes.map((x) => [x.home_id, x.messages]).sort());
@@ -158,6 +181,8 @@ function draw() {
   $("origin").hidden = !unreal.length;
   $("origin").textContent = !unreal.length ? "" : unreal.length === building.homes.length && new Set(unreal.map((x) => x.origin)).size === 1
     ? ORIGIN[unreal[0].origin] : `Simulated or replayed, not real: ${unreal.map((x) => x.label).join(", ")}.`;
+  drawSource();
+  drawModes(building);
   drawHomes(building);
   if (!health) return;
   const [gas, words] = gasWatch(), watch = $("watch");
@@ -169,7 +194,6 @@ function draw() {
     if (!several()) notice("There is no sensor data yet. Start the edge process, then this page fills in by itself.", true);
     return;
   }
-  $("faults").hidden = state.origin !== "sim";
   if (!$("page-signals").hidden) drawReadings();
   if (!$("page-overview").hidden) {
     drawStatus();
@@ -194,7 +218,7 @@ function drawHazards() {
   if (key === hazardKey) return;   // redrawing would make screen readers repeat it every second
   hazardKey = key;
   if (smells.length || gas.some((a) => a.active && !a.seen)) closePopups();
-  const where = (x) => (several() ? `${x.label}. ` : ""), go = (x) => several() && h("button", { type: "button", class: "pill", onclick: () => openHome(x.home_id) }, `Open ${x.label}`);
+  const where = (x) => (several() ? `${x.label}${x.origin === "sim" ? ", simulated" : ""}. ` : ""), go = (x) => several() && h("button", { type: "button", class: "pill", onclick: () => openHome(x.home_id) }, `Open ${x.label}`);
   put($("hazard"), gas.map((a) => h("article", {},
     h("p", {}, where(a.home), a.active ? a.text : `Readings are quiet again after this alert: ${a.text}`),
     h("p", {}, a.active ? `Since ${clockTime(a.raised_utc)}.`
@@ -357,11 +381,6 @@ async function refresh() {
   if (!$("page-overview").hidden) loadOverview().catch(showError);
   for (const c of state.channels) series[c.channel_id] = await at(`api/series?window_s=1800&channel_id=${encodeURIComponent(c.channel_id)}`);
   drawSparks();
-}
-async function loadFaults() {
-  const list = await at("api/dev/scenarios");
-  put($("faults").querySelector(".buttons"), list.map((f) => h("button", { type: "button", class: "pill",
-    onclick: () => at("api/dev/inject", { method: "POST", json: { scenario: f.id } }).then(() => notice(`Started: ${f.label}.`)).catch(showError) }, f.label)));
 }
 
 /* ---------------------------------------------------------------- questions */

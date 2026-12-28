@@ -26,8 +26,13 @@ zones:
     plan:
       {x: 4, y: 4, width: 4, depth: 3.4, kind: bedroom, openings: [
         {kind: window, wall: south, at: 0.5, width: 1.4}, {kind: door, wall: north, at: 0.15, width: 0.9}]}
+  bathroom:
+    label: Bathroom
+    plan:
+      {x: 8, y: 4, width: 2.4, depth: 3.4, kind: bathroom, openings: [
+        {kind: window, wall: east, at: 0.5, width: 0.8}, {kind: door, wall: west, at: 0.3, width: 0.8}]}
 
-# The kitchen and the children's room have nothing that can be set, so the monitor says so there.
+# The kitchen, the bathroom and the children's room have nothing that can be set, so the monitor says so there.
 controls:
   - control_id: living-ac
     zone_id: living
@@ -183,6 +188,36 @@ devices:
         calibration: factory
         may_claim: [air_temperature]
       - channel_id: bedroom.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [0, 100]
+        accuracy: 3.0
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [relative_humidity]
+
+  - device_id: sim-climate-bathroom
+    model: SIM-CLIMATE
+    driver: sim
+    zone_id: bathroom
+    interval_s: 4
+    options:
+      seed: 26
+      signals:
+        bathroom.temp: {base: 23.6, swing: 0.3, period_s: 1200, noise: 0.05}
+        bathroom.rh: {base: 56.0, swing: 1.5, period_s: 1000, noise: 0.2}
+    channels:
+      - channel_id: bathroom.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-10, 60]
+        accuracy: 0.5
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [air_temperature]
+      - channel_id: bathroom.rh
         measurand: relative_humidity
         unit: pct
         range: [0, 100]

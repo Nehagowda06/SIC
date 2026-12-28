@@ -10,7 +10,7 @@ import yaml
 from pydantic import TypeAdapter
 
 from copilot.contracts import (
-    Actions, BuildingConfig, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
+    Actions, BuildingConfig, DemoConfig, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
 )
 
 from .conditions import limits_valid
@@ -126,6 +126,10 @@ def load_building(directory: str | Path | None = None) -> BuildingConfig:
 def load_scenarios(directory: str | Path | None = None) -> dict[str, Scenario]:
     data = read_yaml(config_dir(directory) / "scenarios.yaml") or {}
     return TypeAdapter(dict[str, Scenario]).validate_python(data)
+
+
+def load_demo(directory: str | Path | None = None) -> DemoConfig:
+    return DemoConfig.model_validate(read_yaml(config_dir(directory) / "demo.yaml"))
 
 
 def load_kpis(directory: str | Path | None = None) -> dict[str, KpiDefinition]:

@@ -1,4 +1,4 @@
-"""python -m copilot.api [--homes] [--host 127.0.0.1] [--port 8000] [--provider own,gemini]"""
+"""python -m copilot.api [--homes] [--host 127.0.0.1] [--port 8000] [--provider own,gemini] [--demo]"""
 
 from __future__ import annotations
 
@@ -10,9 +10,10 @@ import uvicorn
 
 from copilot import settings
 from copilot.llm import PROVIDERS, create_chain
-from copilot.policy import load_building, load_kpis, load_policy, load_scenarios
+from copilot.policy import load_building, load_demo, load_kpis, load_policy, load_scenarios
 from copilot.store import db_path
 
+from . import demo
 from .app import create_app, create_building
 
 
@@ -29,14 +30,22 @@ def main() -> int:
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--provider", default=os.environ.get("COPILOT_PROVIDER") or "template",
                    help=f"{PROVIDERS}. Give several, like own,gemini, and the next is asked when one fails")
+    p.add_argument("--demo", action="store_true",
+                   help="open every home to anyone who has its address, for the online demo")
     args = p.parse_args()
+    args.homes |= args.demo
 
     policy = load_policy(args.config_dir)
     chain = create_chain(args.provider, policy)
-    where = (create_building(load_building(args.config_dir), policy, chain, args.data_dir) if args.homes
-             else db_path(args.db))
+    if args.homes:
+        config = load_building(args.config_dir)
+        where = create_building(config, policy, chain, args.data_dir)
+    else:
+        where = db_path(args.db)
     app = create_app(where, policy, chain, load_scenarios(args.config_dir),
-                     passcode=os.environ.get("COPILOT_PASSCODE"), kpis=load_kpis(args.config_dir), eval_dir=args.eval_dir)
+                     passcode=demo.passcode() if args.demo else os.environ.get("COPILOT_PASSCODE"), demo=args.demo,
+                     controls=load_demo(args.config_dir), relay_token=os.environ.get("COPILOT_RELAY_TOKEN"),
+                     kpis=load_kpis(args.config_dir), eval_dir=args.eval_dir)
     # Browsers hold the live stream open, so do not wait for them when stopping.
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning", timeout_graceful_shutdown=1)
     return 0

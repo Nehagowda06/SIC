@@ -8,10 +8,10 @@ Team AVEXA, Samsung SIC hackathon. This file is the source of truth for the proj
 
 ## 1. Current state
 
-| Item | Status (2026-12-26) |
+| Item | Status (2026-12-27) |
 |---|---|
-| Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. |
-| Hardware kit | **Seen in the team's photos, 2026-12-25:** Raspberry Pi 4 Model B (4 GB), DHT11 module on 3 wires, Waveshare 800 × 480 HDMI touchscreen (LCD), 32 GB microSD card. **From the lab's stock list, 2026-12-26, we take one MQ-2 module and one buzzer,** plus resistors, a breadboard and wires. The list has no ADC, camera or microphone. `config/inventory.yaml` and `deploy/README.md` cover all three parts. They were rehearsed on a laptop with stand-ins for the wires. Nothing of ours has run on the Pi yet. |
+| Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. **Demo and Live for each home** (section 2) and the **container for the online version** work too, and since 2026-12-27 it is online: https://avexa-copilot.onrender.com |
+| Hardware kit | **Seen in the team's photos, 2026-12-25:** Raspberry Pi 4 Model B (4 GB), DHT11 module on 3 wires, Waveshare 800 × 480 HDMI touchscreen (LCD), 32 GB microSD card. **From the lab's stock list, 2026-12-26, we took one MQ-2 module,** plus resistors, a breadboard and wires. **We have no buzzer and no HDMI cable:** the board we got as a buzzer is a sound sensor, which we leave out. So the Pi is set up over Wi-Fi, any browser is its screen, and the alarm sound goes to the headphone jack. The list has no ADC or camera. `config/inventory.yaml` and `deploy/README.md` cover the parts. They were rehearsed on a laptop with stand-ins for the wires. Nothing of ours has run on the Pi yet. |
 | LLM | **Our own model is trained and answers in the app on a laptop,** with simulated sensors. On 120 questions about homes it had not seen, every answer had the right format, the gate stopped no statement, and it gave 97% of the facts we wanted (`training/README.md`). Not run on the Pi. No hosted model has been tried. |
 | Results | None. `eval/` has only run on simulated sessions with no model, and labels that "a check of the tools, not a result". Our model has had a smaller check on one simulated session, not a full `eval/` run. Every number in section 10 is a target. |
 
@@ -23,7 +23,9 @@ Known weaknesses, found by our own tests:
 - No human has rated or audited any answer yet.
 - **We only notice what our word lists contain** (`config/lexicon.yaml`): someone ill, a room without sensors, an order, another subject. Words we did not think of, or another language, still get readings or "I can only answer questions about this home". We wrote both the lists and the questions we tried them on. No doctor has checked the steps for someone who feels ill.
 - **Long answers from our model are slow.** On an i5-11320H laptop, half came within 6 s, 1 in 20 took over 30 s, and `llama-server` used up to 2.6 GB of memory. Expect a 4 GB Pi to struggle, so run the model on the laptop.
-- **All homes run on one machine for now.** A gas alert still sounds only where its edge process runs, so a real home needs its own Pi and buzzer. The network link between several Pis and one dashboard is not built.
+- **All homes run on one machine for now.** A gas alert still sounds only where its edge process runs, so a real home needs its own Pi, with a speaker or buzzer. A Pi can send its readings to a dashboard elsewhere (`copilot.relay`), but this was only tested with a stand-in, not a Pi.
+- **The online version is open to anyone with the link,** Live homes included, and its passcode is on its sign-in page. In a test on a laptop, with a tenth of a processor, screens update about every 3 seconds, a start takes about 100 seconds, and the first question took 9 seconds.
+- **Without a speaker or buzzer, the Pi's gas alert is silent.** It shows on the web pages, so it then depends on the api process.
 - The black screen lights 3.4% of the pixels in screenshots. We have not measured power. **Our screen is an LCD, so black alone saves almost nothing.** Its manual gives about 490 mA with the backlight on and far less with it off. The backlight has a switch on the back of the screen, and we have no software control of it.
 - **In the team's own test script, 7 of 10 DHT11 reads failed** and the old value was printed again. Our driver uses the kernel instead and stores each failure. How often it fails on our Pi is not measured.
 
@@ -31,9 +33,9 @@ Open questions, in the order they block work:
 
 1. Which GPIO is the DHT11's data wire on? (`config/inventory.yaml` assumes 4.)
 2. Has the MQ-2 been powered for 48 hours? Until that is recorded, no gas alert can sound in the real home.
-3. What is the demo format? The demo is on 2026-12-29, so the MQ-2 must be powered by 2026-12-27 at the latest.
+3. On 2026-12-29 we submit the repository. There is no live demo. After the last push, press **Manual Deploy** on Render: the service reads the public repository and does not update by itself.
 4. How can a real air conditioner be controlled (relay, infrared, network)?
-5. Do the rules allow a hosted model during judging, and will the venue have internet?
+5. Do the rules allow a hosted model during judging, and may the online version use one?
 
 ## 2. What we are building
 
@@ -61,8 +63,14 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 | **Home monitor**, `/` | The tenant | No sign-in. With several homes, a screen is connected once with a code. | The home in 3D, each room in plain words, set the temperature, questions, photo, preferences, tell the manager, gas alert. Nothing technical. |
 | **Black screen**, `/#off` | The same, when nobody uses it | The same | Comes after 2 minutes or from the power button: temperature, + and −, tell the manager, smell report. True black, nothing moves. A gas alert replaces it at once. |
 | **Dashboard**, `/dashboard/`, **Manager** mode | Building manager | Passcode | **Every home:** homes by urgency, tenants' messages, notices, screens, new tenant. **One home:** what needs attention, rooms against preferences, set temperatures, alerts, questions |
-| **Dashboard**, **Engineer** mode | Whoever looks after the sensors | Same passcode | **Every home:** all sensors by what needs work, service log, KPIs. **One home:** live signals, raw rows and flags, wiring, calibration, how each answer was made, Compare, simulated faults |
+| **Dashboard**, **Engineer** mode | Whoever looks after the sensors | Same passcode | **Every home:** all sensors by what needs work, service log, KPIs. **One home:** live signals, raw rows and flags, wiring, calibration, how each answer was made, Compare |
 
+- **Demo or Live, for each home.** The manager chooses, for one home or all, and the server keeps it, so every screen of that home follows, wherever it is.
+  - *Demo:* simulated sensors. Only the tenant's own screen can change temperature, humidity, a gas alert and a failing sensor (`config/demo.yaml`). The dashboard watches, and has no way to change a tenant's values, on Demo or Live.
+  - *Live:* real sensors, on this machine or sent by a Pi. No demo controls. Silent sensors show as "Not known", never as a simulated value.
+  - The two sides have separate databases, so readings, messages and answers never mix.
+  - **A real gas alert takes its home to Live by itself,** and it cannot go back to Demo before the alert ends.
+- **A tenant's own address,** `/tenant/<home>/`, needs no code. Signed-in staff can open it for homes on Demo. With `--demo`, the online version, anyone can, on Live too. Never use `--demo` where people really live.
 - The server checks access on every request (`api/access.py`). Hiding a button is never the only protection.
 - **Residents' questions stay private.** The dashboard counts them but never gets their text. The monitor cannot read dashboard questions.
 - **A screen shows only its own home.** Its code works once, for 10 minutes. The server keeps only a hash of the screen's token.
@@ -70,9 +78,11 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 - A gas alert or a reported smell in any home shows on every dashboard page.
 - **New tenant** deletes the last tenant's questions, messages, photos, preferences and set temperatures, and disconnects their screens. The manager types the home's name to confirm.
 - The look follows common smart-home panels. No other company's logo, product name, icon or font is used: we drew the icons.
+- **An alert tells the tenant what to do and the manager what is happening.** The safety steps show in the home only. The dashboard gives the home, the room, the time and what the sensor did (`policy/hazard.py`, `what_happened`).
+- **Look back** is a bar of up to one hour. Each point has the colour of the temperature at that time, for the room on show or the average of the home. Grey means not known. Moving it shows the rooms as they were.
 - Residents and staff each confirm an alert for themselves. One never clears it for the other.
 
-**Not in scope for v1:** drivers for real air conditioners (the interface exists, only the simulated one is written), forecasting, training a model from nothing, vector databases, user accounts (one shared passcode opens the dashboard), several buildings, several Pis behind one dashboard, cloud storage.
+**Not in scope for v1:** drivers for real air conditioners (the interface exists, only the simulated one is written), forecasting, training a model from nothing, vector databases, user accounts (one shared passcode opens the dashboard), several buildings, cloud storage.
 
 ## 3. Rules that are never broken
 
@@ -108,9 +118,10 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 - `edge` collects, flags, runs safety rules and drives local alerts. It starts first and restarts on its own (systemd). It must never import `llm`, `gate`, `api` or anything that calls the internet.
 - `api` serves the UI, builds evidence, calls the LLM and runs the gate. It can crash without affecting `edge`.
 - An optional third process, `llama-server`, runs a local model.
-- **Several homes** (`config/homes.yaml`): one `edge` process and one database file per home, one `api` for all. Homes never share a file, so one cannot show another's data.
+- An optional `relay` runs on a Pi and sends its newest live readings to a dashboard elsewhere, with a token. There, the edge process of that home reads them through the `remote` driver and checks them like any other. The Pi's own alarm never waits for this. The relay never sends a simulated reading.
+- **Several homes** (`config/homes.yaml`): one `edge` process and one database file per home, one `api` for all. A home with `live:` has a second pair for its real sensors, called `<home>.live`. Homes never share a file, so one cannot show another's data. Every simulated home has a kitchen and a bathroom.
 
-SQLite in WAL mode is the only link between them, with `busy_timeout` set. Each table has exactly one writing process. (`dev_injections`, for simulated faults only, is written by `api` or the `copilot.dev` tool.) A set temperature goes the same way: `api` writes it, `edge` reads it. There is no message broker. If the kit includes an ESP32 or Arduino, it is just another sensor driver (serial or MQTT) behind the same interface. Wire hazard sensors to the Pi directly, so an alert never depends on Wi-Fi.
+SQLite in WAL mode is the only link between them, with `busy_timeout` set. Each table has exactly one writing process. (`dev_injections`, for simulated faults only, is written by `api`, for a tenant on Demo, or by the `copilot.dev` tool.) A set temperature goes the same way: `api` writes it, `edge` reads it. There is no message broker. If the kit includes an ESP32 or Arduino, it is just another sensor driver (serial or MQTT) behind the same interface. Wire hazard sensors to the Pi directly, so an alert never depends on Wi-Fi.
 
 **Settled choices**
 
@@ -128,6 +139,7 @@ SQLite in WAL mode is the only link between them, with `busy_timeout` set. Each 
 | Tests only | pytest, httpx, gpiozero (mock pins) | Not needed on the Pi |
 | Front-end assets | Vendored in the repo, no CDN | The UI must load offline |
 | Live updates | Server-sent events | One-way is enough |
+| Online version | One Docker container on Render's free plan (`Dockerfile`, `render.yaml`) | All screens and the simulated homes fit in 140 MB. Not used on the Pi. |
 | GPIO | `gpiozero` | `RPi.GPIO` does not work on a Pi 5. Do not hard-code a gpiochip number. |
 | Retrieval | SQL by channel and time window | Telemetry is structured, so embeddings add error and no value |
 
@@ -138,6 +150,7 @@ config/     inventory.sim.yaml
             lexicon.yaml   every quantity we can name, its words and limits
             words.yaml     the only ordinary words a model may use
             rules.yaml  actions.yaml  profile.default.yaml  scenarios.yaml  kpis.yaml
+            demo.yaml   what can be changed in a home on Demo
             inventory.yaml  homes.kit.yaml  (our kit)   homes.yaml  (one entry per home)  messages.yaml  (what a tenant can write about)
 src/copilot/
   contracts/   Pydantic models. Imports nothing else from this package.
@@ -151,9 +164,10 @@ src/copilot/
   llm/         base.py  pipeline.py  prompt.py  template.py  openai_compat.py  gemini.py
                scripted.py  baseline.py (requests for systems A and B)  prompts/
   gate/        gate.py  render.py     Pure functions, no I/O.
-  api/         app.py  service.py  building.py (all homes)  access.py  home.py  photos.py
+  api/         app.py  service.py  building.py (all homes)  access.py  demo.py (tenants' addresses)  home.py  photos.py
     web/       index.html  monitor.js  home3d.js  climate.js  messages.js  offscreen.js   the home monitor
       dashboard/  shared/  vendor/
+  relay.py     a Pi sends its live readings to a dashboard elsewhere
   dev.py       laptop helper: up, inject, export
 eval/       run.py  traces.py  world.py  systems.py  said.py  scorer.py  standalone.py
             questions.yaml  rubric.yaml  attacks.yaml
@@ -252,11 +266,11 @@ controls:
 
 Real equipment that follows a simulated temperature is refused at start.
 
-**Our kit** (`config/inventory.yaml`, `config/homes.kit.yaml`, steps in `deploy/README.md`): everything runs on the Pi. Its touchscreen is Flat 101 with the real DHT11, an MQ-2 on GPIO 18 and a buzzer on GPIO 27. Two phones are the tenants of two simulated homes. The laptop shows the dashboard and can run `llama-server`. The phones and the laptop only open a page, so no link between several edge machines is needed. `COPILOT_HOMES_FILE` picks the list of homes.
+**Our kit** (`config/inventory.yaml`, `config/homes.kit.yaml`, steps in `deploy/README.md`): everything runs on the Pi. Flat 101 has the real DHT11 and an MQ-2 on GPIO 18, for when it is on Live. A buzzer on GPIO 27 is optional. Flats 102 and 201 are always simulated. Any phone or browser is a tenant's screen. The laptop shows the dashboard and can run `llama-server`. The phones and the laptop only open a page, so no link between several edge machines is needed. `COPILOT_HOMES_FILE` picks the list of homes.
 
 - The DHT11 is read through the kernel (`dtoverlay=dht11`), because Python misses many of its messages. Shown in whole degrees: it is only good to ±2 °C.
 - The MQ-2 uses the `gpio_digital` driver and the quantity `gas_threshold_output`: two states, no number. Its output is low when it reacts, and resistors hold the pin low, so a lost wire raises the alert.
-- **Left out on purpose:** MQ-3 and MQ-135 (they cannot name a gas either), the dust sensor (needs an ADC), the flame sensor, PIR, relays (section 2: no driver for a real air conditioner) and ESP32. The DS18B20 is more accurate than the DHT11 (±0.5 °C, from its datasheet), and is the first part to add if the DHT11 keeps failing. The DS3231 clock is only worth adding if the demo has no internet.
+- **Left out on purpose:** the sound sensor, MQ-3 and MQ-135 (they cannot name a gas either), the dust sensor (needs an ADC), the flame sensor, PIR, relays (section 2: no driver for a real air conditioner) and ESP32. The DS18B20 is more accurate than the DHT11 (±0.5 °C, from its datasheet), and is the first part to add if the DHT11 keeps failing. The DS3231 clock is only worth adding if the demo has no internet.
 - `stale_after_s` is 30 s for the DHT11. Single reads often fail, and a room changes slowly. A hazard channel must never be given that much time.
 - A mistake in the file stops the edge process at once, with a message that names the channel. It never runs on a half-understood inventory.
 - A channel that names a gas, CO₂ included, needs `selective: true` and a calibration. A true CO₂ sensor has both. No MQ sensor may be marked selective.
@@ -300,6 +314,8 @@ Real equipment that follows a simulated temperature is refused at start.
 | `asks`, `responses` | api | question or event, where it was asked, evidence pack, raw LLM output, tries, first-pass result, gate result, model, latency |
 | `climate_log` | edge | what each control did, and why |
 | `setpoints` | api | what a person asked for, per room |
+| `home_mode` | api | Demo or Live, in the home's first file only |
+| `remote_readings` | api | the newest reading a Pi sent. The edge process stores it for good |
 | `messages`, `message_replies`, `notices` | api | between tenant and manager |
 | `monitors`, `tenancies`, `service_log` | api | connected screens (hash only), when a tenant moved in, work on sensors |
 | `profile`, `alert_acks` | api | occupant preferences; who has seen an alert (resident, staff) |
@@ -471,6 +487,8 @@ This is a prototype for decision support, not a certified gas alarm. The UI says
 | `PUT /api/home/climate/{zone}` | Set a room's temperature, or switch it off |
 | `GET`/`POST /api/home/messages`, `/read`, `/{id}/reply` | Tell the manager, read answers and notices |
 | `POST /api/pair` | Connect this screen with a code |
+| `GET`/`POST /api/home/demo` | What can be changed on Demo, and change it. Refused on Live. |
+| `POST /api/live/{home}` | A Pi sends its readings. Needs `COPILOT_RELAY_TOKEN`, and is closed without one. |
 | `GET`/`PUT /api/profile` | Occupant preferences |
 | `POST /api/snapshots` | Upload a photo; check type, cap size, strip EXIF |
 | `GET`/`POST`/`DELETE /api/session` | Dashboard sign-in and sign-out |
@@ -484,6 +502,7 @@ With several homes, every endpoint about one home needs `?home=<id>`.
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/building`, `/building/messages`, `/building/sensors`, `/building/monitors` | Every home at once |
+| `PUT /api/building/mode` | Demo or Live, for one home or several |
 | `POST /api/building/notices` | A notice to some or all homes |
 | `POST /api/messages/{id}/state`, `/reply` | Work on a message. A reply can be a private note. |
 | `POST /api/pairing`, `DELETE /api/monitors/{id}`, `POST /api/new-tenant` | Screens and tenants |
@@ -494,7 +513,6 @@ With several homes, every endpoint about one home needs `?home=<id>`.
 | `GET /api/sensors`, `/api/answers`, `/api/answers/{response_id}` | Engineer pages: configuration and raw rows; how an answer was made |
 | `POST /api/compare` | The same question with and without our checks. Needs a model. |
 | `GET /api/kpis` | KPI definitions and the last saved run of `eval/`. Works nothing out. |
-| `GET /api/dev/scenarios`, `POST /api/dev/inject` | Simulated faults. Refused for live channels. |
 
 The passcode is `COPILOT_PASSCODE` in `.env`. Without one the dashboard stays closed. Five wrong tries a minute are allowed. The session is an HttpOnly, SameSite=Strict cookie. **Traffic is plain HTTP,** so use `--host 0.0.0.0` only on a network we trust.
 
@@ -583,7 +601,7 @@ That is 17: 3 from the brief, 7 from the proposal, 2 from our design review and 
 
 **M4. Evaluation.** Freeze questions and rubric, run A, B, C1 and C2, do the human audit.
 
-**M5. Demo.** Try `deploy/setup.sh` on the Pi. Check the 3D view's speed on our Pi. Rehearse with Wi-Fi off. Record a backup video. Check that a cold boot reaches a working UI unattended.
+**M5. Submission, 2026-12-29:** the repository, with `README.md` and the online version. Then, on the Pi: try `deploy/setup.sh` on the Pi. Check the 3D view's speed on our Pi. Rehearse with Wi-Fi off. Record a backup video. Check that a cold boot reaches a working UI unattended.
 
 If time runs short, cut in this order: sound, local LLM, Pi camera, multi-zone. **Never cut** the gate, the safety path or the evaluation.
 
