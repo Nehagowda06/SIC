@@ -32,11 +32,12 @@ main { grid-row: 3; display: grid; grid-template-columns: minmax(0, 1.4fr) minma
 #labels span { font-size: 1.05rem; font-weight: 640; font-variant-numeric: tabular-nums; }
 #flat { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; color: var(--ink-2); }
 #map-buttons { position: absolute; right: .4rem; bottom: .3rem; z-index: 2; display: flex; gap: .5rem; }
-#time { display: flex; align-items: center; gap: .8rem; }
+#time { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .8rem; }
 #time label { font-weight: 560; }
 #time output { min-width: 7.4rem; font-weight: 640; }
-/* The bar is the last hour: each point has the colour of the temperature at that time. */
-#back { appearance: none; flex: 1; min-width: 0; max-width: 22rem; height: 2.7rem; margin: 0; background: none; cursor: pointer; }
+#span { padding: .45rem .5rem; border: 0; border-radius: .7rem; background: var(--inset); color: inherit; font: inherit; }
+/* The bar is the time chosen: each point has the colour of the temperature at that time. */
+#back { appearance: none; flex: 1; min-width: 8rem; max-width: 22rem; height: 2.7rem; margin: 0; background: none; cursor: pointer; }
 #back::-webkit-slider-runnable-track { height: .85rem; border-radius: 99rem; background: var(--hour, var(--inset)); }
 #back::-moz-range-track { height: .85rem; border-radius: 99rem; background: var(--hour, var(--inset)); }
 #back::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; margin-top: -.33rem; border-radius: 50%; background: #fff; border: 3px solid var(--ink); }
@@ -219,3 +220,18 @@ dialog .buttons .pill { flex: 1; }
 .demo-step output { min-width: 3.6rem; text-align: center; font-size: 1.35rem; font-weight: 680; font-variant-numeric: tabular-nums; }
 .demo { border: 2px solid var(--sim); }
 .demo > .buttons { margin-top: .6rem; }
+
+/* a suggestion that waits for a yes */
+.offer { display: grid; gap: .35rem; }
+.offer + .offer { margin-top: 1rem; }
+.offer h3 { margin: 0; font-size: 1.15rem; }
+.yes-no { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+.yes-no .pill:not(.dark) { background: var(--inset); }
+
+/* How sure we are. The words say it; the mark only repeats it. */
+.sure:not(:empty)::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .4rem; border-radius: 50%; background: var(--right); }
+.sure.fairly::before { background: linear-gradient(90deg, var(--right) 50%, transparent 50%); outline: 1px solid var(--right); }
+.sure.unsure { color: var(--ink); font-weight: 600; }
+.sure.unsure::before { background: none; outline: 1.5px dashed var(--ink-2); }
+ul.plain { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
+input[type="radio"] { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--blue); }

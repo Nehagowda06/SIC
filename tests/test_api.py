@@ -56,6 +56,7 @@ RESIDENT = {
     ("PUT", "/api/home/climate/{zone_id}"), ("GET", "/api/home/messages"), ("POST", "/api/home/messages"),
     ("GET", "/api/home/demo"), ("POST", "/api/home/demo"), ("POST", "/api/live/{home_id}"),   # the last needs a token
     ("POST", "/api/home/messages/read"), ("POST", "/api/home/messages/{message_id}/reply"), ("POST", "/api/pair"),
+    ("PUT", "/api/home/auto"), ("PUT", "/api/home/switch/{switch_id}"), ("POST", "/api/home/ask/{ask_id}/allow"),
 }
 STAFF = [
     ("GET", "/api/state"), ("GET", "/api/stream"), ("GET", "/api/overview"), ("GET", "/api/inventory"),
@@ -201,7 +202,7 @@ def test_someone_ill_gets_fixed_steps_and_no_readings(monitor):
 
 @pytest.mark.parametrize("question, says", [
     ("Why is the kitchen humid?", "There are no sensors in the kitchen."),
-    ("Set the AC to 16 degrees please", "I cannot set or switch anything."),
+    ("Set the AC to 16 degrees please", "I set or switch something only when you say yes."),
     ("Tell me a joke", "I can only answer questions about this home.")])
 def test_a_question_we_cannot_take_gets_one_direct_reply(monitor, question, says):
     a = monitor.post("/api/home/ask", json={"question": question}).json()

@@ -4,4 +4,5 @@ temp_min_c: 22
 temp_max_c: 26
 rh_min_pct: 40
 rh_max_pct: 60
+co2_max_ppm: 1500
 equipment: [window, fan, ac]

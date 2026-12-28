@@ -83,6 +83,8 @@ a.pill { display: inline-flex; text-decoration: none; }
 .segments { display: flex; padding: .25rem; border-radius: 99rem; background: var(--card); box-shadow: var(--lift); }
 .segments button { flex: 1; min-height: 2.4rem; padding: .2rem 1rem; border: 0; border-radius: 99rem; background: none; color: var(--ink-2); font-weight: 600; }
 .segments button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.segments.pairs { display: grid; grid-template-columns: 1fr 1fr; border-radius: 1.5rem; }
+.segments.pairs button { padding-inline: .5rem; line-height: 1.15; }
 
 /* Words in a row; the chosen one is dark and sits on a pill. */
 .tabs { display: flex; gap: .2rem; overflow-x: auto; scrollbar-width: none; }

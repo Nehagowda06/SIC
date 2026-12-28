@@ -7,10 +7,11 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from copilot.contracts import (
-    ChannelConfig, EvidenceItem, EvidencePack, Flag, Inventory, Observation,
+    Certainty, CertaintyRule, ChannelConfig, EvidenceItem, EvidencePack, Flag, Inventory, Observation,
     Origin, Profile, Quality,
 )
 from copilot.policy import Policy
+from copilot.policy.certainty import certainty_of
 from copilot.policy.climate import dew_point_c, heat_index_c
 from copilot.policy.conditions import active_conditions
 from copilot.policy.text import unit_label
@@ -33,6 +34,9 @@ INVALID_REASONS = {
 }
 
 
+DOUBT_KEEPS_S = 180          # judged about once a minute, and again when the value moves
+
+
 @dataclass
 class ChannelNow:
     """The state of one channel at the moment of asking."""
@@ -45,6 +49,10 @@ class ChannelNow:
     age_s: float | None = None           # of `current`, else of `last_good`
     reason: str | None = None
     origin: Origin | None = None
+    certainty: Certainty | None = None   # how sure our own network is (quality/doubt.py)
+    low: float | None = None
+    high: float | None = None
+    wrong: float | None = None
 
 
 def duration(seconds: float) -> str:
@@ -72,7 +80,8 @@ def before(pack: EvidencePack) -> Route:
                  wants_trend=any(i.metric == "trend" for i in pack.items))
 
 
-def channel_now(store, channel: ChannelConfig, zone_id: str, boot_id: str, now_ns: int) -> ChannelNow:
+def channel_now(store, channel: ChannelConfig, zone_id: str, boot_id: str, now_ns: int,
+                rule: CertaintyRule) -> ChannelNow:
     """STALE and MISSING are worked out here. They are never stored on a reading."""
     rows = store.recent(channel.channel_id, boot_id, limit=1)
     if rows and rows[0].quality == Quality.INVALID:         # rarely needed, and 30 times the work
@@ -86,6 +95,10 @@ def channel_now(store, channel: ChannelConfig, zone_id: str, boot_id: str, now_n
     if good and age <= channel.stale_after_s:
         state.current = good
         state.status = good.quality.value
+        d = store.doubt(channel.channel_id, boot_id) if not channel.hazard and channel.accuracy else None
+        if d and now_ns - d["mono_ns"] < DOUBT_KEEPS_S * 1e9:
+            state.low, state.high, state.wrong = min(d["low"], good.value), max(d["high"], good.value), d["wrong"]
+            state.certainty = certainty_of(d["low"], d["high"], d["wrong"], channel.accuracy, channel.resolution, rule, good.flags)
         return state
     newest_age = (now_ns - newest.mono_ns) / 1e9
     if newest_age > channel.stale_after_s:
@@ -96,10 +109,11 @@ def channel_now(store, channel: ChannelConfig, zone_id: str, boot_id: str, now_n
     return state
 
 
-def zone_values(channels: list[ChannelNow], zone_id: str) -> dict[str, float]:
+def zone_values(channels: list[ChannelNow], zone_id: str, doubted: bool = False) -> dict[str, float]:
+    """What may be judged as too warm, too damp and so on. A reading we are not sure about is left out, unless `doubted`."""
     values: dict[str, float] = {}
     for c in channels:
-        if c.zone_id == zone_id and c.current is not None:
+        if c.zone_id == zone_id and c.current is not None and (doubted or c.certainty != "unsure"):
             values.setdefault(c.channel.measurand, c.current.value)
     return values
 
@@ -110,6 +124,7 @@ class PackBuilder:
         self.store, self.inv, self.policy, self.profile = store, inventory, policy, profile
         self.boot_id, self.now_ns, self.now_utc, self.clock_ok = boot_id, now_ns, now_utc, clock_ok
         self.lex = policy.lexicon
+        self.equipment = list(dict.fromkeys([*profile.equipment, *inventory.equipment]))    # listed, or connected here
         self.items: list[EvidenceItem] = []
         self._derived_rows: list[dict] = []
 
@@ -148,9 +163,9 @@ class PackBuilder:
         """
         r = focus or route(question, self.inv, self.lex, before(earlier) if earlier else None,
                            photo=photo is not None)
-        self._settings, self._targets = self.store.climate(), self.store.setpoints()
+        self._settings, self._targets = self.store.climate(), self.store.targets()
         channels = [
-            channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns)
+            channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns, self.policy.rules.certainty)
             for d in self.inv.devices if d.zone_id in r.zones for c in d.channels
         ]
 
@@ -161,6 +176,8 @@ class PackBuilder:
             if t is not None and h is not None:
                 values["heat_index"] = heat_index_c(t, h)
             conditions[z] = active_conditions(self.policy.rules, values, self.profile)
+        # A reading we are not sure about never supports advice, but it can still speak against some.
+        perhaps = {cid for z in r.zones for cid in active_conditions(self.policy.rules, zone_values(channels, z, doubted=True), self.profile)}
 
         for rid in r.reports:
             report = self.lex.occupant_reports[rid]
@@ -176,7 +193,7 @@ class PackBuilder:
         for q in r.abstain_on:
             self._not_measurable(q, r)
 
-        reasons = self._actions(r, conditions)
+        reasons = self._actions(r, conditions, perhaps)
         if reasons or r.general or "comfort_rating" in r.abstain_on:
             self._profile_item()
 
@@ -186,7 +203,7 @@ class PackBuilder:
         gas = any(a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in alerts)
         # An answer with no reading in it still comes from a real or a simulated home.
         origins = {c.origin for c in channels or [
-            channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns) for d in self.inv.devices for c in d.channels]
+            channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns, self.policy.rules.certainty) for d in self.inv.devices for c in d.channels]
             if c.origin}
         if self._derived_rows:
             self.store.add_derived(self._derived_rows)
@@ -252,6 +269,7 @@ class PackBuilder:
             value=o.value, unit=ch.unit, decimals=ch.decimals, accuracy=ch.accuracy,
             state_label=(ch.state_labels or {}).get(int(o.value)), age_s=round(c.age_s, 1),
             quality=o.quality, flags=o.flags, caveats=self._caveats(quantity, o.flags),
+            certainty=c.certainty, low=c.low, high=c.high, wrong=c.wrong,
             origin=o.origin, obs_first=o.id, obs_last=o.id)
         if not ch.state_labels:
             self._history(c, quantity, name, r)
@@ -272,6 +290,7 @@ class PackBuilder:
             kind="derived", quantity=quantity, channel_ids=[ch.channel_id], zone_id=c.zone_id, unit=ch.unit,
             decimals=ch.decimals, window_s=window_s, n_used=len(w.points), n_excluded=w.n_excluded,
             quality=Quality.DEGRADED if w.flags else Quality.VALID, flags=sorted(w.flags),
+            certainty="unsure" if c.certainty == "unsure" else None,      # past readings are not judged one by one
             caveats=self._caveats(quantity, w.flags), origin=c.origin, obs_first=w.first_id, obs_last=w.last_id)
         min_change = ch.trend_min_change if ch.trend_min_change is not None else 3 * ch.resolution
         change, direction = derive.trend(w, min_change)
@@ -308,6 +327,7 @@ class PackBuilder:
                 kind="derived", quantity=q, metric=q, channel_ids=ids, zone_id=zone_id, value=value,
                 unit="degC", decimals=max(t.channel.decimals, h.channel.decimals), n_used=2, n_excluded=0,
                 age_s=round(max(t.age_s, h.age_s), 1), quality=Quality.DEGRADED if flags else Quality.VALID,
+                certainty="unsure" if "unsure" in (t.certainty, h.certainty) else None,
                 flags=flags, caveats=self._caveats(q, flags), origin=t.origin, obs_first=obs[0], obs_last=obs[1])
             self._record(q, ids, value, *obs, 2, 0)
 
@@ -332,12 +352,12 @@ class PackBuilder:
         if quantity == "room_without_sensors":
             return f"There are no sensors {' or '.join(r.no_sensors)}. I can only tell you about: {listed}."
         if quantity == "command":
-            return "I cannot set or switch anything. " + (
-                "You can set the temperature yourself, with + and −." if self.inv.controls
+            return "I set or switch something only when you say yes. " + (
+                "You can also do it yourself, on the page of each room." if self.inv.controls or self.inv.switches
                 else "Nothing in this home can be set from here.")
         return f"I can only answer questions about this home. I have sensors in: {listed}."
 
-    def _actions(self, r: Route, conditions: dict[str, list[str]]) -> dict[str, str]:
+    def _actions(self, r: Route, conditions: dict[str, list[str]], perhaps: set[str]) -> dict[str, str]:
         """Which actions are allowed right now, and the condition that allows each."""
         if not r.wants_advice:
             return {}
@@ -346,7 +366,7 @@ class PackBuilder:
         reports = [self.lex.occupant_reports[x] for x in r.reports]
         # "I feel too hot" in a room below the saved range: believe the person, not the range.
         felt = {a for x in reports if x.outranks_range for a in x.actions}
-        avoid = {a for ids in conditions.values() for cid in ids for a in self.policy.rules.conditions[cid].avoid} - felt
+        avoid = {a for cid in perhaps.union(*conditions.values()) for a in self.policy.rules.conditions[cid].avoid} - felt
         # What the equipment already does is not worth suggesting.
         doing = {self._settings.get(z, {}).get("doing") for z in r.zones}
         avoid |= {a for a, d in (("ac_cooling", "cooling"), ("use_heater", "heating")) if d in doing}
@@ -363,11 +383,11 @@ class PackBuilder:
                 reasons.setdefault(a, self.lex.occupant_reports[rid].label)
         return {
             a: why for a, why in reasons.items()
-            if a not in avoid and self.policy.actions.actions[a].requires in (None, *self.profile.equipment)}
+            if a not in avoid and self.policy.actions.actions[a].requires in (None, *self.equipment)}
 
     def _profile_item(self) -> None:
         p, c, h = self.profile, unit_label("degC", self.lex), unit_label("pct", self.lex)
-        has = ", ".join(e.replace("_", " ") for e in p.equipment) or "none listed"
+        has = ", ".join(e.replace("_", " ") for e in self.equipment) or "none listed"
         self._add(kind="profile", label="Your preferences", text=(
             f"{p.temp_min_c:g} to {p.temp_max_c:g} {c}, {p.rh_min_pct:g} to {p.rh_max_pct:g} {h} humidity. "
             f"Equipment: {has}."))

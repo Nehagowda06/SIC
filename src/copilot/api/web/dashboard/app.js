@@ -3,7 +3,7 @@ import { barButtons, closePopups, icon, sign, toast } from "../shared/ui.js";
 import { climatePlot, shortUnit, sparkline, zoneColour } from "./charts.js";
 import { answerView, flagLabel } from "./answers.js";
 import { ENGINEER } from "./engineer.js";
-import { BUILDING, HEALTH, commonMode, drawHomes, drawModes, messagesChanged, modeSwitch, setMode, setUp } from "./building.js";
+import { BUILDING, HEALTH, SOURCES, commonMode, drawHomes, drawModes, messagesChanged, modeSwitch, setMode, setUp } from "./building.js";
 import { at, choose, homeId, withHome } from "./here.js";
 
 const $ = (id) => document.getElementById(id);
@@ -61,7 +61,7 @@ MODES.engineer.pages = { signals: MODES.engineer.pages.signals, ...oneHome };
 MODES.engineer.all.kpis = kpis;
 
 const pagesOf = (mode) => ({ ...MODES[mode].all, ...MODES[mode].pages });
-const allowed = (page) => (page === "homes" ? several() : page !== "modes" || building.homes.some((x) => x.can_choose || x.mode === "demo"));
+const allowed = (page) => (page === "homes" ? several() : page !== "modes" || building.homes.some((x) => x.modes.length > 1 || x.mode === "demo"));
 const modeOf = (page) => Object.keys(MODES).find((m) => page in pagesOf(m) && allowed(page));
 const firstPage = (mode) => Object.keys(pagesOf(mode)).find((p) => (mode === "manager" && !several() ? p === "overview" : allowed(p)));
 function openHome(id, page = "overview") {
@@ -105,7 +105,7 @@ function route() {
     onclick: () => { location.hash = firstPage(id); } }, m.label)));
   document.body.dataset.about = one ? "home" : "all";
   drawSide(page, mode);
-  put($("bar"), barButtons(pages.map(([id, [label, name]]) => [id, label, name]), page, (id) => { location.hash = id; }, { messages: newMessages() }));
+  put($("bar"), barButtons(pages.map(([id, [label, name]]) => [id, id === "modes" ? "Sources" : label, name]), page, (id) => { location.hash = id; }, { messages: newMessages() }));
   scrollTo(0, 0);
   if (state) draw();
   load?.().catch(showError);
@@ -127,7 +127,7 @@ function connect() {
     if (!streamUp) { streamUp = true; notice(""); }
     const before = health?.mode;
     ({ health, state, building } = JSON.parse(e.data));
-    if (before && before !== health.mode) {        // somebody put this home on Demo or on Live
+    if (before && before !== health.mode) {        // somebody changed where this home's readings come from
       const now = { health, state };
       forget();
       ({ health, state } = now);
@@ -158,14 +158,14 @@ function gasWatch() {
 }
 
 let sourceKey = "";
-function drawSource() {                            // Demo or Live for every home. One by one is on its own page.
-  const can = building.homes.filter((x) => x.can_choose), key = JSON.stringify(can.map((x) => x.mode).sort());
+function drawSource() {                            // Where the readings come from, for every home. One by one is on its own page.
+  const can = building.homes.filter((x) => x.modes.length > 1), key = JSON.stringify(can.map((x) => x.mode).sort());
   $("source").hidden = !can.length;
   if (key === sourceKey) return;
   sourceKey = key;
-  const on = can.filter((x) => x.mode === "live").length, mode = commonMode(can);
-  put($("source"), modeSwitch(mode, (next) => setMode(next, can.map((x) => x.home_id))),
-    mode === null && h("p", { class: "quiet" }, `${on} on Live, ${can.length - on} on Demo`));
+  const mode = commonMode(can);
+  put($("source"), modeSwitch(mode, (next) => setMode(next, can.map((x) => x.home_id)), can[0].modes),
+    mode === null && h("p", { class: "quiet" }, Object.keys(SOURCES).map((m) => [can.filter((x) => x.mode === m).length, SOURCES[m][0]]).filter(([n]) => n).map(([n, name]) => `${n} on ${name}`).join(", ")));
 }
 
 let postKey = null;
@@ -306,8 +306,8 @@ function drawSettings() {
   settingsKey = key;
   const list = Object.entries(state.climate);
   $("settings").hidden = !list.length;
-  put($("settings"), h("h2", {}, "Set temperatures"), h("p", { class: "quiet" }, "People set these on their own screen."),
-    h("table", {}, h("tbody", {}, list.map(([zone, c]) => h("tr", {}, h("th", { scope: "row" }, zoneLabel(zone)), h("td", {}, c.target_c === null ? "Not set" : `${c.target_c}°`), h("td", {}, `${sentence(c.label)}: ${DOING[c.doing].toLowerCase()}`), h("td", {}, c.reason ?? ""))))));
+  put($("settings"), h("h2", {}, "Set temperatures"), h("p", { class: "quiet" }, "People set these on their own screen, or turn on Auto there."),
+    h("table", {}, h("tbody", {}, list.map(([zone, c]) => h("tr", {}, h("th", { scope: "row" }, zoneLabel(zone)), h("td", {}, `${c.target_c === null ? "Not set" : `${c.target_c}°`}${c.auto ? ", Auto" : ""}`), h("td", {}, `${sentence(c.label)}: ${DOING[c.doing].toLowerCase()}`), h("td", {}, c.reason ?? ""))))));
 }
 
 const minutes = (n) => (n < 90 ? `${n} min` : `${(n / 60).toFixed(1)} h`);

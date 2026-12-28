@@ -13,6 +13,7 @@ EvidenceKind = Literal[
 ]
 PartOfDay = Literal["morning", "afternoon", "evening", "night"]
 Direction = Literal["rising", "falling", "no_clear_trend"]
+Certainty = Literal["sure", "fairly", "unsure"]
 
 
 class EvidenceItem(BaseModel):
@@ -30,6 +31,11 @@ class EvidenceItem(BaseModel):
     decimals: int = 1
     state_label: str | None = None       # for on/off channels; for a setting, what the equipment is doing
     accuracy: float | None = None
+
+    certainty: Certainty | None = None   # from our own network (quality/doubt.py). None: not worked out
+    low: float | None = None             # nine times in ten the true value is between these two
+    high: float | None = None
+    wrong: float | None = None           # chance that the sensor is off by more than its datasheet allows
 
     window_s: int | None = None
     direction: Direction | None = None   # only for trends, whose value is the change over the window

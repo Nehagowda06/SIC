@@ -16,6 +16,19 @@ NOTES = {
 }
 
 
+SURE = {"sure": "Quite sure.", "fairly": "Fairly sure.", "unsure": "Not sure. The sensor may be wrong."}
+
+
+def how_sure(certainty: str | None, low: float | None, high: float | None, unit: str | None, policy: Policy) -> str | None:
+    """Our own wording, from our own network's numbers. No model writes this."""
+    if certainty is None:
+        return None
+    if low is None or high is None:
+        return SURE[certainty]
+    decimals = 1 if unit == "degC" else 0
+    return f"{SURE[certainty]} Most likely between {low:.{decimals}f} and {format_value(high, unit, decimals, policy)}."
+
+
 def format_value(value: float, unit: str | None, decimals: int, policy: Policy) -> str:
     label = unit_label(unit, policy.lexicon)
     number = f"{value:.{decimals}f}"
@@ -48,6 +61,8 @@ def template_text(claim: Claim, item: EvidenceItem, policy: Policy) -> str:
         verb = "rose" if item.direction == "rising" else "fell"
         return f"{subject} {verb} by about {format_value(abs(item.value), item.unit, item.decimals, policy)} {minutes}."
     shown = format_value(item.value, item.unit, item.decimals, policy)
+    if item.kind == "measured" and item.certainty == "unsure":
+        return f"The sensor says that {subject[0].lower()}{subject[1:]} is {shown}, but I am not sure that is right."
     if item.metric in ("mean", "min", "max"):
         word = {"mean": "averaged", "min": "was at its lowest at", "max": "was at its highest at"}[item.metric]
         return f"{subject} {word} {shown} over the last {round(item.window_s / 60)} min."
@@ -66,7 +81,14 @@ def render(claim: Claim, text: str, items: list[EvidenceItem], pack: EvidencePac
     else:
         for item in items:
             caveats += [c for c in item.caveats if c not in caveats]
+    text = text.replace("CO2", "CO₂").replace("PM2.5", "PM₂.₅")        # the gate reads them folded, people should not
+    # Several sensors behind one statement: say how sure we are about the weakest.
+    level = {"unsure": 2, "fairly": 1, "sure": 0}
+    judged = [i for i in items if i.certainty] if claim.type in ("measurement", "derived", "trend") else []
+    weakest = max(judged, key=lambda i: level[i.certainty], default=None)
     return RenderedClaim(type=claim.type, text=text, evidence=claim.evidence, caveats=caveats,
+                         certainty=weakest.certainty if weakest else None,
+                         how_sure=how_sure(weakest.certainty, weakest.low, weakest.high, weakest.unit, policy) if weakest else None,
                          note=note, quantity=claim.quantity,
                          minor=any(i.kind == "unavailable" and i.metric == "trend" for i in items))
 

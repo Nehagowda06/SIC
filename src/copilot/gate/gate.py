@@ -89,9 +89,14 @@ def _judge(claim: Claim, pack: EvidencePack, inv: Inventory, policy: Policy, adv
         or _g5_value(claim, items)
         or _g8_direction(claim, items)
         or _g10_action(claim, pack, policy, advice_so_far)
+        or _g13_sure(claim, items)
     )
     if fail:
         return reject(fail)
+    if claim.type == "measurement" and any(i.certainty == "unsure" for i in items):
+        # A model may not state a reading as a fact when we are not sure of it ourselves.
+        return Decision(status="accept_templated", rule="G13", detail="we are not sure about this reading", claim=claim,
+                        rendered=render(claim, template_text(claim, items[0], policy), items, pack, policy))
 
     wording = _wording(claim, items, pack, inv, policy)
     if claim.type == "hypothesis":
@@ -219,6 +224,17 @@ def _g10_action(claim: Claim, pack: EvidencePack, policy: Policy, advice_so_far:
         return "G10", f"{claim.action_id!r} is not allowed right now"
     if advice_so_far >= policy.rules.max_recommendations:
         return "G10", "too many recommendations"
+    return None
+
+
+def _g13_sure(claim: Claim, items: list[EvidenceItem]) -> Fail:
+    """Nothing is explained or advised because of a reading that may well be wrong."""
+    doubted = [i.handle for i in items if i.certainty == "unsure"]
+    if claim.type == "hypothesis" and doubted:
+        return "G13", f"explains {', '.join(doubted)}, which may be wrong"
+    if claim.type == "recommendation" and doubted and not any(
+            i.kind in NEEDS_ONE["recommendation"] and i.certainty != "unsure" for i in items):
+        return "G13", f"rests only on {', '.join(doubted)}, which may be wrong"
     return None
 
 

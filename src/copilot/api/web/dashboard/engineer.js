@@ -49,6 +49,7 @@ async function loadSensors() {
       h("div", { class: "inside" }, checkList(x),
         facts([["Measures", c.measurand.replaceAll("_", " ")], ["Unit", c.unit], ["Driver", x.driver], ["Wiring", flat(x.bus) || "None, simulated"],
           ["Read every", `${x.interval_s} s, gives up after ${x.timeout_s} s`], ["Range", c.range.join(" to ")], ["Accuracy", c.accuracy === null ? "Not stated" : `± ${c.accuracy}`],
+          ["Our own network", x.doubt ? `${x.doubt.low.toFixed(1)} to ${x.doubt.high.toFixed(1)} for a reading of ${x.doubt.value.toFixed(1)}. ${Math.round(x.doubt.wrong * 100)}% chance that the sensor is off by more than its accuracy` : "No judgement for this sensor"],
           ["Resolution", c.resolution], ["Too old after", `${c.stale_after_s} s`], ["Stuck after", c.stuck_after_s ? `${c.stuck_after_s} s without change` : "Not checked"],
           ["Drift check", c.drift ? flat(c.drift) : "Not set up"], ["Warm-up", c.warmup_s ? `${c.warmup_s} s` : "None"], ["First-use burn-in", c.burn_in_s ? (x.burn_in_done ? "Done" : `${c.burn_in_s / 3600} h needed, not recorded`) : "Not needed"],
           ["Calibration", x.calibration_values ? flat(x.calibration_values) : { none: "None", factory: "Factory", field: "Expected here, not recorded" }[c.calibration]],
@@ -64,7 +65,8 @@ async function loadSensors() {
 const RULE = {
   G1: "Not in the agreed format", G2: "Cites evidence that does not exist", G3: "Wrong kind of evidence", G4: "This sensor may not claim that",
   G5: "Number or unit does not match", G6: "Out of date, or a different time window", G7: "The reading failed its checks", G8: "Trend does not match",
-  G9: "Wording replaced by ours", G10: "Action not allowed right now", G11: "Added: something that cannot be known", G12: "Not acceptable as a possible cause",
+  G9: "Wording replaced by ours", G10: "Action not allowed right now", G11: "Added: something that cannot be known",
+  G12: "Not acceptable as a possible cause", G13: "Not sure about the reading",
 };
 const FROM = { monitor: "Resident", dashboard: "Dashboard", event: "Noticed by itself" };
 

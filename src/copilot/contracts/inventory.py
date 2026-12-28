@@ -192,6 +192,23 @@ class ControlConfig(_Strict):
         return self
 
 
+class SwitchConfig(_Strict):
+    """Something in a room that is on or off. The same rules as for a control: a person decides, the edge process switches."""
+
+    switch_id: str
+    zone_id: str
+    label: str                                        # as it reads inside a sentence: "exhaust fan"
+    kind: Literal["fan", "exhaust_fan", "fresh_air_fan", "dehumidifier", "humidifier"]      # `requires` in actions.yaml
+    driver: str
+    bus: dict[str, Any] = {}
+    options: dict[str, Any] = {}
+
+    @field_validator("driver")
+    @classmethod
+    def _driver_is_a_module_name(cls, v: str) -> str:
+        return _module_name(v)
+
+
 class Inventory(_Strict):
     site_id: str
     emergency_number: str = Field(min_length=1)  # required on purpose, no default
@@ -199,6 +216,7 @@ class Inventory(_Strict):
     outputs: list[OutputConfig] = Field(min_length=1)
     devices: list[DeviceConfig] = Field(min_length=1)
     controls: list[ControlConfig] = []
+    switches: list[SwitchConfig] = []
 
     @model_validator(mode="after")
     def _unique_and_known(self):
@@ -220,10 +238,25 @@ class Inventory(_Strict):
                            if x.channel_id == c.channel_id), None)
             if source is None or source.measurand != "air_temperature":
                 raise ValueError(f"{c.control_id}: channel_id must be a temperature channel in the same room")
+        ids = [c.control_id for c in self.controls] + [w.switch_id for w in self.switches]
+        if len(set(ids)) != len(ids):
+            raise ValueError("duplicate control_id or switch_id")
+        if len({(w.zone_id, w.kind) for w in self.switches}) != len(self.switches):
+            raise ValueError("a room can have only one switch of each kind")
+        for w in self.switches:
+            if w.zone_id not in self.zones:
+                raise ValueError(f"{w.switch_id}: unknown zone_id {w.zone_id!r}")
         return self
 
     def control_of(self, zone_id: str) -> ControlConfig | None:
         return next((c for c in self.controls if c.zone_id == zone_id), None)
+
+    @property
+    def equipment(self) -> list[str]:
+        """What is connected here, by the names actions.yaml uses."""
+        can = {x for c in self.controls for x in c.can}
+        return [*(e for e, x in (("ac", "cool"), ("heater", "heat")) if x in can),
+                *dict.fromkeys(w.kind for w in self.switches)]
 
     @property
     def channels(self) -> list[ChannelConfig]:

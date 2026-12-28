@@ -44,7 +44,7 @@ class TemplateProvider:
         rules = self._policy.rules.conditions
         because = {b.quantity for c in pack.active_conditions for b in rules[c].all}
         cited = [i.handle for i in pack.items
-                 if i.kind == "occupant_report" or (i.kind in ("measured", "derived") and i.quantity in because
+                 if i.kind == "occupant_report" or (i.kind in ("measured", "derived") and i.quantity in because and i.certainty != "unsure"
                                                     and i.metric != "trend")]
         if not cited:
             return

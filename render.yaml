@@ -1,4 +1,8 @@
 # The online version on Render's free plan. README.md, "Put it online", has the steps.
+databases:
+  - name: avexa-history               # the room history of the last week. A free one is deleted 30 days after it was made
+    plan: free
+    ipAllowList: []                   # only our own service can reach it
 services:
   - type: web
     name: avexa-copilot
@@ -10,3 +14,5 @@ services:
         generateValue: true
       - key: COPILOT_PROVIDER         # built-in answers. "gemini" needs a GEMINI_API_KEY too: add it on Render, never here
         value: template
+      - key: COPILOT_HISTORY_URL
+        fromDatabase: {name: avexa-history, property: connectionString}

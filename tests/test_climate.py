@@ -4,7 +4,7 @@ import pytest
 from conftest import CONFIG
 from test_collector import edge, gas, spy  # noqa: F401  (fixtures and a helper)
 
-from copilot.contracts import ControlConfig, Inventory
+from copilot.contracts import ControlConfig, Inventory, Origin
 from copilot.edge.climate import GAS, UNKNOWN, Thermostat
 from copilot.edge.collector import Edge
 from copilot.edge.outputs import Outputs
@@ -161,6 +161,45 @@ def test_the_simulated_room_really_cools(inv):
     assert first - sensor.read()[0].value < MOST_MOVED_C + 1
 
 
+# ------------------------------------------------------------------------- switches
+
+@pytest.fixture
+def flat(policy, db, clock):
+    e = Edge(load_inventory(CONFIG / "inventory.sim-flat.yaml", policy.lexicon), policy, db, clock=clock, outputs=Outputs([]))
+    clock.now_s += 20
+    yield e
+    e.store.close()
+
+
+def test_a_switch_follows_a_person_and_stays_put_during_a_gas_alert(flat, clock, db):
+    fan = next(w for w in flat.climate.switches if w.config.switch_id == "living-fan")
+    fan.driver = Recorder()
+    fan.driver.apply = lambda on: fan.driver.sent.append(on)
+    with ApiStore(db) as s:
+        s.add_switch_wish("living-fan", True)
+        flat.climate.step(flat.store)
+        assert s.switches()["living-fan"]["doing"] == "on" and fan.driver.sent == [True]
+        gas(flat, clock, 0.4, 0.4, 0.4)
+        s.add_switch_wish("living-fan", False)
+        flat.climate.step(flat.store)
+        flat.climate.finish()
+        assert s.switches()["living-fan"]["doing"] == "held" and fan.driver.sent == [True]
+
+
+def test_the_simulated_exhaust_fan_dries_the_bathroom(flat, clock, db):
+    with ApiStore(db) as s:
+        s.add_switch_wish("bathroom-exhaust", True)
+    flat.climate.step(flat.store)
+    assert flat._drivers["sim-climate-bathroom"]._push["bathroom.rh"] < 0
+
+
+def test_simulated_equipment_is_refused_beside_real_sensors(policy, db, clock, monkeypatch):
+    inv = load_inventory(CONFIG / "inventory.sim-flat.yaml", policy.lexicon)
+    monkeypatch.setattr("copilot.sensors.registry.origin_of", lambda name: Origin.LIVE)
+    with pytest.raises(ValueError, match="simulated"):
+        Edge(inv, policy, db, clock=clock, outputs=Outputs([]))
+
+
 # ---------------------------------------------------------------------- the inventory
 
 def test_a_control_must_work_from_a_temperature_in_its_own_room(inv):
@@ -179,7 +218,8 @@ def test_real_equipment_never_follows_a_simulated_temperature(inv, policy, db, c
         Edge(inv, policy, db, clock=clock, outputs=Outputs([]))
 
 
-@pytest.mark.parametrize("name", ["inventory.sim.yaml", "inventory.sim-flat.yaml", "inventory.sim-studio.yaml", "inventory.sim-family.yaml"])
+@pytest.mark.parametrize("name", ["inventory.sim.yaml", "inventory.sim-flat.yaml", "inventory.sim-studio.yaml", "inventory.sim-family.yaml",
+                                  "inventory.board-flat.yaml", "inventory.board-studio.yaml", "inventory.board-family.yaml"])
 def test_every_simulated_home_starts(name, policy, db, clock):
     e = Edge(load_inventory(CONFIG / name, policy.lexicon), policy, db, clock=clock, outputs=Outputs([]))
     assert e.climate.thermostats

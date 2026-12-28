@@ -21,11 +21,14 @@ from copilot.contracts import (
     DeviceConfig, Flag, FlagDetail, Inventory, Origin, Quality, RawReading, quality_of,
 )
 from copilot.policy import Policy
+from copilot.policy.certainty import ODD, certainty_of
 from copilot.quality import ChannelValidator, VALIDATOR_VERSION
+from copilot.quality.doubt import Doubt, Track, covers, judge
 from copilot.sensors import registry
 from copilot.store import Clock, EdgeStore
 
-from .climate import ClimateWorker, Thermostat
+from .auto import Reading
+from .climate import ClimateWorker, Switch, Thermostat
 from .events import ConditionTracker
 from .outputs import Outputs
 from .safety import GAS, Change, HazardMonitor, Sample, hazard_text, unavailable_text
@@ -64,6 +67,7 @@ class AlertRecord:
 class _Latest:
     value: float
     mono_ns: int
+    doubted: bool = False        # a check found something odd about it
 
 
 class DeviceWorker(threading.Thread):
@@ -110,12 +114,17 @@ class _Channel:
     validator: ChannelValidator
     monitor: HazardMonitor | None
     alerts: dict[str, AlertRecord] = field(default_factory=dict)
+    track: Track | None = None                 # what our own network looks at, for temperature and humidity
+    doubt: Doubt | None = None
+    judged: tuple[float, int] | None = None    # (value, when)
 
 
 class Edge:
     HEARTBEAT_S = 1.0
     PROFILE_S = 5.0
     CLOCK_S = 10.0
+    JUDGE_S = 60.0               # how often each reading is judged...
+    JUDGE_SOON_S = 5.0           # ...or this soon when it has moved
 
     def __init__(self, inventory: Inventory, policy: Policy, db: str, clock=None, outputs: Outputs | None = None):
         self.inv = inventory
@@ -149,15 +158,27 @@ class Edge:
         self._due: dict[str, int] = {}
         self.climate = ClimateWorker(
             [self._thermostat(c) for c in inventory.controls], db=db, session_id=self.session_id, clock=self.clock,
-            temperature=self._fresh_value, gas_alert=self.gas_alert, stop=self._halt)
+            temperature=self._fresh_value, gas_alert=self.gas_alert, stop=self._halt,
+            switches=[self._switch(w) for w in inventory.switches], trusted=self.trusted, profile=lambda: self._profile)
 
     def _thermostat(self, config) -> Thermostat:
         driver, source = controls.create(config), self._channels[config.channel_id]
         if hasattr(driver, "attach"):        # a simulated control moves the simulated sensor in its room
             driver.attach(self._drivers[source.device.device_id])
-        elif source.origin is not Origin.LIVE:
-            raise ValueError(f"{config.control_id}: real equipment must not follow a {source.origin.value} temperature")
+        elif getattr(driver, "simulated", False) == (source.origin is Origin.LIVE):
+            raise ValueError(f"{config.control_id}: simulated equipment must not stand beside a real sensor"
+                             if source.origin is Origin.LIVE else
+                             f"{config.control_id}: real equipment must not follow a {source.origin.value} temperature")
         return Thermostat(config, driver)
+
+    def _switch(self, config) -> Switch:
+        driver = controls.create(config)
+        real = {c.origin is Origin.LIVE for c in self._channels.values()}
+        if getattr(driver, "simulated", False) in real:
+            raise ValueError(f"{config.switch_id}: real and simulated equipment and sensors must not be mixed in one home")
+        if hasattr(driver, "attach"):
+            driver.attach(lambda channel_id: self._drivers[self._channels[channel_id].device.device_id])
+        return Switch(config, driver)
 
     def gas_alert(self) -> bool:
         return any(GAS in x.alerts for x in list(self._channels.values()))
@@ -167,6 +188,47 @@ class Edge:
         if latest is None or self.clock.mono_ns() - latest.mono_ns > cfg.stale_after_s * 1e9:
             return None
         return latest.value
+
+    def trusted(self, zone_id: str, quantity: str) -> Reading:
+        """The reading Auto may act on. For one that our own network doubts, only the likely range counts. One that is
+        stuck or drifting is not good enough."""
+        doubt = Reading(None)
+        for cid, ch in self._channels.items():
+            if ch.device.zone_id != zone_id or ch.cfg.measurand != quantity or ch.monitor is not None:
+                continue
+            value = self._fresh_value(cid)
+            if value is None:
+                continue
+            d = ch.doubt
+            if self._latest[cid].doubted:
+                doubt = doubt if doubt.doubted else Reading(None, True)
+            elif d and certainty_of(d.low, d.high, d.wrong, ch.cfg.accuracy, ch.cfg.resolution,
+                                    self.policy.rules.certainty) == "unsure":
+                doubt = Reading(None, True, d.low, d.high)
+            else:
+                return Reading(value)
+        return doubt
+
+    def _judge(self, now: int) -> None:
+        """Ask our own network about readings that are due. It only ever adds a judgement, and never changes a reading."""
+        for cid, ch in list(self._channels.items()):
+            value = self._fresh_value(cid) if ch.track else None
+            if value is None:
+                ch.doubt = None if ch.track else ch.doubt
+                continue
+            if ch.judged is not None:
+                before, at = ch.judged
+                moved = abs(value - before) > max(ch.cfg.accuracy / 2, ch.cfg.resolution)
+                if now - at < (self.JUDGE_SOON_S if moved else self.JUDGE_S) * 1e9:
+                    continue
+            others = [o.track for c, o in self._channels.items() if o.track and o is not ch and o.cfg.measurand == ch.cfg.measurand
+                      and o.device.zone_id != ch.device.zone_id and self._fresh_value(c) is not None]
+            ch.judged = value, now
+            ch.doubt = judge(ch.cfg.measurand, ch.track, others, now / 1e9, ch.cfg.accuracy, ch.cfg.resolution)
+            if ch.doubt:
+                d = ch.doubt
+                self.store.add_doubt(channel_id=cid, boot_id=self.boot_id, mono_ns=now, value=ch.track.now,
+                                     low=round(d.low, 3), high=round(d.high, 3), wrong=round(d.wrong, 4))
 
     def _add_device(self, device: DeviceConfig) -> None:
         origin = registry.origin_of(device.driver)
@@ -182,7 +244,8 @@ class Edge:
                 ChannelValidator(ch, powered_at_s=powered_at_s,
                                  burn_in_done=self.store.burn_in_done(ch.channel_id),
                                  has_calibration=calibration is not None),
-                HazardMonitor(ch) if ch.hazard else None)
+                HazardMonitor(ch) if ch.hazard else None,
+                track=Track() if not ch.hazard and ch.accuracy and covers(ch.measurand) else None)
         self._drivers[device.device_id] = registry.create(device)
         self._last_delivery[device.device_id] = self._started_ns
 
@@ -191,7 +254,7 @@ class Edge:
     def run(self) -> None:
         workers = [DeviceWorker(d, self._drivers[d.device_id], self._queue, self.clock, self._halt)
                    for d in self.inv.devices]
-        if self.climate.thermostats:
+        if self.climate.thermostats or self.climate.switches:
             workers.append(self.climate)
         for w in workers:
             w.start()
@@ -244,8 +307,11 @@ class Edge:
         except Exception:
             log.exception("%s: quality check failed", r.channel_id)
             flags = [FlagDetail(flag=Flag.UNCALIBRATED, detail="quality checks failed to run")]
-        if quality_of(f.flag for f in flags) is not Quality.INVALID:
-            self._latest[r.channel_id] = _Latest(r.value, mono_ns)
+        good = quality_of(f.flag for f in flags) is not Quality.INVALID
+        if good:
+            self._latest[r.channel_id] = _Latest(r.value, mono_ns, any(f.flag in ODD for f in flags))
+        if ch.track is not None:
+            ch.track.add(r.value if good else None, mono_ns / 1e9)
 
         try:
             row_id = self.store.add_observation(
@@ -342,6 +408,7 @@ class Edge:
         if self._every("heartbeat", self.HEARTBEAT_S, now):
             self.store.heartbeat(self.session_id, self.boot_id, now, self.clock.utc(),
                                  self._clock_ok, self.inventory_hash)
+            self._judge(now)
             self._events(now)
         if self._every("profile", self.PROFILE_S, now):
             self._profile = self.store.profile(self.policy.default_profile)
@@ -351,10 +418,13 @@ class Edge:
     def _events(self, now: int) -> None:
         for zone_id in self.inv.zones:
             values: dict[str, float] = {}
+            running = any(z == zone_id for z, _ in self._event_ids)
             for ch in self._channels.values():
-                value = self._fresh_value(ch.cfg.channel_id) if ch.device.zone_id == zone_id else None
-                if value is not None:
-                    values.setdefault(ch.cfg.measurand, value)
+                if ch.device.zone_id == zone_id and ch.cfg.measurand not in values:
+                    # Nothing is announced because of a reading we do not believe ourselves. It may end what was.
+                    value = self.trusted(zone_id, ch.cfg.measurand).value if ch.track and not running else self._fresh_value(ch.cfg.channel_id)
+                    if value is not None:
+                        values[ch.cfg.measurand] = value
             for c in self._tracker.update(zone_id, values, self._profile, now):
                 key = (c.zone_id, c.condition_id)
                 if c.started:

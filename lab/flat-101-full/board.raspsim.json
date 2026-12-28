@@ -1,0 +1,1039 @@
+{
+ "formatVersion": 1,
+ "project": {
+  "name": "AVEXA Flat 101 - Virtual full scale",
+  "description": "A Raspberry Pi that sends its readings to the AVEXA copilot.",
+  "boardModel": "pi4b",
+  "seed": 7,
+  "environment": {},
+  "settings": {}
+ },
+ "components": [
+  {
+   "id": "pi",
+   "typeId": "pi4b",
+   "typeVersion": 1,
+   "label": null,
+   "x": 0,
+   "y": 0,
+   "rotation": 0,
+   "props": {},
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "dht-living",
+   "typeId": "dht22",
+   "typeVersion": 1,
+   "label": "Living room: DHT22",
+   "x": 40,
+   "y": 0,
+   "rotation": 0,
+   "props": {},
+   "feed": {
+    "fields": {
+     "tempC": {
+      "source": "manual",
+      "value": 24.5
+     },
+     "humidityPct": {
+      "source": "manual",
+      "value": 52
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "dht-living-r",
+   "typeId": "resistor",
+   "typeVersion": 1,
+   "label": "10k pull-up",
+   "x": 46,
+   "y": 4,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "dht-bedroom",
+   "typeId": "dht22",
+   "typeVersion": 1,
+   "label": "Bedroom: DHT22",
+   "x": 54,
+   "y": 0,
+   "rotation": 0,
+   "props": {},
+   "feed": {
+    "fields": {
+     "tempC": {
+      "source": "manual",
+      "value": 23.5
+     },
+     "humidityPct": {
+      "source": "manual",
+      "value": 50
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "dht-bedroom-r",
+   "typeId": "resistor",
+   "typeVersion": 1,
+   "label": "10k pull-up",
+   "x": 60,
+   "y": 4,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "dht-kitchen",
+   "typeId": "dht22",
+   "typeVersion": 1,
+   "label": "Kitchen: DHT22",
+   "x": 68,
+   "y": 0,
+   "rotation": 0,
+   "props": {},
+   "feed": {
+    "fields": {
+     "tempC": {
+      "source": "manual",
+      "value": 24.8
+     },
+     "humidityPct": {
+      "source": "manual",
+      "value": 54
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "dht-kitchen-r",
+   "typeId": "resistor",
+   "typeVersion": 1,
+   "label": "10k pull-up",
+   "x": 74,
+   "y": 4,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "dht-bathroom",
+   "typeId": "dht22",
+   "typeVersion": 1,
+   "label": "Bathroom: DHT22",
+   "x": 82,
+   "y": 0,
+   "rotation": 0,
+   "props": {},
+   "feed": {
+    "fields": {
+     "tempC": {
+      "source": "manual",
+      "value": 24.0
+     },
+     "humidityPct": {
+      "source": "manual",
+      "value": 57
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "dht-bathroom-r",
+   "typeId": "resistor",
+   "typeVersion": 1,
+   "label": "10k pull-up",
+   "x": 88,
+   "y": 4,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "gas-living",
+   "typeId": "mq2",
+   "typeVersion": 1,
+   "label": "Living room: MQ-2",
+   "x": 40,
+   "y": 16,
+   "rotation": 0,
+   "props": {
+    "thresholdV": 1.5
+   },
+   "feed": {
+    "fields": {
+     "gasPpm": {
+      "source": "manual",
+      "value": 50
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "gas-living-r1",
+   "typeId": "resistor",
+   "typeVersion": 1,
+   "label": "10k",
+   "x": 50,
+   "y": 16,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "gas-living-r2",
+   "typeId": "resistor",
+   "typeVersion": 1,
+   "label": "20k",
+   "x": 50,
+   "y": 20,
+   "rotation": 0,
+   "props": {
+    "ohms": 20000
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "gas-kitchen",
+   "typeId": "mq2",
+   "typeVersion": 1,
+   "label": "Kitchen: MQ-2",
+   "x": 62,
+   "y": 16,
+   "rotation": 0,
+   "props": {
+    "thresholdV": 1.5
+   },
+   "feed": {
+    "fields": {
+     "gasPpm": {
+      "source": "manual",
+      "value": 50
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "gas-kitchen-r1",
+   "typeId": "resistor",
+   "typeVersion": 1,
+   "label": "10k",
+   "x": 72,
+   "y": 16,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "gas-kitchen-r2",
+   "typeId": "resistor",
+   "typeVersion": 1,
+   "label": "20k",
+   "x": 72,
+   "y": 20,
+   "rotation": 0,
+   "props": {
+    "ohms": 20000
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "adc",
+   "typeId": "mcp3008",
+   "typeVersion": 1,
+   "label": "MCP3008: lets the Pi read analog parts",
+   "x": 40,
+   "y": 32,
+   "rotation": 0,
+   "props": {},
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "co2-living",
+   "typeId": "potentiometer",
+   "typeVersion": 1,
+   "label": "Living room: CO2, 400 to 5000",
+   "x": 56,
+   "y": 32,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {
+    "fields": {
+     "position": {
+      "source": "manual",
+      "value": 6.5
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "co2-bedroom",
+   "typeId": "potentiometer",
+   "typeVersion": 1,
+   "label": "Bedroom: CO2, 400 to 5000",
+   "x": 66,
+   "y": 32,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {
+    "fields": {
+     "position": {
+      "source": "manual",
+      "value": 6.5
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "particles-living",
+   "typeId": "potentiometer",
+   "typeVersion": 1,
+   "label": "Living room: PM25, 0 to 500",
+   "x": 76,
+   "y": 32,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {
+    "fields": {
+     "position": {
+      "source": "manual",
+      "value": 1.6
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "living-ac",
+   "typeId": "relay",
+   "typeVersion": 1,
+   "label": "Living room: air conditioner",
+   "x": 0,
+   "y": -14,
+   "rotation": 0,
+   "props": {
+    "trigger": "high"
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "bedroom-ac",
+   "typeId": "relay",
+   "typeVersion": 1,
+   "label": "Bedroom: heat pump",
+   "x": 18,
+   "y": -14,
+   "rotation": 0,
+   "props": {
+    "trigger": "high"
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "living-fan",
+   "typeId": "relay",
+   "typeVersion": 1,
+   "label": "Living room: fan",
+   "x": 36,
+   "y": -14,
+   "rotation": 0,
+   "props": {
+    "trigger": "high"
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "bathroom-exhaust",
+   "typeId": "relay",
+   "typeVersion": 1,
+   "label": "Bathroom: exhaust fan",
+   "x": 54,
+   "y": -14,
+   "rotation": 0,
+   "props": {
+    "trigger": "high"
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "kitchen-exhaust",
+   "typeId": "relay",
+   "typeVersion": 1,
+   "label": "Kitchen: exhaust fan",
+   "x": 0,
+   "y": -26,
+   "rotation": 0,
+   "props": {
+    "trigger": "high"
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "living-fresh-air",
+   "typeId": "relay",
+   "typeVersion": 1,
+   "label": "Living room: fresh air fan",
+   "x": 18,
+   "y": -26,
+   "rotation": 0,
+   "props": {
+    "trigger": "high"
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "bedroom-fresh-air",
+   "typeId": "relay",
+   "typeVersion": 1,
+   "label": "Bedroom: fresh air fan",
+   "x": 36,
+   "y": -26,
+   "rotation": 0,
+   "props": {
+    "trigger": "high"
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "screen",
+   "typeId": "lcd1602",
+   "typeVersion": 1,
+   "label": "Small display",
+   "x": 0,
+   "y": 28,
+   "rotation": 0,
+   "props": {},
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "buzzer",
+   "typeId": "buzzer-active",
+   "typeVersion": 1,
+   "label": "Alarm",
+   "x": 86,
+   "y": 18,
+   "rotation": 0,
+   "props": {
+    "kind": "piezo"
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "button",
+   "typeId": "push-button",
+   "typeVersion": 1,
+   "label": "Quiet",
+   "x": 96,
+   "y": 18,
+   "rotation": 0,
+   "props": {},
+   "feed": {},
+   "groupId": null
+  }
+ ],
+ "wires": [
+  {
+   "id": "w1",
+   "fromRef": "pi:P1",
+   "toRef": "dht-living:VCC",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w2",
+   "fromRef": "pi:P39",
+   "toRef": "dht-living:GND",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w3",
+   "fromRef": "pi:P7",
+   "toRef": "dht-living:DATA",
+   "color": "wire-yellow",
+   "path": []
+  },
+  {
+   "id": "w4",
+   "fromRef": "dht-living:VCC",
+   "toRef": "dht-living-r:1",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w5",
+   "fromRef": "dht-living:DATA",
+   "toRef": "dht-living-r:2",
+   "color": "wire-yellow",
+   "path": []
+  },
+  {
+   "id": "w6",
+   "fromRef": "dht-living-r:1",
+   "toRef": "dht-bedroom:VCC",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w7",
+   "fromRef": "dht-living:GND",
+   "toRef": "dht-bedroom:GND",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w8",
+   "fromRef": "pi:P11",
+   "toRef": "dht-bedroom:DATA",
+   "color": "wire-yellow",
+   "path": []
+  },
+  {
+   "id": "w9",
+   "fromRef": "dht-bedroom:VCC",
+   "toRef": "dht-bedroom-r:1",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w10",
+   "fromRef": "dht-bedroom:DATA",
+   "toRef": "dht-bedroom-r:2",
+   "color": "wire-yellow",
+   "path": []
+  },
+  {
+   "id": "w11",
+   "fromRef": "dht-bedroom-r:1",
+   "toRef": "dht-kitchen:VCC",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w12",
+   "fromRef": "dht-bedroom:GND",
+   "toRef": "dht-kitchen:GND",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w13",
+   "fromRef": "pi:P13",
+   "toRef": "dht-kitchen:DATA",
+   "color": "wire-yellow",
+   "path": []
+  },
+  {
+   "id": "w14",
+   "fromRef": "dht-kitchen:VCC",
+   "toRef": "dht-kitchen-r:1",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w15",
+   "fromRef": "dht-kitchen:DATA",
+   "toRef": "dht-kitchen-r:2",
+   "color": "wire-yellow",
+   "path": []
+  },
+  {
+   "id": "w16",
+   "fromRef": "dht-kitchen-r:1",
+   "toRef": "dht-bathroom:VCC",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w17",
+   "fromRef": "dht-kitchen:GND",
+   "toRef": "dht-bathroom:GND",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w18",
+   "fromRef": "pi:P15",
+   "toRef": "dht-bathroom:DATA",
+   "color": "wire-yellow",
+   "path": []
+  },
+  {
+   "id": "w19",
+   "fromRef": "dht-bathroom:VCC",
+   "toRef": "dht-bathroom-r:1",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w20",
+   "fromRef": "dht-bathroom:DATA",
+   "toRef": "dht-bathroom-r:2",
+   "color": "wire-yellow",
+   "path": []
+  },
+  {
+   "id": "w21",
+   "fromRef": "pi:P2",
+   "toRef": "gas-living:VCC",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w22",
+   "fromRef": "pi:P39",
+   "toRef": "gas-living:GND",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w23",
+   "fromRef": "gas-living:DO",
+   "toRef": "gas-living-r1:1",
+   "color": "wire-orange",
+   "path": []
+  },
+  {
+   "id": "w24",
+   "fromRef": "pi:P12",
+   "toRef": "gas-living-r1:2",
+   "color": "wire-orange",
+   "path": []
+  },
+  {
+   "id": "w25",
+   "fromRef": "pi:P12",
+   "toRef": "gas-living-r2:1",
+   "color": "wire-orange",
+   "path": []
+  },
+  {
+   "id": "w26",
+   "fromRef": "gas-living:GND",
+   "toRef": "gas-living-r2:2",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w27",
+   "fromRef": "gas-living:VCC",
+   "toRef": "gas-kitchen:VCC",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w28",
+   "fromRef": "gas-living-r2:2",
+   "toRef": "gas-kitchen:GND",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w29",
+   "fromRef": "gas-kitchen:DO",
+   "toRef": "gas-kitchen-r1:1",
+   "color": "wire-orange",
+   "path": []
+  },
+  {
+   "id": "w30",
+   "fromRef": "pi:P16",
+   "toRef": "gas-kitchen-r1:2",
+   "color": "wire-orange",
+   "path": []
+  },
+  {
+   "id": "w31",
+   "fromRef": "pi:P16",
+   "toRef": "gas-kitchen-r2:1",
+   "color": "wire-orange",
+   "path": []
+  },
+  {
+   "id": "w32",
+   "fromRef": "gas-kitchen:GND",
+   "toRef": "gas-kitchen-r2:2",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w33",
+   "fromRef": "pi:P1",
+   "toRef": "adc:VDD",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w34",
+   "fromRef": "adc:VDD",
+   "toRef": "adc:VREF",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w35",
+   "fromRef": "pi:P39",
+   "toRef": "adc:AGND",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w36",
+   "fromRef": "adc:AGND",
+   "toRef": "adc:DGND",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w37",
+   "fromRef": "pi:P23",
+   "toRef": "adc:CLK",
+   "color": "wire-white",
+   "path": []
+  },
+  {
+   "id": "w38",
+   "fromRef": "pi:P21",
+   "toRef": "adc:DOUT",
+   "color": "wire-white",
+   "path": []
+  },
+  {
+   "id": "w39",
+   "fromRef": "pi:P19",
+   "toRef": "adc:DIN",
+   "color": "wire-white",
+   "path": []
+  },
+  {
+   "id": "w40",
+   "fromRef": "pi:P24",
+   "toRef": "adc:CS",
+   "color": "wire-white",
+   "path": []
+  },
+  {
+   "id": "w41",
+   "fromRef": "adc:DGND",
+   "toRef": "co2-living:1",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w42",
+   "fromRef": "adc:VREF",
+   "toRef": "co2-living:3",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w43",
+   "fromRef": "co2-living:W",
+   "toRef": "adc:CH0",
+   "color": "wire-blue",
+   "path": []
+  },
+  {
+   "id": "w44",
+   "fromRef": "co2-living:1",
+   "toRef": "co2-bedroom:1",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w45",
+   "fromRef": "co2-living:3",
+   "toRef": "co2-bedroom:3",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w46",
+   "fromRef": "co2-bedroom:W",
+   "toRef": "adc:CH1",
+   "color": "wire-blue",
+   "path": []
+  },
+  {
+   "id": "w47",
+   "fromRef": "co2-bedroom:1",
+   "toRef": "particles-living:1",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w48",
+   "fromRef": "co2-bedroom:3",
+   "toRef": "particles-living:3",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w49",
+   "fromRef": "particles-living:W",
+   "toRef": "adc:CH2",
+   "color": "wire-blue",
+   "path": []
+  },
+  {
+   "id": "w50",
+   "fromRef": "pi:P2",
+   "toRef": "living-ac:DC+",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w51",
+   "fromRef": "pi:P39",
+   "toRef": "living-ac:DC-",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w52",
+   "fromRef": "pi:P31",
+   "toRef": "living-ac:IN",
+   "color": "wire-green",
+   "path": []
+  },
+  {
+   "id": "w53",
+   "fromRef": "living-ac:DC+",
+   "toRef": "bedroom-ac:DC+",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w54",
+   "fromRef": "living-ac:DC-",
+   "toRef": "bedroom-ac:DC-",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w55",
+   "fromRef": "pi:P33",
+   "toRef": "bedroom-ac:IN",
+   "color": "wire-green",
+   "path": []
+  },
+  {
+   "id": "w56",
+   "fromRef": "bedroom-ac:DC+",
+   "toRef": "living-fan:DC+",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w57",
+   "fromRef": "bedroom-ac:DC-",
+   "toRef": "living-fan:DC-",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w58",
+   "fromRef": "pi:P35",
+   "toRef": "living-fan:IN",
+   "color": "wire-green",
+   "path": []
+  },
+  {
+   "id": "w59",
+   "fromRef": "living-fan:DC+",
+   "toRef": "bathroom-exhaust:DC+",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w60",
+   "fromRef": "living-fan:DC-",
+   "toRef": "bathroom-exhaust:DC-",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w61",
+   "fromRef": "pi:P37",
+   "toRef": "bathroom-exhaust:IN",
+   "color": "wire-green",
+   "path": []
+  },
+  {
+   "id": "w62",
+   "fromRef": "pi:P2",
+   "toRef": "kitchen-exhaust:DC+",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w63",
+   "fromRef": "pi:P39",
+   "toRef": "kitchen-exhaust:DC-",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w64",
+   "fromRef": "pi:P32",
+   "toRef": "kitchen-exhaust:IN",
+   "color": "wire-green",
+   "path": []
+  },
+  {
+   "id": "w65",
+   "fromRef": "kitchen-exhaust:DC+",
+   "toRef": "living-fresh-air:DC+",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w66",
+   "fromRef": "kitchen-exhaust:DC-",
+   "toRef": "living-fresh-air:DC-",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w67",
+   "fromRef": "pi:P36",
+   "toRef": "living-fresh-air:IN",
+   "color": "wire-green",
+   "path": []
+  },
+  {
+   "id": "w68",
+   "fromRef": "living-fresh-air:DC+",
+   "toRef": "bedroom-fresh-air:DC+",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w69",
+   "fromRef": "living-fresh-air:DC-",
+   "toRef": "bedroom-fresh-air:DC-",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w70",
+   "fromRef": "pi:P38",
+   "toRef": "bedroom-fresh-air:IN",
+   "color": "wire-green",
+   "path": []
+  },
+  {
+   "id": "w71",
+   "fromRef": "pi:P2",
+   "toRef": "screen:VCC",
+   "color": "wire-red",
+   "path": []
+  },
+  {
+   "id": "w72",
+   "fromRef": "pi:P39",
+   "toRef": "screen:GND",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w73",
+   "fromRef": "pi:P3",
+   "toRef": "screen:SDA",
+   "color": "wire-blue",
+   "path": []
+  },
+  {
+   "id": "w74",
+   "fromRef": "pi:P5",
+   "toRef": "screen:SCL",
+   "color": "wire-blue",
+   "path": []
+  },
+  {
+   "id": "w75",
+   "fromRef": "pi:P18",
+   "toRef": "buzzer:+",
+   "color": "wire-orange",
+   "path": []
+  },
+  {
+   "id": "w76",
+   "fromRef": "screen:GND",
+   "toRef": "buzzer:-",
+   "color": "wire-black",
+   "path": []
+  },
+  {
+   "id": "w77",
+   "fromRef": "pi:P22",
+   "toRef": "button:A1",
+   "color": "wire-white",
+   "path": []
+  },
+  {
+   "id": "w78",
+   "fromRef": "buzzer:-",
+   "toRef": "button:B1",
+   "color": "wire-black",
+   "path": []
+  }
+ ],
+ "files": [
+  {
+   "path": "main.py",
+   "content": "# Made by lab/build.py from config/. Change it there, not here.\nimport json\nCONFIG = json.loads('''{\"label\": \"Flat 101\", \"mode\": \"Virtual full scale\", \"broker\": \"broker.emqx.io\", \"topic\": \"avexa-copilot/flat-101/full\", \"devices\": [{\"bus\": {\"type\": \"dht\", \"pin\": 4}, \"channels\": [{\"id\": \"living.temp\", \"step\": 0.1}, {\"id\": \"living.rh\", \"step\": 0.1}]}, {\"bus\": {\"type\": \"dht\", \"pin\": 17}, \"channels\": [{\"id\": \"bedroom.temp\", \"step\": 0.1}, {\"id\": \"bedroom.rh\", \"step\": 0.1}]}, {\"bus\": {\"type\": \"dht\", \"pin\": 27}, \"channels\": [{\"id\": \"kitchen.temp\", \"step\": 0.1}, {\"id\": \"kitchen.rh\", \"step\": 0.1}]}, {\"bus\": {\"type\": \"dht\", \"pin\": 22}, \"channels\": [{\"id\": \"bathroom.temp\", \"step\": 0.1}, {\"id\": \"bathroom.rh\", \"step\": 0.1}]}, {\"bus\": {\"type\": \"knob\", \"adc\": 0, \"from\": 400, \"to\": 5000, \"start\": 700}, \"channels\": [{\"id\": \"living.co2\", \"step\": 10.0}]}, {\"bus\": {\"type\": \"knob\", \"adc\": 1, \"from\": 400, \"to\": 5000, \"start\": 700}, \"channels\": [{\"id\": \"bedroom.co2\", \"step\": 10.0}]}, {\"bus\": {\"type\": \"knob\", \"adc\": 2, \"from\": 0, \"to\": 500, \"start\": 8}, \"channels\": [{\"id\": \"living.pm25\", \"step\": 1.0}]}, {\"bus\": {\"type\": \"gas\", \"pin\": 18}, \"channels\": [{\"id\": \"living.gas\", \"step\": 1.0}]}, {\"bus\": {\"type\": \"gas\", \"pin\": 23}, \"channels\": [{\"id\": \"kitchen.gas\", \"step\": 1.0}]}], \"relays\": {\"living-ac\": 6, \"bedroom-ac\": 13, \"living-fan\": 19, \"bathroom-exhaust\": 26, \"kitchen-exhaust\": 12, \"living-fresh-air\": 16, \"bedroom-fresh-air\": 20}, \"buzzer\": 24, \"button\": 25, \"screen\": true}''')\n\n# The program on every virtual board. lab/build.py puts CONFIG at the top and writes it to lab/<home>-<kind>/main.py.\n# It runs on a simulated Raspberry Pi 4 at pyrasp.com, with the same libraries as a real one. It reads the parts, sends\n# their values to the app, and does what the app says: switch the relays for the air conditioner and the fans.\n#\n# The buzzer never waits for the app: it follows the gas sensors here, also without internet.\nimport json\nimport time\nimport uuid\n\nimport paho.mqtt.client as mqtt\nfrom adafruit_dht import DHT22\nfrom gpiozero import MCP3008, Button, Buzzer, DigitalInputDevice, OutputDevice\n\nBOARD = uuid.uuid4().hex[:8]     # new at every start\nSEND_S, SHOW_S = 2, 1\nSETTLE_S = 22                    # the MQ-2 has to warm up first. Until then its value is not known\n\n# ------------------------------------------------------------------ the parts\n\nsensors, gases, relays = [], {}, {}\n\n\ndef dht_reader(bus, channels):\n    sensor = DHT22(bus[\"pin\"])\n\n    def read():\n        try:\n            pair = sensor.temperature, sensor.humidity\n        except RuntimeError:         # about one read in twenty fails, as on a real Pi. Ask once more\n            time.sleep(0.1)\n            pair = sensor.temperature, sensor.humidity\n        return {c[\"id\"]: round(round(v / c[\"step\"]) * c[\"step\"], 1) for c, v in zip(channels, pair)}\n    return read\n\n\ndef knob_reader(bus, channels):\n    \"\"\"A knob in place of a sensor the simulator does not have. The Pi cannot read a knob itself, the MCP3008 can.\"\"\"\n    knob, step = MCP3008(channel=bus[\"adc\"]), channels[0][\"step\"]\n    return lambda: {channels[0][\"id\"]: round((bus[\"from\"] + knob.value * (bus[\"to\"] - bus[\"from\"])) / step) * step}\n\n\nREADERS = {\"dht\": dht_reader, \"knob\": knob_reader}\n\nfor device in CONFIG[\"devices\"]:\n    kind, channels = device[\"bus\"][\"type\"], device[\"channels\"]\n    if kind == \"gas\":                # DO goes low above the level set on the part, as on the real module\n        gases[channels[0][\"id\"]] = DigitalInputDevice(device[\"bus\"][\"pin\"], pull_up=None, active_state=True)\n    else:\n        sensors.append((channels, READERS[kind](device[\"bus\"], channels)))\nfor name, pin in CONFIG[\"relays\"].items():\n    relays[name] = OutputDevice(pin)\nbuzzer = Buzzer(CONFIG[\"buzzer\"]) if CONFIG[\"buzzer\"] else None\nbutton = Button(CONFIG[\"button\"]) if CONFIG[\"button\"] else None\nscreen = None\nif CONFIG[\"screen\"]:\n    from RPLCD.i2c import CharLCD\n    screen = CharLCD(\"PCF8574\", 0x27, cols=16, rows=2)\n\n# ------------------------------------------------------------------ the app\n\nnamed = shown = replaced = False\n\n\ndef connected(client, userdata, flags, reason, properties):\n    client.subscribe(CONFIG[\"topic\"] + \"/orders\")\n    print(\"Sending to the app. To change a value: click a sensor, then move its slider.\")\n\n\ndef ordered(client, userdata, message):\n    global named, shown, replaced\n    order = json.loads(message.payload)\n    if order[\"board\"] != BOARD:\n        replaced = replaced or named    # before our first message arrives, orders still name the board before us\n        return\n    if not named or shown != order[\"shown\"]:\n        print(\"The app hears this Raspberry Pi.\" if order[\"shown\"] else\n              f\"The app hears this Raspberry Pi. To see it, choose {CONFIG['mode']} for {CONFIG['label']} on the dashboard.\")\n    named, shown = True, order[\"shown\"]\n    for name, on in order[\"do\"].items():\n        if on is not None and name in relays and relays[name].value != on:      # null: leave it as it is\n            relays[name].value = on\n            print(name, \"on\" if on else \"off\")\n\n\ndef connect():\n    c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=\"avexa-\" + BOARD)\n    c.on_connect, c.on_message = connected, ordered\n    c.connect(CONFIG[\"broker\"], 1883, keepalive=60)\n    c.loop_start()\n    return c\n\n\n# ------------------------------------------------------------------ the work\n\ngas_now, quiet, sounding = {}, False, False\n\n\ndef listen_to_gas():\n    \"\"\"True when something changed. The buzzer sounds until the gas is gone, or until the button is pressed.\"\"\"\n    global quiet, sounding\n    warm = time.monotonic() - started > SETTLE_S\n    now = {cid: (0 if part.value else 1) if warm else None for cid, part in gases.items()}\n    changed = now != gas_now\n    if changed:\n        quiet = False\n        gas_now.update(now)\n        print(\"Gas or smoke:\", \", \".join(f\"{c} {'warming up' if v is None else 'HIGH' if v else 'low'}\" for c, v in now.items()))\n    if button and button.is_pressed:\n        quiet = True\n    loud = any(now.values()) and not quiet\n    if buzzer and loud != sounding:\n        sounding = loud\n        buzzer.beep(0.3, 0.3) if loud else buzzer.off()\n    return changed\n\n\ndef read_all():\n    values = dict(gas_now)\n    for channels, read in sensors:\n        try:\n            values.update(read())\n        except Exception as e:           # one part that fails must not hide the others\n            print(channels[0][\"id\"], \"failed:\", e)\n            values.update({c[\"id\"]: None for c in channels})\n    return values\n\n\ndef draw(values):\n    if not screen:\n        return\n    t, h = (values.get(c[\"id\"]) for c in CONFIG[\"devices\"][0][\"channels\"])\n    on = sum(bool(r.value) for r in relays.values())\n    for row, text in enumerate((f\"{t}C {h}%\", \"GAS OR SMOKE!\" if any(gas_now.values()) else f\"{on} switched on\")):\n        screen.cursor_pos = (row, 0)\n        screen.write_string(text[:16].ljust(16))\n\n\ndef main():\n    client, sent, drawn, values = None, -SEND_S, 0, {}\n    print(f\"{CONFIG['label']}, {CONFIG['mode']}. Raspberry Pi {BOARD}\")\n    while True:\n        changed, now = listen_to_gas(), time.monotonic()\n        if replaced and client:\n            print(\"Somebody started a newer copy of this board, so this one stops sending. Press Run again to take over.\")\n            client.loop_stop()\n            client.disconnect()\n            client = None\n        try:\n            if client is None and not replaced:\n                client = connect()\n            if client and (changed or now - sent >= SEND_S):\n                values = values | gas_now if changed and values else read_all()       # gas does not wait for the rest\n                client.publish(CONFIG[\"topic\"] + \"/readings\", json.dumps({\"board\": BOARD, \"readings\": values}))\n                sent = now\n            if now - drawn >= SHOW_S:\n                draw(values)\n                drawn = now\n        except PermissionError:\n            print(\"Press Allow, so that this Raspberry Pi can reach the app. Then press Run again. The buzzer works without it.\")\n            globals()[\"replaced\"] = True\n        except (OSError, RuntimeError) as e:\n            print(\"No connection:\", e, \"- trying again\")\n            client = None\n            time.sleep(3)\n        time.sleep(0.05)\n\n\nstarted = time.monotonic()\nmain()\n",
+   "language": "python"
+  }
+ ],
+ "groups": [],
+ "recordings": []
+}

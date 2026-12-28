@@ -52,7 +52,7 @@ def _gated(world: World, name: str, result: GateResult, known: dict[str, Cited],
     for d in result.decisions:
         if d.rendered and d.claim:
             said.append(_said(world, d.claim, d.rendered.text, known))
-            said[-1].warned = bool(d.rendered.caveats)
+            said[-1].warned = bool(d.rendered.caveats) or d.rendered.certainty == "unsure"
     return Answer(name, said, **kw)
 
 

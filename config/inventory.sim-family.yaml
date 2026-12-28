@@ -53,6 +53,12 @@ controls:
     max_c: 30
     min_switch_s: 10
 
+# Things that are on or off. The simulated exhaust fan really makes the bathroom drier.
+switches:
+  - {switch_id: living-fan, zone_id: living, label: fan, kind: fan, driver: sim_switch}
+  - {switch_id: bathroom-exhaust, zone_id: bathroom, label: exhaust fan, kind: exhaust_fan, driver: sim_switch, options: {channel_id: bathroom.rh, per_min: -4}}
+  - {switch_id: kitchen-exhaust, zone_id: kitchen, label: exhaust fan, kind: exhaust_fan, driver: sim_switch, options: {channel_id: kitchen.rh, per_min: -4}}
+
 devices:
   - device_id: sim-climate-living
     model: SIM-CLIMATE

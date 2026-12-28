@@ -1,4 +1,54 @@
-# Our own model
+# Our own models
+
+We made two, for two different jobs:
+
+| Model | Job | Made from |
+|---|---|---|
+| [Sureness network](#1-the-sureness-network) | How sure are we of this reading? | **Nothing.** Our own design, trained by us |
+| [Language model](#2-the-language-model) | Word the answers | Qwen3.5-0.8B, fine-tuned by us |
+
+## 1. The sureness network
+
+A cheap sensor can be wrong without saying so. For each temperature and humidity, this network gives **a range that most likely holds the true value,** and **the chance that the sensor is further off than its datasheet allows.** The app turns that into "Quite sure", "Fairly sure" or "Not sure" (`config/rules.yaml`, `certainty`).
+
+It is a one-dimensional convolutional network (CNN) with 41,572 numbers for each quantity. It looks at the last two hours, minute by minute, and at the same quantity in the other rooms. It is trained in [doubt.ipynb](doubt.ipynb) on a free Colab GPU in about 22 minutes, and runs in the app with numpy (about 5 ms a judgement on an i5-11320H laptop).
+
+**The designs we compared,** on 40,000 examples from later weeks for each quantity. Lower loss is better. "Ranks" is how often a wrong reading gets a higher chance of being wrong than a right one.
+
+| Design | Numbers | Temperature: loss for the range / ranks | Humidity: loss for the range / ranks |
+|---|---|---|---|
+| Linear | 2,916 | 0.614 / 67% | 0.494 / 66% |
+| Plain network | 101,828 | 0.442 / 85% | 0.367 / 85% |
+| Small CNN | 5,168 | 0.500 / 81% | 0.415 / 81% |
+| **Large CNN (used)** | 41,572 | **0.375 / 90%** | **0.302 / 89%** |
+
+We trained the large one twice, and took the better on weeks 13 to 15. The table shows the weeks after that.
+
+**The check in places it had never seen:** two rooms that were left out of training, and a different building, an office.
+
+| | Temperature, unseen rooms | Temperature, office | Humidity, unseen rooms | Humidity, office |
+|---|---|---|---|---|
+| The true value is in our range (aim: 90%) | 90% | 90% | 90% | 90% |
+| The true value is in the datasheet's range | 85% | 85% | 84% | 84% |
+| Quiet room, no fault: called "Not sure" | 0% | 1% | 0% | 0% |
+| Sudden real change: called "Not sure" | 3% | 4% | 3% | 3% |
+| Reading really wrong: called "Not sure" | 56% | 54% | 54% | 52% |
+| Reading really wrong: still called "Quite sure" | 22% | 24% | 23% | 25% |
+
+**What it misses.** More than one in five wrong readings still gets "Quite sure". By kind of fault, in unseen rooms, "Not sure" was said for 72 to 74% of the noisy sensors, 44 to 45% of the slow offsets and 32 to 41% of the sudden offsets. A sensor that is stuck is mostly not noticed here (7 to 10%), so the `STUCK` flag looks for that. One sensor alone cannot always tell a fault from a real change, and no network can fix that.
+
+**What these numbers are not.** The rooms are real, but every sensor error and fault was added by software, and how often each happens was our choice. All training data is from one house. So this checks the training. It is not a KPI, not a result, and says nothing yet about our own DHT11.
+
+**A mistake we made and fixed.** In our first full training, faults began inside the history we had, but real changes began anywhere in two hours. So with a short history, just after a start, the network took nearly every change for a fault. Now both begin at the same moments. The figures went down a little, because the first ones had a giveaway in them.
+
+**To train it again:** open `doubt.ipynb` in Colab, choose a T4 GPU and run all cells. It downloads the data by itself. Put `doubt.json` in `src/copilot/quality/` and `doubt_examples.json` in `tests/fixtures/`, then run the tests. They check that the app gives the same answers as the notebook.
+
+| Data | Used for | Licence |
+|---|---|---|
+| [UCI Appliances Energy Prediction](https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction) | Eight real rooms of one house | CC BY 4.0 |
+| [UCI Occupancy Detection](https://archive.ics.uci.edu/dataset/357/occupancy+detection) | The office, for the check only | CC BY 4.0 |
+
+## 2. The language model
 
 We take an open base model, **Qwen3.5-0.8B** (Apache-2.0), and fine-tune it only for this copilot. It was not built from nothing by us, and we say so. What is ours is the task, the data and the checks.
 
@@ -17,13 +67,13 @@ On one simulated session, none of the 36 texts in `eval/attacks.yaml` got a fals
 
 **This shows that the training worked. It is not a KPI and not a result.** The homes were made up, the questions are in our own words, and our own gate did the checking. It says nothing about real rooms.
 
-## What it learns
+### What it learns
 
 Each example is the exact prompt the running system would send, with the answer we want. It learns to use context: the room, the time of day, the question before, what the air conditioner is set to, what the person prefers and owns, and which sensors are not working. It also learns to say what cannot be known, and to ignore orders hidden in a question.
 
 We wrote the answers with rules, and kept only those our gate shows word for word. So the model can become a fluent, short and local writer of answers we already trust. It cannot learn new facts about buildings from this. The gate still checks every sentence.
 
-## Steps
+### Steps
 
 1. **Make the data** (about 8 minutes on a laptop):
 
@@ -51,7 +101,7 @@ We wrote the answers with rules, and kept only those our gate shows word for wor
    Then set `COPILOT_PROVIDER=own,gemini` (or `own,local`) in `.env`. The first is asked first, and the next only when it fails. The built-in answers stay when all fail.
 5. **Measure it** on recorded sessions from the kit: `python -m eval.run session1.csv session2.csv --provider own`. Only this gives results we may report.
 
-## Data
+### Data
 
 | Data | Used for | Licence |
 |---|---|---|
