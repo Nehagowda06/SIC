@@ -1,18 +1,18 @@
 """Shared data models. This package imports nothing else from `copilot`."""
 
 from .alerts import Alert, AlertKind, AlertState
-from .building import BuildingConfig, DemoConfig, HomeConfig, MessageKind, MessageState, Mode
+from .building import BoardConfig, BuildingConfig, DemoConfig, HomeConfig, MeetingPoint, MessageKind, MessageState, Mode
 from .claims import (
     Claim, ClaimType, CopilotResponse, Decision, GateResult, RenderedClaim,
 )
-from .evidence import Direction, EvidenceItem, EvidenceKind, EvidencePack
+from .evidence import Certainty, Direction, EvidenceItem, EvidenceKind, EvidencePack
 from .inventory import (
-    AlarmConfig, ChannelConfig, ControlConfig, DeviceConfig, DriftConfig, Inventory,
+    AlarmConfig, ChannelConfig, ControlConfig, SwitchConfig, DeviceConfig, DriftConfig, Inventory,
     OutputConfig, SpikeConfig, ZoneConfig,
 )
 from .kpis import EvalRun, KpiDefinition, KpiValue
 from .policy import (
-    Action, Actions, Bound, Condition, Injection, Lexicon, OccupantReport,
+    Action, Actions, Bound, CertaintyRule, Condition, Injection, Lexicon, OccupantReport,
     Profile, QuantityTerm, Rules, Scenario,
 )
 from .readings import (

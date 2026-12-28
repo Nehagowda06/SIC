@@ -84,6 +84,18 @@ CREATE TABLE IF NOT EXISTS events (
     ended_utc      TEXT
 );
 
+CREATE TABLE IF NOT EXISTS doubts (            -- how sure our own network is about a reading, about once a minute
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id TEXT NOT NULL,
+    boot_id    TEXT NOT NULL,
+    mono_ns    INTEGER NOT NULL,
+    value      REAL NOT NULL,                  -- the reading it is about, unchanged
+    low        REAL NOT NULL,
+    high       REAL NOT NULL,
+    wrong      REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS doubts_newest ON doubts (channel_id, id);
+
 CREATE TABLE IF NOT EXISTS climate_log (       -- every change of what a control is doing, newest last
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     control_id TEXT NOT NULL,
@@ -91,6 +103,17 @@ CREATE TABLE IF NOT EXISTS climate_log (       -- every change of what a control
     doing      TEXT NOT NULL CHECK (doing IN ('cooling', 'heating', 'idle', 'off', 'held', 'failed')),
     target_c   REAL,
     temp_c     REAL,
+    reason     TEXT,
+    session_id TEXT NOT NULL,
+    ts_utc     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS switch_log (        -- every change of what a switch is doing, newest last
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    switch_id  TEXT NOT NULL,
+    zone_id    TEXT NOT NULL,
+    doing      TEXT NOT NULL CHECK (doing IN ('on', 'off', 'held', 'failed')),
+    wanted     INTEGER NOT NULL,
     reason     TEXT,
     session_id TEXT NOT NULL,
     ts_utc     TEXT NOT NULL
@@ -168,11 +191,32 @@ CREATE TABLE IF NOT EXISTS snapshots (
     ts_utc TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS auto_mode (         -- the tenant's standing yes; the newest row counts
+    id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    on_    INTEGER NOT NULL,
+    ts_utc TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS setpoints (         -- what a person asked for; the newest row of a room counts
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
     zone_id  TEXT NOT NULL,
     target_c REAL,                             -- NULL switches the control off
     ts_utc   TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS switch_wishes (     -- on or off, as a person asked; the newest row of a switch counts
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    switch_id TEXT NOT NULL,
+    on_       INTEGER NOT NULL,
+    ts_utc    TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS permissions (       -- a suggestion the tenant said yes to
+    id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    ask_id INTEGER NOT NULL REFERENCES asks(id) ON DELETE CASCADE,
+    key    TEXT NOT NULL,                      -- what exactly, such as climate:living:24
+    text   TEXT NOT NULL,
+    ts_utc TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS messages (          -- from a tenant to the building manager

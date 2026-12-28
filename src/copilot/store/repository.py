@@ -10,6 +10,7 @@ import json
 import os
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
 
@@ -19,6 +20,8 @@ from copilot.contracts import (
 )
 
 from .clock import utc_now
+
+BY_HAND = timedelta(hours=2)          # what a person sets counts more than Auto for this long
 
 DEFAULT_DB = "data/copilot.db"
 
@@ -201,6 +204,33 @@ class Store:
 
     # ---------------------------------------------------- temperature control
 
+    def auto_since(self) -> str | None:
+        """When the tenant switched Auto on, or None while it is off."""
+        row = self.db.execute("SELECT on_, ts_utc FROM auto_mode ORDER BY id DESC LIMIT 1").fetchone()
+        return row["ts_utc"] if row and row["on_"] else None
+
+    def by_hand(self) -> set[str] | None:
+        """Rooms and switches that a person has set since Auto began, less than two hours ago. None while Auto is off."""
+        since = self.auto_since()
+        if since is None:
+            return None
+        since = max(since, (datetime.fromisoformat(utc_now()) - BY_HAND).isoformat(timespec="milliseconds"))
+        return {r[0] for r in self.db.execute(
+            "SELECT zone_id FROM setpoints WHERE ts_utc > ? UNION SELECT switch_id FROM switch_wishes WHERE ts_utc > ?",
+            (since, since))}
+
+    def targets(self) -> dict[str, float | None]:
+        """The temperature each room is set to now: by a person, or by Auto."""
+        found, hands = self.setpoints(), self.by_hand()
+        if hands is not None:
+            found |= {z: row["target_c"] for z, row in self.climate().items() if z not in hands}
+        return found
+
+    def doubt(self, channel_id: str, boot_id: str) -> dict | None:
+        """The newest judgement of our own network about this sensor."""
+        row = self.db.execute("SELECT * FROM doubts WHERE channel_id = ? ORDER BY id DESC LIMIT 1", (channel_id,)).fetchone()
+        return dict(row) if row and row["boot_id"] == boot_id else None
+
     def setpoints(self) -> dict[str, float | None]:
         """Room -> what a person asked for. A room nobody has set is not in it."""
         return {r["zone_id"]: r["target_c"] for r in self.db.execute(
@@ -213,6 +243,21 @@ class Store:
 
     def climate_log(self, limit: int = 50) -> list[dict]:
         return [dict(r) for r in self.db.execute("SELECT * FROM climate_log ORDER BY id DESC LIMIT ?", (limit,))]
+
+    def switch_wishes(self) -> dict[str, bool]:
+        """Switch -> on or off, as a person asked. One nobody has touched is not in it."""
+        return {r["switch_id"]: bool(r["on_"]) for r in self.db.execute(
+            "SELECT switch_id, on_ FROM switch_wishes WHERE id IN (SELECT MAX(id) FROM switch_wishes GROUP BY switch_id)")}
+
+    def switches(self) -> dict[str, dict]:
+        """Switch -> the last thing it did."""
+        return {r["switch_id"]: dict(r) for r in self.db.execute(
+            "SELECT * FROM switch_log WHERE id IN (SELECT MAX(id) FROM switch_log GROUP BY switch_id)")}
+
+    def permissions(self, ask_id: int) -> dict[str, str]:
+        """What the tenant said yes to in one answer."""
+        return {r["key"]: r["text"] for r in self.db.execute(
+            "SELECT key, text FROM permissions WHERE ask_id = ? ORDER BY id", (ask_id,))}
 
     # -------------------------------------------------- tenants and the manager
 
@@ -397,6 +442,15 @@ class EdgeStore(Store):
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (control_id, zone_id, doing, target_c, temp_c, reason, session_id, ts_utc))
 
+    def log_switch(self, *, switch_id, zone_id, doing, wanted, reason, session_id, ts_utc) -> None:
+        self.db.execute("INSERT INTO switch_log (switch_id, zone_id, doing, wanted, reason, session_id, ts_utc)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (switch_id, zone_id, doing, int(wanted), reason, session_id, ts_utc))
+
+    def add_doubt(self, *, channel_id, boot_id, mono_ns, value, low, high, wrong) -> None:
+        self.db.execute("INSERT INTO doubts (channel_id, boot_id, mono_ns, value, low, high, wrong) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (channel_id, boot_id, mono_ns, value, low, high, wrong))
+
     def add_calibration(self, channel_id: str, kind: str, values: dict, method: str) -> None:
         self.db.execute(
             "INSERT INTO calibrations (channel_id, kind, values_json, method, ts_utc) VALUES (?, ?, ?, ?, ?)",
@@ -428,6 +482,17 @@ class ApiStore(Store):
     def add_setpoint(self, zone_id: str, target_c: float | None) -> None:
         self.db.execute("INSERT INTO setpoints (zone_id, target_c, ts_utc) VALUES (?, ?, ?)",
                         (zone_id, target_c, utc_now()))
+
+    def set_auto(self, on: bool) -> None:
+        self.db.execute("INSERT INTO auto_mode (on_, ts_utc) VALUES (?, ?)", (int(on), utc_now()))
+
+    def add_switch_wish(self, switch_id: str, on: bool) -> None:
+        self.db.execute("INSERT INTO switch_wishes (switch_id, on_, ts_utc) VALUES (?, ?, ?)",
+                        (switch_id, int(on), utc_now()))
+
+    def add_permission(self, ask_id: int, key: str, text: str) -> None:
+        self.db.execute("INSERT INTO permissions (ask_id, key, text, ts_utc) VALUES (?, ?, ?, ?)",
+                        (ask_id, key, text, utc_now()))
 
     def add_message(self, *, kind: str, zone_id: str | None, text: str, urgent: bool, context: list[dict]) -> int:
         now = utc_now()
@@ -486,8 +551,8 @@ class ApiStore(Store):
         photos = [r[0] for r in self.db.execute("SELECT path FROM snapshots")]
         now = utc_now()
         with self.transaction():
-            for table in ("responses", "asks", "snapshots", "message_replies", "messages", "notices", "profile",
-                          "setpoints"):
+            for table in ("permissions", "responses", "asks", "snapshots", "message_replies", "messages", "notices", "profile",
+                          "setpoints", "switch_wishes", "auto_mode"):
                 self.db.execute(f"DELETE FROM {table}")
             self.db.execute("UPDATE monitors SET removed_utc = ? WHERE removed_utc IS NULL", (now,))
             self.db.execute("INSERT INTO tenancies (ts_utc) VALUES (?)", (now,))

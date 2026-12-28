@@ -10,6 +10,13 @@ auto_explain:
 
 max_recommendations: 3
 
+# Our own network gives each temperature and humidity reading a likely range, and the chance that the sensor is wrong
+# (training/README.md). These limits turn that into words. They are our choice, checked on held-out room data.
+certainty:
+  fairly_from: 0.15  # chance of a wrong sensor from which we say "fairly sure"
+  unsure_from: 0.4   # ...and "not sure". No advice, no offer and no Auto rests on such a reading
+  wide: 2.5          # also "fairly sure" when the range is this many times wider than the datasheet's own
+
 conditions:
   too_warm:
     label: Warmer than your preferred range
@@ -39,6 +46,15 @@ conditions:
     hold_s: 30
     actions: [use_humidifier]
     avoid: [ac_dry, use_dehumidifier, reduce_moisture]
+  high_co2:
+    # UK HSE: consistently above 1500 ppm in an occupied room means poor ventilation. It is a guide, not a safe level.
+    # That is where the setting starts (profile.default.yaml). A tenant can choose a lower value.
+    # Only a real CO₂ sensor can start this (`selective` in the inventory), never a gas sensor.
+    label: High in CO₂
+    all: [{quantity: co2, above: profile.co2_max_ppm}]
+    margin: 100
+    hold_s: 30
+    actions: [use_fresh_air, open_window]
   hot_and_humid:
     # 32 °C is about 90 °F, where the US National Weather Service heat index
     # chart moves from "caution" to "extreme caution".

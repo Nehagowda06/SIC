@@ -8,4 +8,4 @@ COPY config ./config
 RUN useradd --create-home demo && mkdir data && chown demo data
 USER demo
 ENV PYTHONUNBUFFERED=1 COPILOT_CLOCK=trusted
-CMD ["sh", "-c", "exec python -m copilot.dev up --demo --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "exec python -m copilot.dev up --boards --host 0.0.0.0 --port ${PORT:-8000}"]

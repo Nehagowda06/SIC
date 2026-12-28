@@ -48,6 +48,7 @@ class Lexicon(_Strict):
     command_terms: list[str] = []                # an order to switch or set something
     asking_terms: list[str] = []                 # ...unless the person only asks whether to
     question_words: list[str] = []
+    order_terms: dict[str, list[str]] = {}       # what an order asks for: off, cooler, warmer, or a control by name
     home_terms: list[str] = []                   # a question with none of these, that names nothing we know, is not about the home
     stat_terms: dict[str, list[str]] = {}       # mean, min, max
     visual_categories: dict[str, str] = {}      # what a photo claim may be about
@@ -92,8 +93,17 @@ class AutoExplain(_Strict):
     min_gap_s: float = 300
 
 
+class CertaintyRule(_Strict):
+    """When our own network's numbers become "quite sure", "fairly sure" or "not sure"."""
+
+    fairly_from: float = Field(default=0.15, gt=0, lt=1)     # chance that the sensor is wrong
+    unsure_from: float = Field(default=0.4, gt=0, lt=1)
+    wide: float = Field(default=2.5, ge=1)                   # times the datasheet's own range
+
+
 class Rules(_Strict):
     trend: TrendRule = TrendRule()
+    certainty: CertaintyRule = CertaintyRule()
     auto_explain: AutoExplain = AutoExplain()
     max_recommendations: int = 3
     conditions: dict[str, Condition]
@@ -117,6 +127,7 @@ class Profile(_Strict):
     temp_max_c: float = Field(ge=5, le=40)
     rh_min_pct: float = Field(ge=0, le=100)
     rh_max_pct: float = Field(ge=0, le=100)
+    co2_max_ppm: float = Field(default=1500, ge=600, le=2000)     # only used where a real CO₂ sensor is
     equipment: list[str] = []
 
     @model_validator(mode="after")

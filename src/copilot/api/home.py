@@ -6,6 +6,7 @@ from copilot.contracts import EvidenceItem, Inventory, Origin
 from copilot.evidence import ChannelNow
 from copilot.evidence.pack import duration, zone_values
 from copilot.evidence.router import OUR_LIMITS
+from copilot.gate.render import how_sure
 from copilot.policy import Policy
 from copilot.policy.climate import heat_index_c
 from copilot.policy.conditions import active_conditions
@@ -15,8 +16,9 @@ CLIMATE = ("air_temperature", "relative_humidity")
 
 
 def rooms(inventory: Inventory, channels: list[ChannelNow], policy: Policy, profile, alerts,
-          climate: dict[str, dict]) -> list[dict]:
-    return [_room(z, cfg, [c for c in channels if c.zone_id == z], policy, profile, alerts) | {"climate": climate.get(z)}
+          climate: dict[str, dict], switches: dict[str, list[dict]] | None = None) -> list[dict]:
+    return [_room(z, cfg, [c for c in channels if c.zone_id == z], policy, profile, alerts) | {
+        "climate": climate.get(z), "switches": (switches or {}).get(z, [])}
             for z, cfg in inventory.zones.items()]
 
 
@@ -50,18 +52,22 @@ def _reading(c: ChannelNow, policy: Policy) -> dict:
         "state": (ch.state_labels or {}).get(int(value)) if value is not None else None,
         "unit": unit_label(ch.unit, policy.lexicon),
         "why_unknown": None if c.current else c.reason,
+        "certainty": c.certainty, "how_sure": how_sure(c.certainty, c.low, c.high, ch.unit, policy),
     }
 
 
 def _summary(values: dict, active: list[str], readings: list[dict], policy: Policy) -> str:
     known = [q for q in CLIMATE if q in values]
     unknown = [r["label"].lower() for r in readings if r["quantity"] in CLIMATE and r["value"] is None]
+    doubted = [r["label"].lower() for r in readings if r["quantity"] in CLIMATE and r["certainty"] == "unsure"]
     if not known:
-        return "I cannot tell how this room is right now."
+        return f"I am not sure about the {' and the '.join(doubted)} here." if doubted else "I cannot tell how this room is right now."
     if "hot_and_humid" in active:
         active = ["hot_and_humid"]          # says both at once
     parts = [policy.rules.conditions[c].label for c in active] or ["Within your preferred range"]
     text = parts[0] + "".join(f", and {p[0].lower()}{p[1:]}" for p in parts[1:]) + "."
+    if doubted:
+        return f"{text} I am not sure about the {doubted[0]}."
     return f"{text} I do not know the {unknown[0]}." if unknown else text
 
 
@@ -74,7 +80,7 @@ def basis(item: EvidenceItem) -> str:
     if item.kind == "derived":
         return f"Worked out from the temperature and humidity in {item.zone_label}."
     if item.kind == "setting":
-        return "What was set on this screen."
+        return "What was set on this screen, or by Auto."
     if item.quantity in OUR_LIMITS:
         return "This is a limit of what I can do, not a reading."
     return {"occupant_report": "What you told me.", "profile": "Your preferences.", "visual": "Your photo.",
@@ -85,13 +91,14 @@ def history(store, inventory: Inventory, clock, window_s: int, step_s: int, sinc
     """Room averages step by step, oldest first. A gap stays a gap. Nothing older than `since_s` seconds is given."""
     now, steps = clock.mono_ns(), window_s // step_s
     out: dict[str, dict[str, list]] = {}
+    origin = Origin.LIVE
     for d in inventory.devices:
         for c in d.channels:
             if c.measurand not in CLIMATE or c.measurand in out.get(d.zone_id, {}):
                 continue
             newest = store.recent(c.channel_id, clock.boot_id, 1)
-            origin = newest[0].origin if newest else Origin.LIVE
+            origin = newest[0].origin if newest else origin
             found = store.averages(c.channel_id, clock.boot_id, now, window_s, step_s, origin)
             out.setdefault(d.zone_id, {})[c.measurand] = [
                 round(found[n], 1) if n in found and (n + 1) * step_s <= since_s else None for n in range(steps - 1, -1, -1)]
-    return {"step_s": step_s, "steps": steps, "rooms": out}
+    return {"step_s": step_s, "steps": steps, "origin": origin.value, "rooms": out}

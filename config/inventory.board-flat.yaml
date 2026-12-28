@@ -1,0 +1,174 @@
+# Virtual board "Full scale" of flat-101: the best version of this system we would build, not limited to the parts we own.
+# lab/README.md says why each part is there, and what stands in for what. A person moves the sliders, so the readings
+# are labelled as simulated. lab/build.py makes the board from this file, so the pins here are the pins there.
+site_id: board-flat-101
+emergency_number: "your local emergency number (not set in the simulation)"
+
+outputs:
+  - {kind: console}        # the board's own buzzer follows its own gas sensors, without this app
+
+zones:
+  # `plan` is a sketch for the 3D view: metres seen from above, y pointing south.
+  living:
+    label: Living room
+    plan:
+      {x: 0, y: 0, width: 5, depth: 4, kind: living, openings: [
+        {kind: window, wall: north, at: 0.5, width: 2}, {kind: door, wall: west, at: 0.75, width: 0.9}]}
+  bedroom:
+    label: Bedroom
+    plan:
+      {x: 5, y: 0, width: 3.6, depth: 4, kind: bedroom, openings: [
+        {kind: window, wall: east, at: 0.45, width: 1.4}, {kind: door, wall: west, at: 0.8, width: 0.9}]}
+  kitchen:
+    label: Kitchen
+    plan:
+      {x: 0, y: 4, width: 5, depth: 3, kind: kitchen, openings: [
+        {kind: window, wall: south, at: 0.5, width: 1.4}, {kind: door, wall: north, at: 0.85, width: 0.8}]}
+  bathroom:
+    label: Bathroom
+    plan:
+      {x: 5, y: 4, width: 3.6, depth: 3, kind: bathroom, openings: [
+        {kind: window, wall: south, at: 0.5, width: 0.8}, {kind: door, wall: north, at: 0.2, width: 0.8}]}
+
+# Relay modules. The compressor pause is short, because nothing real is switched.
+controls:
+  - {control_id: living-ac, zone_id: living, label: air conditioner, driver: board, channel_id: living.temp,
+     can: [cool], min_c: 18, max_c: 30, min_switch_s: 5, bus: {type: relay, pin: 6}}
+  - {control_id: bedroom-ac, zone_id: bedroom, label: heat pump, driver: board, channel_id: bedroom.temp,
+     can: [cool, heat], min_c: 18, max_c: 30, min_switch_s: 5, bus: {type: relay, pin: 13}}
+
+switches:
+  - {switch_id: living-fan, zone_id: living, label: fan, kind: fan, driver: board, bus: {type: relay, pin: 19}}
+  - {switch_id: bathroom-exhaust, zone_id: bathroom, label: exhaust fan, kind: exhaust_fan, driver: board, bus: {type: relay, pin: 26}}
+  - {switch_id: kitchen-exhaust, zone_id: kitchen, label: exhaust fan, kind: exhaust_fan, driver: board, bus: {type: relay, pin: 12}}
+  - {switch_id: living-fresh-air, zone_id: living, label: fresh air fan, kind: fresh_air_fan, driver: board, bus: {type: relay, pin: 16}}
+  - {switch_id: bedroom-fresh-air, zone_id: bedroom, label: fresh air fan, kind: fresh_air_fan, driver: board, bus: {type: relay, pin: 20}}
+
+devices:
+  - device_id: dht-living
+    model: DHT22
+    driver: board
+    zone_id: living
+    bus: {type: dht, pin: 4}
+    interval_s: 3
+    channels:
+      - &temperature
+        channel_id: living.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-40, 80]
+        accuracy: 0.5
+        resolution: 0.1
+        spike: null            # a slider jumps when somebody moves it
+        calibration: factory
+        may_claim: [air_temperature]
+      - &humidity
+        channel_id: living.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [0, 100]
+        accuracy: 2.0
+        resolution: 0.1
+        spike: null
+        calibration: factory
+        may_claim: [relative_humidity]
+
+  - device_id: dht-bedroom
+    model: DHT22
+    driver: board
+    zone_id: bedroom
+    bus: {type: dht, pin: 17}
+    interval_s: 3
+    channels:
+      - {<<: *temperature, channel_id: bedroom.temp}
+      - {<<: *humidity, channel_id: bedroom.rh}
+
+  - device_id: dht-kitchen
+    model: DHT22
+    driver: board
+    zone_id: kitchen
+    bus: {type: dht, pin: 27}
+    interval_s: 3
+    channels:
+      - {<<: *temperature, channel_id: kitchen.temp}
+      - {<<: *humidity, channel_id: kitchen.rh}
+
+  - device_id: dht-bathroom
+    model: DHT22
+    driver: board
+    zone_id: bathroom
+    bus: {type: dht, pin: 22}
+    interval_s: 3
+    channels:
+      - {<<: *temperature, channel_id: bathroom.temp}
+      - {<<: *humidity, channel_id: bathroom.rh}
+
+  # Where people sit and sleep. Not in the kitchen: cooking on gas makes CO₂ too, so it would say little about fresh air.
+  - device_id: co2-living
+    model: SCD41 (a knob stands in)
+    driver: board
+    zone_id: living
+    bus: {type: knob, adc: 0, from: 400, to: 5000, start: 700}
+    interval_s: 3
+    channels:
+      - &co2
+        channel_id: living.co2
+        measurand: co2
+        unit: ppm
+        range: [400, 5000]
+        accuracy: 50
+        resolution: 10
+        spike: null
+        selective: true        # it measures CO₂ itself, by light. An MQ sensor or an "eCO2" chip never may
+        calibration: factory
+        trend_min_change: 150
+        may_claim: [co2]
+
+  - device_id: co2-bedroom
+    model: SCD41 (a knob stands in)
+    driver: board
+    zone_id: bedroom
+    bus: {type: knob, adc: 1, from: 400, to: 5000, start: 700}
+    interval_s: 3
+    channels:
+      - {<<: *co2, channel_id: bedroom.co2}
+
+  - device_id: particles-living
+    model: PMS5003 (a knob stands in)
+    driver: board
+    zone_id: living
+    bus: {type: knob, adc: 2, from: 0, to: 500, start: 8}
+    interval_s: 3
+    channels:
+      - {channel_id: living.pm25, measurand: pm25, unit: ug_m3, range: [0, 500], accuracy: 10, resolution: 1, spike: null, calibration: factory,
+         trend_min_change: 15, may_claim: [pm25]}
+
+  - device_id: gas-living
+    model: MQ-2
+    driver: board
+    zone_id: living
+    bus: {type: gas, pin: 18}
+    interval_s: 1
+    channels:
+      - &gas
+        channel_id: living.gas
+        measurand: gas_threshold_output
+        unit: state
+        range: [0, 1]
+        resolution: 1
+        state_labels: {0: below its alarm level, 1: above its alarm level}
+        hazard: true
+        selective: false
+        alarm: {direction: above, trigger: 1, clear: 0}
+        warmup_s: 0            # a simulated part needs none. The real one does
+        calibration: none
+        may_claim: [gas_threshold_output]
+
+  - device_id: gas-kitchen
+    model: MQ-2
+    driver: board
+    zone_id: kitchen
+    bus: {type: gas, pin: 23}
+    interval_s: 1
+    channels:
+      - {<<: *gas, channel_id: kitchen.gas}

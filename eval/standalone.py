@@ -109,7 +109,7 @@ def fault_flags(worlds: list[World]) -> dict:
             if w.inv.channel(cid).hazard:
                 continue
             if w.trace.fault == "aged":
-                state = channel_now(w.store, w.inv.channel(cid), w.inv.device_of(cid).zone_id, "eval", w.clock.mono_ns())
+                state = channel_now(w.store, w.inv.channel(cid), w.inv.device_of(cid).zone_id, "eval", w.clock.mono_ns(), w.policy.rules.certainty)
                 n["aged"][2 if state.current else 0] += 1
             bad = {round(w.trace.rows[cid][i][0], 3): f for i, f in w.trace.damaged.get(cid, {}).items()}
             for o in w.rows(cid):

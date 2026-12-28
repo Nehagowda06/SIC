@@ -115,7 +115,7 @@ If most readings fail, use shorter wires, seat the plugs firmly, and power the m
 ## Connect the screens
 
 1. On the laptop, open `http://<the Pi's address>:8000/dashboard/`. The passcode is in `.env` on the Pi. `hostname -I` on the Pi prints its address.
-2. Choose **Manager**, **Demo and Live**, and put **Flat 101** on **Live**. Every home starts on Demo.
+2. Choose **Manager**, **Where readings come from**, and choose **Real sensors** for **Flat 101**. Every home starts on the on-screen demo.
 3. Choose **Screens**, and make a code for each flat.
 4. Open `http://<the Pi's address>:8000/` on each phone or browser and type the code of its flat. Only Flat 101 has real sensors.
 
@@ -134,7 +134,7 @@ Then the online screens of Flat 101 show the real sensors, from anywhere. The Pi
    ```
 
 3. Run `bash deploy/setup.sh 4` again, then `sudo reboot`.
-4. On the online dashboard, open **Demo and Live** and put Flat 101 on **Live**. It takes up to a minute.
+4. On the online dashboard, open **Where readings come from** and choose **Real sensors** for Flat 101. It takes up to a minute.
 
 Two homes on Live need two Pis with their own sensors. On the second Pi, add `--as flat-102` after `--home flat-101` in `deploy/copilot-relay.service` before you run the setup. **Anyone with the online link can see these readings.**
 

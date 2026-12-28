@@ -25,6 +25,8 @@ def remote_copy(inventory: Inventory, db: str) -> Inventory:
 
 
 class Driver(BaseDriver):
+    sender, late_s = "the Raspberry Pi", LATE_S
+
     def __init__(self, config: DeviceConfig, clock=None):
         super().__init__(config)
         self._clock = clock or Clock()
@@ -36,8 +38,8 @@ class Driver(BaseDriver):
 
     def _one(self, cid: str, row: dict | None) -> RawReading:
         if row is None:
-            return RawReading(channel_id=cid, value=None, error="no reading from the Raspberry Pi yet")
+            return RawReading(channel_id=cid, value=None, error=f"no reading from {self.sender} yet")
         waited = (self._clock.mono_ns() - row["received_ns"]) / 1e9
-        if not 0 <= waited or waited + row["age_s"] > 2 * self.config.interval_s + LATE_S:
-            return RawReading(channel_id=cid, value=None, error="no new reading from the Raspberry Pi")
+        if not 0 <= waited or waited + row["age_s"] > 2 * self.config.interval_s + self.late_s:
+            return RawReading(channel_id=cid, value=None, error=f"no new reading from {self.sender}")
         return RawReading(channel_id=cid, value=row["value"], raw=row["raw"], error=row["error"])

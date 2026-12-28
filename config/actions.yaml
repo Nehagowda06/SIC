@@ -15,6 +15,10 @@ actions:
     text: Run the exhaust fan.
     requires: exhaust_fan
     terms: [exhaust fan, exhaust, fan]
+  use_fresh_air:
+    text: Turn on the fresh air fan.
+    requires: fresh_air_fan
+    terms: [fresh air fan, fresh air, fan]
   ac_cooling:
     text: Set the AC to cooling.
     requires: ac

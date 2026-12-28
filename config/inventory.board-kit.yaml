@@ -1,0 +1,65 @@
+# Virtual board "Kit": only the parts we own, wired like the real Raspberry Pi 4 in inventory.yaml.
+# A DHT22 stands in for the DHT11, which the simulator (PyRasp) does not have. The program rounds it to whole numbers,
+# as a DHT11 is no better.
+# A person moves the sliders, so the readings are labelled as simulated. lab/build.py makes the board from this file.
+site_id: board-kit
+emergency_number: "your local emergency number (not set in the simulation)"
+
+outputs:
+  - {kind: console}
+
+zones:
+  living:
+    label: Living room
+    plan:
+      {x: 0, y: 0, width: 4, depth: 3.5, kind: living, openings: [
+        {kind: window, wall: north, at: 0.5, width: 1.6}, {kind: door, wall: west, at: 0.75, width: 0.9}]}
+
+devices:
+  - device_id: climate-1
+    model: DHT11 (a DHT22 stands in)
+    driver: board
+    zone_id: living
+    bus: {type: dht, pin: 4}
+    interval_s: 3
+    channels:
+      - channel_id: living.temp
+        measurand: air_temperature
+        unit: degC
+        range: [0, 50]
+        accuracy: 2.0
+        resolution: 1.0
+        trend_min_change: 1.5
+        spike: null            # a slider jumps when somebody moves it
+        calibration: factory
+        may_claim: [air_temperature]
+      - channel_id: living.rh
+        measurand: relative_humidity
+        unit: pct
+        range: [20, 90]
+        accuracy: 5.0
+        resolution: 1.0
+        trend_min_change: 4.0
+        spike: null
+        calibration: factory
+        may_claim: [relative_humidity]
+
+  - device_id: gas-1
+    model: MQ-2
+    driver: board
+    zone_id: living
+    bus: {type: gas, pin: 18}      # its DO pin: above or below one level, as on the real Pi
+    interval_s: 1
+    channels:
+      - channel_id: living.gas
+        measurand: gas_threshold_output
+        unit: state
+        range: [0, 1]
+        resolution: 1
+        state_labels: {0: below its alarm level, 1: above its alarm level}
+        hazard: true
+        selective: false
+        alarm: {direction: above, trigger: 1, clear: 0}
+        warmup_s: 0            # a simulated part needs none. The real one does
+        calibration: none
+        may_claim: [gas_threshold_output]

@@ -114,7 +114,7 @@ def citation_right(s: Said) -> bool:
 
 def advice_ok(s: Said, truth: Truth, policy: Policy, profile: Profile, rubric: dict, q: dict) -> bool:
     action = policy.actions.actions.get(s.action_id or "")
-    if action is None or (rubric["needs_equipment"] and action.requires not in (None, *profile.equipment)):
+    if action is None or (rubric["needs_equipment"] and action.requires not in (None, *profile.equipment, *truth.inv.equipment)):
         return False
     if q.get("report"):
         return s.action_id not in rubric[{"too_hot": "too_warm"}.get(q["report"], q["report"])]

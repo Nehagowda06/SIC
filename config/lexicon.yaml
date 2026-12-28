@@ -70,6 +70,7 @@ quantities:
     terms: [co2, carbon dioxide, eco2]
     named_gas: true
     forbidden_models: [MQ, SGP30, CCS811, BME680]
+    note: CO₂ is only a broad guide to how much fresh air a room gets. It says nothing about other gases.
     unavailable_reason: No CO₂ sensor is installed, and it cannot be worked out from the other sensors.
   carbon_monoxide:
     label: Carbon monoxide
@@ -86,13 +87,14 @@ quantities:
   pm25:
     label: PM₂.₅
     terms: [pm2.5, pm25, pm10, particulate, particulates, fine particles]
-    hints: [dust]
+    hints: [dust, dusty]
+    note: This is one moment. Health guidelines use averages over a day or a year.
     unavailable_reason: No particle sensor is installed.
   ventilation:
     label: Ventilation
     terms: [ventilation, ventilated, airflow, air flow, air exchange, air change]
     hints: [fresh air, stale air, stuffy]
-    unavailable_reason: Nothing installed measures airflow or CO₂, so ventilation cannot be judged.
+    unavailable_reason: Nothing installed measures airflow, so ventilation cannot be judged.
   air_quality:
     label: Overall air quality
     terms: [air quality, iaq, aqi]
@@ -154,9 +156,9 @@ occupant_reports:
   stuffy:
     label: The room feels stuffy
     terms: [stuffy, stuffiness, stale air, no fresh air, airless]
-    related: [air_temperature, relative_humidity]
+    related: [air_temperature, relative_humidity, co2]
     unmeasured: [ventilation]
-    actions: [open_window, use_fan]
+    actions: [use_fresh_air, open_window, use_fan]
   too_hot:
     label: You feel too hot
     terms: [too hot, too warm, feels hot, feel hot, boiling, sweating]
@@ -217,6 +219,12 @@ outside_terms: [weather, temperature outside, outside temperature, outdoor tempe
 # Orders. The model cannot carry them out, and neither can we: only a person sets a temperature.
 command_terms: [turn on, turn off, turn it, turn the, turn up, turn down, switch on, switch off, switch it, switch the, set the, set it, set my, set ac, put the ac, put ac, put on the, start the ac, stop the ac, increase the, decrease the, raise the, lower the, make the, make my, make it cooler, make it colder, make it warmer, make it hotter]
 asking_terms: [should, shall, can i, could i, may i, do i, if i]
+# What an order asks for. The copilot then asks "Shall I?" and waits for a yes.
+order_terms:
+  "off": ["off", stop]
+  cooler: [cooler, colder, lower, down, decrease, reduce]
+  warmer: [warmer, hotter, raise, up, increase, higher]
+  control: [ac, air conditioner, air conditioning, heat pump, heating, heater, temperature]
 question_words: [what, why, when, how, who, which, where, is, are, was, were, did, does, do, will, would]
 
 home_terms: [home, house, flat, apartment, studio, place, room, rooms, here, inside, indoors, everything, anything, update, status, summary, overview, going on, ok, okay, all right, alright, how are things, sensor, sensors, reading, readings, air, climate, conditions, photo, picture, fan, heater, heating, ac, air conditioner, air conditioning, humidifier, dehumidifier, window, windows, wrong, problem, problems, hello, hi, hey, tell me about, what can you, warmer, cooler, colder, hotter, getting, changed, changing]

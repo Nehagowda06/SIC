@@ -8,13 +8,15 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .access import TooManyTries, Tries
+from .archive import Archive
 from .service import EdgeNotReady, Service
 
 CODE_S = 600                     # how long a pairing code works
 SUMMARY_S = 1.0
+BOARD_SILENT_S = 15.0
 
 
 class RealAlert(RuntimeError):
@@ -22,27 +24,42 @@ class RealAlert(RuntimeError):
 
 
 @dataclass
+class Board:
+    """A simulated board in a web page (boards.py), with its own database."""
+
+    service: Service
+    link: str | None = None
+    heard: float = float("-inf")         # when it last sent something
+
+
+@dataclass
 class Home:
-    """One home. With `live` it has two sides that never mix: simulated sensors, and real ones, each with its own
-    database. The manager chooses which side every screen of this home shows."""
+    """One home. It can have several sides that never mix: simulated sensors, virtual boards, and real sensors, each with
+    its own database. The manager chooses which side every screen of this home shows."""
 
     home_id: str
     label: str
     floor: str | None
     base: Service                        # the simulated side, or the only one. Screens and the choice are kept here.
     live: Service | None = None
+    boards: dict[str, Board] = field(default_factory=dict)       # "kit" and "full"
     fed: bool = False                    # the live readings come from a Raspberry Pi elsewhere
     _mode: str | None = None
     _alert: tuple[float, bool] = (float("-inf"), False)
 
     @property
     def mode(self) -> str:
-        if self.live is None:
+        if len(self.modes) == 1:
             return "demo" if self.base.simulated() else "live"
         if self._mode is None:
             with self.base.open() as s:
                 self._mode = s.mode() or "demo"
-        return "live" if self._mode == "live" or self.real_alert() else "demo"
+        return "live" if self.real_alert() else self._mode if self._mode in self.modes else "demo"
+
+    @property
+    def modes(self) -> list[str]:
+        """What the manager can choose here."""
+        return ["demo", *self.boards, *(["live"] if self.live else [])]
 
     def real_alert(self) -> bool:
         """A real alert shows on every screen of the home, also when the manager is trying things out on Demo."""
@@ -54,17 +71,18 @@ class Home:
 
     @property
     def service(self) -> Service:
-        return self.live if self.live and self.mode == "live" else self.base
+        mode = self.mode
+        return self.boards[mode].service if mode in self.boards else self.live if self.live and mode == "live" else self.base
 
     @property
     def sides(self) -> list[Service]:
-        return [self.base, self.live] if self.live else [self.base]
+        return [self.base, *(b.service for b in self.boards.values()), *([self.live] if self.live else [])]
 
     def choose(self, mode: str) -> None:
-        if self.live is None:
-            raise ValueError(f"{self.label} has only one kind of sensors, so there is nothing to choose.")
-        if mode == "demo" and self.real_alert():
-            raise RealAlert(f"The real gas sensor in {self.label} is reacting, so it stays on Live.")
+        if mode not in self.modes or len(self.modes) == 1:
+            raise ValueError(f"{self.label} has no such sensors to choose.")
+        if mode != "live" and self.real_alert():
+            raise RealAlert(f"The real gas sensor in {self.label} is reacting, so it stays on real sensors.")
         with self.base.open() as s:
             s.set_mode(mode)
         self._mode = mode
@@ -76,8 +94,8 @@ def _digest(token: str) -> str:
 
 class Building:
     def __init__(self, name: str, homes: list[Home], now: Callable[[], float] = time.monotonic,
-                 pool: ThreadPoolExecutor | None = None):
-        self.name = name
+                 pool: ThreadPoolExecutor | None = None, archive: Archive | None = None):
+        self.name, self.archive = name, archive
         self.homes = {h.home_id: h for h in homes}
         self._now, self._pool = now, pool
         self._codes: dict[str, tuple[str, float]] = {}       # code -> (home, until). In memory: they live ten minutes.
@@ -85,6 +103,10 @@ class Building:
         self._seen: dict[int, float] = {}
         self._lock = threading.Lock()
         self._summary: tuple[float, dict] | None = None
+
+    @property
+    def sides(self) -> list[Service]:
+        return [side for h in self.homes.values() for side in h.sides]
 
     @property
     def only_home(self) -> Home | None:
@@ -145,7 +167,9 @@ class Building:
         with self._lock:
             if self._summary is None or self._now() - self._summary[0] >= SUMMARY_S:
                 homes = [{"home_id": h.home_id, "label": h.label, "floor": h.floor, **h.service.summary(),
-                          "mode": h.mode, "can_choose": h.live is not None, "real_alert": h.real_alert()}
+                          "mode": h.mode, "modes": h.modes, "real_alert": h.real_alert(),
+                          "boards": {k: {"link": b.link, "sending": time.monotonic() - b.heard < BOARD_SILENT_S}
+                                     for k, b in h.boards.items()}}
                          for h in self.homes.values()]
                 homes.sort(key=lambda h: h["attention"])
                 self._summary = (self._now(), {"name": self.name, "homes": homes})
@@ -189,4 +213,4 @@ class Building:
         return len(home_ids)
 
 
-__all__ = ["Building", "Home", "RealAlert", "TooManyTries"]
+__all__ = ["Board", "Building", "Home", "RealAlert", "TooManyTries"]

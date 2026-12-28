@@ -3,6 +3,7 @@
   python -m copilot.dev up                         one simulated home: edge and api together
   python -m copilot.dev up --homes                 every home in config/homes.yaml, behind one dashboard
   python -m copilot.dev up --demo                  the same, with every screen open: one address for each tenant
+  python -m copilot.dev up --demo --boards         and with the virtual boards in lab/
   python -m copilot.dev inject gas_rise            inject a fault, even while the api is stopped
   python -m copilot.dev --home flat-201 inject gas_rise
   python -m copilot.dev export SESSION out.csv     save a session for the replay driver
@@ -42,15 +43,24 @@ def database(args) -> str:
     return home_db(args.home, args.data_dir) if args.home else db_path(args.db)
 
 
-def on_live(db: str) -> bool:
+def chosen(db: str) -> str | None:
     try:
         with Store(db) as store:
-            return store.mode() == "live"
+            return store.mode()
+    except sqlite3.OperationalError:         # the file is new, and its tables are not there yet
+        return None
+
+
+def board_sends(db: str) -> bool:
+    try:
+        with Store(db) as store:
+            return bool(store.remote_readings())
     except sqlite3.OperationalError:         # the file is new, and its tables are not there yet
         return False
 
 
 def up(args) -> int:
+    args.demo |= args.boards
     if not args.demo:                        # the open demo makes its own, and shows it
         ensure_passcode()
     base = [sys.executable, "-m"]
@@ -64,14 +74,16 @@ def up(args) -> int:
         edges = {h: edge(h) for h in homes}
         edges |= {f"{h}.live": edge(f"{h}.live") for h, c in homes.items() if c.live and c.live_from == "here"}
         # Readings from a Pi elsewhere need nobody here until the manager chooses Live, so a small server stays quiet.
-        waiting = {h for h, c in homes.items() if c.live and c.live_from == "pi"}
+        waiting = {f"{h}.live" for h, c in homes.items() if c.live and c.live_from == "pi"}
+        if args.boards:
+            waiting |= {f"{h}.{kind}" for h, c in homes.items() for kind in c.boards}
         where = ["--homes", *folder]
     else:
         db, waiting = ["--db", db_path(args.db)], set()
         edges = {"home": subprocess.Popen([*base, "copilot.edge", *db, "run", "--inventory", args.inventory])}
         where = db
     api = subprocess.Popen([*base, "copilot.api", *where, "--host", args.host, "--port", str(args.port),
-                            *(["--demo"] if args.demo else []),
+                            *(["--demo"] if args.demo else []), *(["--boards"] if args.boards else []),
                             *(["--provider", args.provider] if args.provider else [])])
     if args.demo:
         print(f"Dashboard, with the way to every tenant's screen: http://127.0.0.1:{args.port}/   (Ctrl+C stops everything)", flush=True)
@@ -87,10 +99,12 @@ def up(args) -> int:
             for name, proc in (*edges.items(), ("api", api)):
                 if proc.poll() is not None and name in news:
                     print(news.pop(name), file=sys.stderr)
-            for h in list(waiting):
-                if on_live(home_db(h, args.data_dir)):
-                    waiting.remove(h)
-                    edges[f"{h}.live"] = edge(f"{h}.live")
+            for name in list(waiting):
+                h, _, side = name.partition(".")
+                # A board starts its edge process as soon as it sends, so it is ready when somebody chooses it.
+                if chosen(home_db(h, args.data_dir)) == side or side != "live" and board_sends(home_db(name, args.data_dir)):
+                    waiting.remove(name)
+                    edges[name] = edge(name)
             time.sleep(0.5)
         print("No edge process is left, so nothing is watched.", file=sys.stderr)
         return 1
@@ -149,6 +163,7 @@ def main() -> int:
     u.add_argument("--inventory", default="config/inventory.sim.yaml")
     u.add_argument("--homes", action="store_true", help="run every home in config/homes.yaml")
     u.add_argument("--demo", action="store_true", help="--homes, with every screen open to anyone who has the address")
+    u.add_argument("--boards", action="store_true", help="--demo, and the virtual boards (lab/) through a public server")
     u.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to let other devices in")
     u.add_argument("--port", type=int, default=8000)
     u.add_argument("--provider", help="overrides COPILOT_PROVIDER in .env")

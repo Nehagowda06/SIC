@@ -10,6 +10,8 @@ from copilot.contracts import ControlConfig
 
 
 class Driver:
+    simulated = True
+
     def __init__(self, config: ControlConfig):
         self.config = config
         self._rate = float(config.options.get("degc_per_min", 1.5)) / 60

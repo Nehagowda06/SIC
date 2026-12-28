@@ -182,7 +182,11 @@ pre { margin: .6rem 0 0; padding: .9rem 1rem; border-radius: 1.1rem; background:
 #page-modes { display: grid; gap: 1rem; max-width: 60rem; }
 #page-modes[hidden] { display: none; }
 #mode-list > div { flex-wrap: wrap; }
+#mode-list .boards { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; flex-basis: 100%; }
 #mode-list .segments { background: var(--inset); box-shadow: none; }
+#mode-list .segments.pairs { flex-basis: 100%; }
+#mode-list .what { min-width: 14rem; }
+@media (min-width: 60rem) { #mode-list .segments.pairs { display: flex; border-radius: 99rem; } #mode-list .segments.pairs button { padding-inline: 1rem; } }
 #source .quiet { margin: .3rem .8rem 0; font-size: .88rem; }
 
 /* -------------------------------------------------------------- every home */

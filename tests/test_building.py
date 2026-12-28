@@ -7,6 +7,7 @@ from conftest import CONFIG, History
 from fastapi.testclient import TestClient
 
 from copilot.api.app import create_app, create_building
+from copilot.api.archive import Unavailable
 from copilot.api.building import CODE_S
 from copilot.contracts import BuildingConfig, Origin
 from copilot.llm import ScriptedProvider
@@ -433,3 +434,19 @@ def test_the_pi_never_sends_a_simulated_reading(homes, real, clock):
     assert (r.channel_id, r.value) == ("room.temp", 31.0)
     real.add("room.temp", 31.0, origin=Origin.LIVE, flags=["WARMING_UP"])
     assert newest(real.store, clock)[0].error == "the sensor is warming up"
+
+
+def test_a_new_tenant_also_clears_the_stored_history(app, staff):
+    class Kept:
+        away, forgotten = True, []
+
+        def forget(self, home_id):
+            if self.away:
+                raise Unavailable
+            self.forgotten.append(home_id)
+
+    app.state.building.archive = kept = Kept()
+    assert staff.post("/api/new-tenant?home=flat-101", json={"confirm": "Flat 101"}).status_code == 503
+    kept.away = False
+    assert staff.post("/api/new-tenant?home=flat-101", json={"confirm": "Flat 101"}).status_code == 200
+    assert kept.forgotten == ["flat-101"]

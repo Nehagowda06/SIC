@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .evidence import Direction
+from .evidence import Certainty, Direction
 
 ClaimType = Literal[
     "measurement", "derived", "trend", "unavailable",
@@ -47,6 +47,8 @@ class RenderedClaim(BaseModel):
     text: str
     evidence: list[str]
     caveats: list[str] = []
+    certainty: Certainty | None = None
+    how_sure: str | None = None  # "Fairly sure. Most likely between 23.9 and 26.8 °C."
     note: str | None = None      # e.g. "Possible explanation, not verified"
     quantity: str | None = None
     minor: bool = False          # only a gap in the history, so it comes after the facts

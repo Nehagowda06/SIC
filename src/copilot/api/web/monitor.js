@@ -1,7 +1,7 @@
 import { api, clockTime, h, put, s } from "./shared/dom.js";
 import { CLAIM_SIGN, barButtons, closePopups, icon, sign, toast } from "./shared/ui.js";
 import { AIR, HomeScene, airOf } from "./home3d.js";
-import { setRows } from "./climate.js";
+import { setRows, switchRows } from "./climate.js";
 import { managerPage } from "./messages.js";
 import { OffScreen } from "./offscreen.js";
 import { demoControls } from "./demo.js";
@@ -9,7 +9,8 @@ import { demoControls } from "./demo.js";
 const $ = (id) => document.getElementById(id);
 const IDLE_MS = 120000;        // then the screen goes dark and back to the start, so the next person does not see your question
 let home = null, health = null, scene = null, lost = false, night = false;
-let past = null, pastAt = 0, back = null;          // the last hour, when it was read, and the minute being looked at
+let past = null, pastAt = 0, back = null;          // the time to look back on, when it was read, and the step being looked at
+let span = 3600;                                   // how far back, in seconds
 let tab = "home", view = "home", page = null, noticed = null, dismissed = "", lastEvent = null, openAsk = null, plansKey = "";
 
 const TEMP = "air_temperature", RH = "relative_humidity";
@@ -251,7 +252,7 @@ let parts = {};
 
 function drawRoom() {
   const room = here();
-  redraw("tab-rooms", [view, home.rooms.map((r) => [r.zone_id, r.label, Boolean(r.climate), r.readings.map((x) => x.quantity)])], () => (room ? roomPage(room) : roomList()));
+  redraw("tab-rooms", [view, home.rooms.map((r) => [r.zone_id, r.label, Boolean(r.climate), r.switches.map((w) => w.switch_id), r.readings.map((x) => x.quantity)])], () => (room ? roomPage(room) : roomList()));
   for (const r of room ? [room] : home.rooms) {
     const state = live() ? r.summary : "I cannot tell how this room is right now.";
     if (!room) {
@@ -263,11 +264,15 @@ function drawRoom() {
     }
     parts.summary.textContent = state;
     parts.set?.update();
+    parts.switches?.update();
     parts.gas.textContent = live() ? GAS[r.gas] : "I cannot tell if gas is being watched.";
     for (const x of r.readings) {
       const v = known(r, x.quantity), el = parts[x.quantity];
       el.textContent = v === null ? "Not known" : x.state ?? (x.quantity === TEMP || x.quantity === RH ? show(r, x.quantity, v) : `${v} ${x.unit}`.trim());
       el.classList.toggle("unknown", v === null);
+      const said = v === null ? "" : x.how_sure ?? "";
+      if (parts.sure[x.quantity].textContent !== said) parts.sure[x.quantity].textContent = said;
+      parts.sure[x.quantity].className = `sure ${x.certainty ?? ""}`;
     }
   }
 }
@@ -280,16 +285,18 @@ function roomList() {
   }));
 }
 function roomPage(room) {
-  parts = { summary: h("p"), gas: h("p"), traces: {}, set: room.climate ? rowsFor([room]) : null };
+  parts = { summary: h("p"), gas: h("p"), traces: {}, sure: {}, set: room.climate ? rowsFor([room]) : null,
+    switches: room.switches.length ? switchRows(settable([room]), live) : null };
   queueMicrotask(drawTraces);
   return [
     h("div", { class: "card" }, parts.summary),
-    parts.set ? h("div", { class: "card list" }, parts.set.el)
+    parts.set || parts.switches ? h("div", { class: "card list" }, parts.set?.el, parts.switches?.el)
       : h("div", { class: "card" }, h("div", { class: "page-top" }, sign("air"), h("p", {}, "Nothing in this room can be set from this screen."))),
     room.readings.map((x) => {
       const value = parts[x.quantity] = h("span", { class: "value" });
       const trace = x.quantity === TEMP || x.quantity === RH ? parts.traces[x.quantity] = h("div") : null;
-      return h("div", { class: "card measure" }, h("div", { class: "top" }, sign(ICON[x.quantity] ?? "reading"), h("h2", {}, x.label), value), trace);
+      const sure = parts.sure[x.quantity] = h("small");
+      return h("div", { class: "card measure" }, h("div", { class: "top" }, sign(ICON[x.quantity] ?? "reading"), h("h2", {}, x.label), value), sure, trace);
     }),
     h("div", { class: "card" }, h("div", { class: "page-top" }, sign("gas"), parts.gas)),
     h("div", { class: "card" }, h("h2", {}, `How does the ${room.label.toLowerCase()} feel?`), feelButtons()),
@@ -305,10 +312,10 @@ function drawTraces() {
   }
 }
 
-// The last hour as one line. A gap stays a gap. The shaded band is the range the person likes.
+// The time chosen as one line. A gap stays a gap. The shaded band is the range the person likes.
 function trace(points, step, [from, to], unit, text) {
   const seen = points.filter((v) => v !== null);
-  if (seen.length < 2) return h("small", {}, "The last hour appears here once there are enough readings.");
+  if (seen.length < 2) return h("small", {}, `${SPANS[span][0]} appears here once there are enough readings.`);
   const W = 300, H = 80, pad = Math.max(1, (to - from) * 0.25);
   const lo = Math.min(from, ...seen) - pad, hi = Math.max(to, ...seen) + pad;
   const x = (i) => (i / (points.length - 1)) * W, y = (v) => H - ((v - lo) / (hi - lo)) * H;
@@ -316,18 +323,17 @@ function trace(points, step, [from, to], unit, text) {
   points.forEach((v, i) => { if (v === null) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; });
   const cross = s("line", { class: "cross", y1: 0, y2: H, visibility: "hidden" });
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img",
-    "aria-label": `The last hour, from ${text(Math.min(...seen))} to ${text(Math.max(...seen))}.` },
+    "aria-label": `${SPANS[span][0]}, from ${text(Math.min(...seen))} to ${text(Math.max(...seen))}.` },
     s("rect", { class: "band", x: 0, width: W, y: y(to), height: y(from) - y(to) }), s("path", { class: "line", d }), cross);
   const rest = `Shaded: the range you like, ${from}${unit} to ${to}${unit}`;
   const out = h("output", {}, rest);
-  const box = h("div", { class: "trace" }, svg, h("div", { class: "ends" }, h("span", {}, "1 hour ago"), h("span", {}, "Now")), out);
+  const box = h("div", { class: "trace" }, svg, h("div", { class: "ends" }, h("span", {}, SPANS[span][1]), h("span", {}, "Now")), out);
   out.classList.add("rest");
   svg.addEventListener("pointermove", (e) => {
     const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(points.length - 1, Math.round(((e.clientX - r.left) / r.width) * (points.length - 1))));
-    const ago = Math.round(((points.length - 1 - i) * step) / 60);
     cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
     out.classList.remove("rest");
-    out.textContent = `${points[i] === null ? "Not known" : text(points[i])}, ${ago ? `${ago} min ago` : "now"}`;
+    out.textContent = `${points[i] === null ? "Not known" : text(points[i])}, ${ago((points.length - 1 - i) * step).toLowerCase()}`;
   });
   svg.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); out.classList.add("rest"); out.textContent = rest; });
   return box;
@@ -441,8 +447,10 @@ $("pair").addEventListener("submit", async (e) => {
 });
 function starting() {
   $("lost").hidden = false;
-  $("lost").textContent = health.mode === "live" && health.can_choose
-    ? "This home is on Live, and no real sensor has answered yet. This screen fills in by itself when one does."
+  $("lost").textContent = health.mode === "kit" || health.mode === "full"
+    ? "This home shows its virtual board, and the board has not sent anything yet. Open the board in its own window and press play."
+    : health.mode === "live" && health.modes.length > 1
+    ? "This home uses real sensors, and none has answered yet. This screen fills in by itself when one does."
     : "The sensors have not started yet. This screen fills in by itself when they do.";
 }
 // Something changed without anybody asking. It waits on the first page, and never takes the screen
@@ -469,7 +477,7 @@ $("plan").addEventListener("click", () => {
   scene.show(view);
 });
 
-/* ------------------------------------------------------------------ the last hour */
+/* ------------------------------------------------------------------ look back */
 const NOW = 59;
 // The average of the rooms on show: one room, or the whole home. The last point is this moment.
 function warmth(step) {
@@ -484,10 +492,22 @@ function tint(t) {
   const share = Math.min(1, Math.abs(off) / ((high - low) / 2 + 3));
   return `color-mix(in srgb, var(--${off > 0 ? "warm" : "cold"}) ${Math.round(share * 100)}%, var(--right))`;
 }
+function ago(seconds) {
+  const min = Math.round(seconds / 60), hours = Math.round(min / 60), days = Math.round(min / 1440);
+  return !min ? "Now" : min < 60 ? `${min} min ago` : min < 2880 ? `${hours} hour${hours > 1 ? "s" : ""} ago` : `${days} days ago`;
+}
+const SPANS = { 3600: ["The last hour", "1 hour ago"], 86400: ["The last day", "1 day ago"], 604800: ["The last week", "1 week ago"] };
 function drawHour() {
   if (live() && back === null && Date.now() - pastAt > 60000) {
     pastAt = Date.now();
-    api("api/home/history?window_s=3600").then((d) => { if (back === null) past = d; drawHour(); drawTraces(); }).catch(() => {});
+    const asked = span;
+    api(`api/home/history?window_s=${asked}`).then((d) => {
+      if (asked !== span) return;        // another time was chosen meanwhile
+      if (back === null) past = d;
+      $("span").hidden = d.longest_s <= 3600;
+      drawHour();
+      drawTraces();
+    }).catch(() => {});
   }
   if (!past) return;
   const hour = Array.from({ length: NOW + 1 }, (_, n) => warmth(n));
@@ -497,9 +517,15 @@ function drawHour() {
   $("back").min = first;
   const at = back ?? NOW, t = hour[at], degrees = t === null ? "not known" : show(here() ?? home.rooms[0], TEMP, t);
   $("back").value = at;
-  $("when").textContent = `${at === NOW ? "Now" : `${NOW - at} min ago`}, ${degrees}`;
+  $("when").textContent = `${ago((NOW - at) * past.step_s)}, ${degrees}`;
   $("back").setAttribute("aria-valuetext", $("when").textContent);
 }
+$("span").addEventListener("change", () => {
+  span = Number($("span").value);
+  back = past = null;
+  pastAt = 0;
+  draw();
+});
 $("back").addEventListener("input", () => {
   const step = Number($("back").value);
   back = past && step !== NOW ? step : null;
@@ -555,7 +581,7 @@ function forget() {
 const clear = () => h("button", { type: "button", class: "pill", style: "justify-self:start", onclick: forget }, "Clear this answer");
 
 const claim = (c) => h("li", {}, sign(...CLAIM_SIGN[c.type]),
-  h("span", { class: "words" }, c.text), c.note && h("small", {}, c.note), c.caveats.length > 0 && h("small", {}, c.caveats.join(" ")),
+  h("span", { class: "words" }, c.text), c.how_sure && h("small", { class: `sure ${c.certainty}` }, c.how_sure), c.note && h("small", {}, c.note), c.caveats.length > 0 && h("small", {}, c.caveats.join(" ")),
   h("details", {}, h("summary", {}, "How do you know?"), c.basis.join(" ")));
 
 // Words about cooling or heating come with the buttons for it, because an answer cannot press them.
@@ -565,7 +591,33 @@ function setHere(a, ideas) {
   answerRows = [];
   if (a.urgent || a.gas_alert_active || !can.length || !(ideas.some((c) => ABOUT_SETTING.test(c.text)) || /\b(set|turn|switch|make|lower|raise)\b/i.test(a.question))) return null;
   answerRows = [rowsFor(can)];
-  return h("div", { class: "card" }, h("h3", { class: "quiet" }, a.claims.some((c) => /cannot set or switch/.test(c.text)) ? "Set the temperature" : "I do not change the temperature myself. You can do it here."), h("div", { class: "list", style: "padding:0" }, answerRows[0].el));
+  return h("div", { class: "card" }, h("h3", { class: "quiet" }, a.offers.length ? "Or set it yourself" : "Set the temperature"), h("div", { class: "list", style: "padding:0" }, answerRows[0].el));
+}
+
+// What the copilot offers to do. Nothing happens before somebody presses Yes, and the server checks it again then.
+const refused = new Set();
+function offers(a) {
+  if (a.urgent || home?.alerts.some((x) => x.active)) return null;
+  const left = a.offers.filter((o) => !refused.has(`${a.ask_id} ${o.key}`));
+  if (!left.length && !a.allowed.length) return null;
+  return h("div", { class: "card", "aria-live": "polite" },
+    a.allowed.map((text) => h("p", { class: "page-top" }, sign("check", "right"), text)),
+    left.map((o) => {
+      const says = h("small", {}, o.why), box = h("div", { class: "offer" }, h("h3", {}, o.ask), says);
+      const yes = h("button", { type: "button", class: "pill dark", onclick: async () => {
+        yes.disabled = no.disabled = true;
+        try {
+          const { done } = await api(`api/home/ask/${a.ask_id}/allow`, { method: "POST", json: { key: o.key } });
+          box.replaceChildren(h("p", { class: "page-top" }, sign("check", "right"), done));
+        } catch (e) { yes.disabled = no.disabled = false; says.textContent = e.message; }
+      } }, icon("check"), "Yes, do it");
+      const no = h("button", { type: "button", class: "pill", onclick: () => {
+        refused.add(`${a.ask_id} ${o.key}`);
+        box.replaceChildren(h("p", { class: "quiet" }, "All right. Nothing was changed."));
+      } }, "No");
+      box.append(h("div", { class: "yes-no" }, yes, no));
+      return box;
+    }));
 }
 
 function showAnswer(a, asked = false) {
@@ -579,6 +631,7 @@ function showAnswer(a, asked = false) {
     a.urgent && urgent(a.urgent),
     a.urgent && a.manager_told && h("p", { class: "quiet" }, "The building manager can see this report. Do not wait for a reply."),
     ...(advice ? [part("What you can do", ideas), part("What I know", facts)] : [part("What I know", facts), part("What you can do", ideas)]),
+    offers(a),
     setHere(a, ideas),
     a.pending && h("p", { class: "quiet" }, "Working on a fuller answer."),
     clear(),
@@ -616,15 +669,16 @@ const equipmentName = (e) => NAMES[e] ?? e[0].toUpperCase() + e.slice(1).replace
 let toWrite = {};
 function toManager(start = {}) { toWrite = start; page = "manager"; if (tab === "menu") drawMenu(); else open("menu"); }
 const writePage = () => { const start = toWrite; toWrite = {}; return managerPage({ rooms: home?.rooms ?? [], start }); };
-const PAGES = { manager: ["mail", "Tell the manager", writePage], range: ["range", "The range I like", rangePage], have: ["plug", "What I have at home", havePage],
+const PAGES = { manager: ["mail", "Tell the manager", writePage], range: ["range", "The range I like", rangePage], auto: ["power", "Ask me, or Auto", autoPage], have: ["plug", "What I have at home", havePage],
   limits: ["question", "What cannot be known", limitsPage], about: ["info", "About this screen", aboutPage] };
 
 async function drawMenu() {
   const wanted = page, box = $("tab-menu");
   try {
     if (!wanted) {
-      const { profile: p } = await api("api/profile");
+      const { profile: p, auto } = await api("api/profile");
       const now = { manager: home?.unread ? "There is something new to read" : "Ask for help, or report a problem", range: `${p.temp_min_c}° to ${p.temp_max_c}°, ${p.rh_min_pct}% to ${p.rh_max_pct}% humidity`,
+        auto: auto ? "Auto is on. I keep each room in your range" : "I ask you each time",
         have: p.equipment.map(equipmentName).join(", ") || "Nothing chosen", limits: "What no sensor here can measure", about: "What this screen does and does not do" };
       if (tab !== "menu" || page) return;
       put(box, h("div", { class: "card list" }, Object.entries(PAGES).map(([id, [name, title]]) =>
@@ -665,13 +719,39 @@ async function rangePage() {
     h("div", { class: "card list" }, step("temp_min_c", "From", "°", 1, () => 5, () => p.temp_max_c - 1), step("temp_max_c", "To", "°", 1, () => p.temp_min_c + 1, () => 40)),
     h("h3", { class: "group" }, "Humidity"),
     h("div", { class: "card list" }, step("rh_min_pct", "From", "%", 5, () => 0, () => p.rh_max_pct - 5), step("rh_max_pct", "To", "%", 5, () => p.rh_min_pct + 5, () => 100)),
+    home?.rooms.some((r) => r.readings.some((x) => x.quantity === "co2")) && [
+      h("h3", { class: "group" }, "Carbon dioxide (CO₂)"),
+      h("div", { class: "card list" }, step("co2_max_ppm", "Up to", " ppm", 100, () => 600, () => 2000))],
+    h("button", { type: "button", class: "pill", style: "justify-self:start;background:var(--card)", onclick: () => { page = "auto"; drawMenu(); } }, icon("power"), "Keep this range by itself"),
     h("p", { class: "quiet" }, "This is your own choice, not a health standard. I use it to say if a room is too warm, too cold, too damp or too dry for you."),
+  ];
+}
+async function autoPage() {
+  const { profile: p, auto } = await api("api/profile");
+  const can = home?.rooms.filter((r) => r.climate || r.switches.length) ?? [];
+  const names = [...new Set(can.flatMap((r) => [r.climate?.label, ...r.switches.map((w) => w.label)]).filter(Boolean))];
+  const choice = (on, title, text) => h("label", {}, h("span", { class: "what" }, h("b", {}, title), h("small", {}, text)),
+    h("input", { type: "radio", name: "auto", checked: auto === on, onchange: async () => {
+      try { await api("api/home/auto", { method: "PUT", json: { on } }); toast(on ? "Auto is on." : "Auto is off. I will ask you each time."); }
+      catch { toast("That was not saved. Please try again."); drawMenu(); }
+    } }));
+  return [
+    h("div", { class: "card list" },
+      choice(false, "Ask me", "I suggest something, and nothing happens before you say yes."),
+      choice(true, "Auto", `I keep each room at ${p.temp_min_c}° to ${p.temp_max_c}° and ${p.rh_min_pct}% to ${p.rh_max_pct}% humidity by myself.`)),
+    h("button", { type: "button", class: "pill", style: "justify-self:start;background:var(--card)", onclick: () => { page = "range"; drawMenu(); } }, icon("range"), "Change the range"),
+    h("div", { class: "card" }, h("h3", {}, "What Auto does"), h("ul", { class: "plain" },
+      h("li", {}, names.length ? `It uses what is connected here: ${names.join(", ")}.` : "Nothing in this home can be set from here, so Auto has nothing to use."),
+      h("li", {}, "It waits when a sensor may be wrong, unless your room is outside your range in any case."),
+      h("li", {}, "What you set by hand counts more, for two hours in that room."),
+      h("li", {}, "It switches nothing while gas or smoke is suspected."),
+      h("li", {}, "You can turn it off here at any time."))),
   ];
 }
 async function havePage() {
   const { profile: p, equipment_choices } = await api("api/profile");
   return [
-    h("p", { class: "quiet" }, "I only suggest things you have. I cannot switch them on or off."),
+    h("p", { class: "quiet" }, "I only suggest things you have."),
     h("div", { class: "card list" }, equipment_choices.map((e) => h("label", {}, h("span", { class: "what" }, h("b", {}, equipmentName(e))),
       h("input", { type: "checkbox", role: "switch", class: "switch", checked: p.equipment.includes(e), onchange: (ev) => {
         p.equipment = ev.currentTarget.checked ? [...p.equipment, e] : p.equipment.filter((x) => x !== e);
@@ -688,7 +768,7 @@ function aboutPage() {
   return h("div", { class: "card" },
     h("p", {}, "I watch the temperature, the humidity and the gas sensors in your rooms, and I answer questions from what they measured."),
     h("p", {}, "I am a prototype to support decisions, not a certified gas alarm. No alert does not mean the room is safe. If you smell gas, leave first."),
-    h("p", {}, "You set the temperature, and I never change it for you. While gas or smoke is suspected, nothing here switches anything."),
+    h("p", {}, "I change the temperature or a fan only when you say yes, or by myself when you have turned on Auto. While gas or smoke is suspected, nothing here switches anything."),
     h("p", {}, "After two minutes this screen goes dark to save energy. Touch it to bring it back."),
     h("p", {}, health?.hosted ? `Answers are written with ${health.provider}, an online service outside your home. Do not type private things.`
       : "Your questions stay on this system. The manager can see how many there were, not what they said."),

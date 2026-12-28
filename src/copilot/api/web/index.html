@@ -33,6 +33,11 @@
     </div>
     <div id="time">
       <label for="back">Look back</label>
+      <select id="span" aria-label="How far back" hidden>
+        <option value="3600">1 hour</option>
+        <option value="86400">1 day</option>
+        <option value="604800">1 week</option>
+      </select>
       <input id="back" type="range" min="0" max="59" value="59" step="1">
       <output id="when" for="back">Now</output>
     </div>

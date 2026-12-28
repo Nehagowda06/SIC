@@ -2,6 +2,7 @@
 
   python -m copilot.edge --home flat-101 run                       a home listed in config/homes.yaml
   python -m copilot.edge --home flat-101.live run                  the real sensors of that home
+  python -m copilot.edge --home flat-101.full run                  a virtual board of that home
   python -m copilot.edge run --inventory config/inventory.sim.yaml
   python -m copilot.edge calibrate room1.gas --set r0=9.8 --method "clean air, 30 min mean"
   python -m copilot.edge burn-in-done room1.gas --method "48 h powered, from 2027-01-02"
@@ -15,6 +16,7 @@ import signal
 import sys
 
 from copilot.policy import config_dir, load_building, load_inventory, load_policy
+from copilot.sensors.drivers.board import board_copy
 from copilot.sensors.drivers.remote import remote_copy
 from copilot.store import EdgeStore, db_path, home_db
 
@@ -25,6 +27,10 @@ from .lock import AlreadyRunning, acquire
 def _pair(text: str) -> tuple[str, float]:
     key, _, value = text.partition("=")
     return key, float(value)
+
+
+def home_boards(home) -> dict:
+    return home.boards if home else {}
 
 
 def main() -> int:
@@ -50,7 +56,8 @@ def main() -> int:
     home = None
     if args.home:
         homes = load_building(args.config_dir).homes
-        homes = homes | {f"{k}.live": h for k, h in homes.items() if h.live}
+        homes = homes | {f"{k}.live": h for k, h in homes.items() if h.live} | {
+            f"{k}.{kind}": h for k, h in homes.items() for kind in h.boards}
         if args.home not in homes:
             p.error(f"there is no home {args.home!r} in homes.yaml. Choose one of: {', '.join(homes)}")
         home = homes[args.home]
@@ -69,11 +76,14 @@ def main() -> int:
     policy = load_policy(args.config_dir)
     if not (args.inventory or home):
         p.error("run needs --inventory, or --home before the command")
-    live = home is not None and args.home.endswith(".live")
-    file = args.inventory or config_dir(args.config_dir) / (home.live if live else home.inventory)
+    side = args.home.partition(".")[2] if home else ""
+    file = args.inventory or config_dir(args.config_dir) / (
+        home.live if side == "live" else home.boards[side].inventory if side else home.inventory)
     inventory = load_inventory(file, policy.lexicon)
-    if live and home.live_from == "pi":
+    if side == "live" and home.live_from == "pi":
         inventory = remote_copy(inventory, db)
+    if side in home_boards(home):
+        inventory = board_copy(inventory, db)
     try:
         lock = acquire(db)
     except AlreadyRunning as e:

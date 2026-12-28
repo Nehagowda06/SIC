@@ -1,4 +1,4 @@
-// Setting a room's temperature. A person does this. An answer never can.
+// Setting a room's temperature, and its fans. A person does this, here or by saying yes to a suggestion.
 import { api, h } from "./shared/dom.js";
 import { toast } from "./shared/ui.js";
 
@@ -42,8 +42,43 @@ export function doing(room, live) {
   const name = c.label[0].toUpperCase() + c.label.slice(1);
   if (!live || c.doing === "unknown") return `I cannot tell what the ${c.label} is doing.`;
   if (wish.has(room.zone_id)) return `Telling the ${c.label}.`;
-  return { cooling: `${name} is cooling.`, heating: `${name} is heating.`, off: `${name} is off.`, held: c.reason,
+  const why = c.auto && c.reason ? ` ${c.reason}` : "";
+  return { cooling: `${name} is cooling.${why}`, heating: `${name} is heating.${why}`, off: why ? c.reason : c.auto ? `Auto: ${c.label} is off, nothing is needed.` : `${name} is off.`, held: c.reason,
     idle: c.reason ?? `${name} is on, and resting.`, failed: `${name} does not answer. I keep trying.`, changing: `Telling the ${c.label}.` }[c.doing];
+}
+
+const STATE = { on: "is on.", off: "is off.", failed: "does not answer. I keep trying." };
+const flipped = new Map();       // switch -> what was just chosen, until the system confirms it
+function switchDoing(w, live) {
+  const name = w.label[0].toUpperCase() + w.label.slice(1);
+  if (!live || w.doing === "unknown") return `I cannot tell what the ${w.label} is doing.`;
+  return w.doing === "held" ? w.reason : flipped.has(w.switch_id) || w.doing === "changing" ? `Telling the ${w.label}.`
+    : `${name} ${STATE[w.doing]}${w.auto ? ` ${w.reason ?? "Auto is on."}` : ""}`;
+}
+// One row for each fan or other switch in these rooms.
+export function switchRows(rooms, live) {
+  const rows = rooms.flatMap((r) => r.switches.map((w) => {
+    const find = () => rooms.current().find((x) => x.zone_id === r.zone_id)?.switches.find((x) => x.switch_id === w.switch_id);
+    const text = h("small"), name = w.label[0].toUpperCase() + w.label.slice(1);
+    const box = h("input", { type: "checkbox", class: "switch", role: "switch", "aria-label": `${name}, ${r.label}`, onchange: async () => {
+      const mine = box.checked;
+      flipped.set(w.switch_id, mine);
+      update();
+      try { Object.assign(find() ?? {}, await api(`api/home/switch/${encodeURIComponent(w.switch_id)}`, { method: "PUT", json: { on: mine } })); }
+      catch { toast("That was not switched. Please try again."); }
+      if (flipped.get(w.switch_id) === mine) flipped.delete(w.switch_id);
+      update();
+    } });
+    const update = () => {
+      const now = find();
+      if (!now) return;
+      box.checked = flipped.get(w.switch_id) ?? now.on;
+      text.textContent = switchDoing(now, live());
+    };
+    update();
+    return { el: h("div", { class: "step" }, h("span", { class: "what" }, h("b", {}, rooms.length > 1 ? `${name}, ${r.label}` : name), text), box), update };
+  }));
+  return { el: rows.map((r) => r.el), update: () => rows.forEach((r) => r.update()) };
 }
 
 // One row for each room that can be set. `update` refreshes the words without touching the buttons.

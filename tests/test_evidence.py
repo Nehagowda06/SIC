@@ -114,9 +114,14 @@ def test_a_trend_compares_now_with_then(build, history):
     assert trend.direction != "falling" and trend.value > 0
 
 
-def test_advice_never_makes_an_active_problem_worse(build, history):
+def test_advice_never_makes_an_active_problem_worse(build, history, api_store, clock, monkeypatch):
     history.rooms(temp=20.0)
     assert "use_fan" not in build("It feels stuffy in the living room").allowed_actions
+    # Not being sure of the temperature is no reason to suggest a fan either.
+    monkeypatch.setattr(api_store, "doubt", lambda *a, **kw: dict(low=16.0, high=23.0, wrong=0.7, mono_ns=clock.mono_ns()))
+    p = build("It feels stuffy in the living room")
+    assert next(i for i in p.items if i.quantity == "air_temperature").certainty == "unsure"
+    assert "use_fan" not in p.allowed_actions and "use_heater" not in p.allowed_actions
 
 
 def test_how_a_person_feels_outranks_the_range_they_saved(build, history):

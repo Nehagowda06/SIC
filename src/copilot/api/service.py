@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from copilot.contracts import CopilotResponse, EvidencePack, GateResult, Inventory, Origin, Profile, Quality, RemoteReading
 from copilot.evidence import ChannelNow, PackBuilder, Route, channel_now, measurable
 from copilot.gate import gate, ordered
+from copilot.gate.render import how_sure
 from copilot.evidence.router import OUR_LIMITS
 from copilot.evidence.telemetry import raw_telemetry
 from copilot.llm import LLMProvider, LLMRequest, TemplateProvider, pipeline
@@ -27,17 +28,25 @@ from copilot.policy.text import unit_label
 from copilot.store import ApiStore, Clock, utc_now
 
 from . import home, photos
+from .archive import KEEP, Archive, Unavailable
+from .proposals import Proposal, proposals
 
 log = logging.getLogger("copilot.api")
 
 EDGE_SILENT_S = 5.0
+HOUR_S, WEEK_S = 3600, int(KEEP.total_seconds())
 FOLLOW_UP_WITHIN = timedelta(minutes=5)     # after this, a question stands on its own
+OFFER_FOR = timedelta(minutes=15)           # after this, the home may have changed too much for an old suggestion
 SMELL_AGAIN = timedelta(minutes=30)         # one report of a smell is enough for this long
 MESSAGE_LIMIT, MESSAGE_WINDOW = 6, timedelta(minutes=10)
 
 
 class NoModel(RuntimeError):
     """Only the built-in template answers are available, so there is nothing to compare."""
+
+
+class NotNow(RuntimeError):
+    """What the person said yes to cannot be done any more, and why."""
 
 
 class TooManyMessages(RuntimeError):
@@ -66,8 +75,9 @@ class Edge:
 class Service:
     """One home. Several homes are several of these, each with its own database: see building.py."""
 
-    def __init__(self, db: str, policy: Policy, providers: LLMProvider | list[LLMProvider], clock=None, pool=None):
-        self.db, self.policy = db, policy
+    def __init__(self, db: str, policy: Policy, providers: LLMProvider | list[LLMProvider], clock=None, pool=None,
+                 side: str = "home", archive: Archive | None = None):
+        self.db, self.policy, self.side, self.archive = db, policy, side, archive
         given = providers if isinstance(providers, list) else [providers]
         self.providers = [p for p in given if p.name != "template"]     # asked in this order
         self.clock = clock or Clock()
@@ -94,7 +104,7 @@ class Service:
         """No real sensor in this home. False when that is not known."""
         try:
             with self.open() as s:
-                return all(d.driver in ("sim", "replay") for d in self.edge(s).inventory.devices)
+                return all(d.driver in ("sim", "replay", "board") for d in self.edge(s).inventory.devices)
         except EdgeNotReady:
             return False
 
@@ -130,7 +140,7 @@ class Service:
         now = self.clock.mono_ns()
         # After a reboot, monotonic times from the old boot mean nothing. Asking for
         # the current boot's rows makes every old channel come back as missing.
-        return [channel_now(s, c, d.zone_id, self.clock.boot_id, now)
+        return [channel_now(s, c, d.zone_id, self.clock.boot_id, now, self.policy.rules.certainty)
                 for d in e.inventory.devices for c in d.channels]
 
     # -------------------------------------------------------------------- state
@@ -179,7 +189,8 @@ class Service:
             notices = s.notices(1)
             return {
                 "origin": self._origin(channels),
-                "rooms": home.rooms(e.inventory, channels, self.policy, profile, alerts, self._climate(s, e)),
+                "rooms": home.rooms(e.inventory, channels, self.policy, profile, alerts, self._climate(s, e), self._switches(s, e)),
+                "auto": s.auto_since() is not None,
                 "unread": s.unread(),
                 "notice": {"id": notices[0]["id"], "text": notices[0]["text"], "ts_utc": notices[0]["ts_utc"]}
                           if notices and notices[0]["read_utc"] is None else None,
@@ -191,8 +202,37 @@ class Service:
             }
 
     def home_history(self, window_s: int, step_s: int) -> dict:
+        """The last hour comes from the home's own readings. What it lacks, and anything older, from the archive."""
         with self.open() as s:
-            return home.history(s, self.edge(s).inventory, self.clock, window_s, step_s, self._tenancy_age_s(s))
+            since_s = self._tenancy_age_s(s)
+            h = home.history(s, self.edge(s).inventory, self.clock, min(window_s, HOUR_S), step_s, since_s)
+        steps = window_s // step_s
+        for quantities in h["rooms"].values():
+            for q, line in quantities.items():
+                quantities[q] = [None] * (steps - len(line)) + line
+        h |= {"steps": steps, "longest_s": WEEK_S if self.archive else HOUR_S}
+        if self.archive:
+            try:
+                kept = self.archive.read(self.side, h["origin"], window_s, step_s)
+            except Unavailable:
+                kept = {}                # what is missing shows as not known
+            for (zone_id, q), values in kept.items():
+                if (line := h["rooms"].get(zone_id, {}).get(q)) is None:
+                    continue
+                for ago, value in values.items():
+                    if 0 <= ago < steps and line[-1 - ago] is None and (ago + 1) * step_s <= since_s:
+                        line[-1 - ago] = round(value, 1)
+        return h
+
+    def recent_history(self, window_s: int, step_s: int) -> dict | None:
+        """What the archive saves. None without readings, or when the time cannot be trusted."""
+        try:
+            with self.open() as s:
+                e = self.edge(s)
+                return home.history(s, e.inventory, self.clock, window_s, step_s, self._tenancy_age_s(s)) \
+                    if self.clock.synced() else None
+        except EdgeNotReady:
+            return None
 
     def _tenancy_age_s(self, s: ApiStore) -> float:
         """A new tenant sees nothing from before they moved in."""
@@ -205,20 +245,20 @@ class Service:
 
     def _climate(self, s: ApiStore, e: Edge) -> dict[str, dict]:
         """Room -> what can be set there, what a person asked for and what the equipment is doing."""
-        targets, last = s.setpoints(), s.climate()
+        targets, last, hands = s.targets(), s.climate(), s.by_hand()
         out = {}
         for c in e.inventory.controls:
             row, target = last.get(c.zone_id), targets.get(c.zone_id)
             current = e.running and row is not None and row["session_id"] == e.session_id
             out[c.zone_id] = {
                 "label": c.label, "can": c.can, "min_c": c.min_c, "max_c": c.max_c, "step_c": c.step_c,
-                "target_c": target,
+                "target_c": target, "auto": hands is not None and c.zone_id not in hands,
                 "doing": "unknown" if not current else "changing" if row["target_c"] != target else row["doing"],
                 "reason": row["reason"] if current else None}
         return out
 
     def set_climate(self, zone_id: str, target_c: float | None) -> dict:
-        """Only a person calls this. No answer, model or rule ever does (DESIGN.md, rule 12)."""
+        """Only a person calls this, or says yes to it. Auto works in the edge process (DESIGN.md, rule 12)."""
         with self.open() as s:
             e = self.edge(s)
             c = e.inventory.control_of(zone_id)
@@ -230,6 +270,72 @@ class Service:
                 target_c = round(round((target_c - c.min_c) / c.step_c) * c.step_c + c.min_c, 2)
             s.add_setpoint(zone_id, target_c)
             return self._climate(s, e)[zone_id]
+
+    def _switches(self, s: ApiStore, e: Edge) -> dict[str, list[dict]]:
+        """Room -> what can be switched there, as a person asked for it and as it is."""
+        wishes, last = (s.switch_wishes(), s.switches()) if e.inventory.switches else ({}, {})
+        hands = s.by_hand() if e.inventory.switches else None
+        out: dict[str, list[dict]] = {}
+        for w in e.inventory.switches:
+            row, on, auto = last.get(w.switch_id), wishes.get(w.switch_id, False), hands is not None and w.switch_id not in hands
+            if auto and row is not None:
+                on = bool(row["wanted"])
+            current = e.running and row is not None and row["session_id"] == e.session_id
+            out.setdefault(w.zone_id, []).append({
+                "switch_id": w.switch_id, "label": w.label, "kind": w.kind, "on": on, "auto": auto,
+                "doing": "unknown" if not current else "changing" if bool(row["wanted"]) != on else row["doing"],
+                "reason": row["reason"] if current else None})
+        return out
+
+    def set_switch(self, switch_id: str, on: bool) -> dict:
+        """Only a person calls this, or says yes to it."""
+        with self.open() as s:
+            e = self.edge(s)
+            w = next((w for w in e.inventory.switches if w.switch_id == switch_id), None)
+            if w is None:
+                raise LookupError("There is no such switch in this home.")
+            s.add_switch_wish(switch_id, on)
+            return next(x for x in self._switches(s, e)[w.zone_id] if x["switch_id"] == switch_id)
+
+    def _offers(self, s: ApiStore, r: dict, actions: list[str] | None = None) -> list[Proposal]:
+        """What one answer offers to do. By default everything the rules allowed for that question."""
+        pack: EvidencePack = r["pack"]
+        if r["asked_from"] == "dashboard" or r["asked_utc"] < self._ago(OFFER_FOR):
+            return []
+        return proposals(pack, self.edge(s).inventory, s.profile(self.policy.default_profile), self.policy,
+                         s.targets(), pack.allowed_actions if actions is None else actions)
+
+    def allow(self, ask_id: int, key: str) -> str:
+        """The person said yes to one suggestion. What is done comes from here, never from the request or a model."""
+        with self.open() as s:
+            r = s.latest_response(ask_id)
+            if r is None or r["asked_from"] == "dashboard":
+                raise LookupError("There is no such answer.")
+            if key in (said := s.permissions(ask_id)):
+                return said[key]
+            offer = next((p for p in self._offers(s, r) if p.key == key), None)
+            if offer is None:
+                raise NotNow("This suggestion is too old, or it no longer fits. Please ask again.")
+            if self.gas_alert() or s.open_smell_report(self._ago(SMELL_AGAIN)) is not None:
+                raise NotNow("Nothing is switched while gas or smoke is suspected.")
+            if offer.switch_id:
+                self.set_switch(offer.switch_id, offer.on)
+            else:
+                self.set_climate(offer.zone_id, offer.target_c)
+            s.add_permission(ask_id, key, offer.done)
+            return offer.done
+
+    def orders(self) -> dict[str, bool | None]:
+        """What each connected thing should do now, for a virtual board. None: leave it as it is."""
+        with self.open() as s:
+            try:
+                e = self.edge(s)
+            except EdgeNotReady:
+                return {}
+            state = {"cooling": True, "heating": True, "on": True, "idle": False, "off": False}
+            climate, switches = self._climate(s, e), self._switches(s, e)
+            return {c.control_id: state.get(climate[c.zone_id]["doing"]) for c in e.inventory.controls} | {
+                w["switch_id"]: state.get(w["doing"]) for room in switches.values() for w in room}
 
     # ------------------------------------------------- messages to the manager
 
@@ -420,6 +526,8 @@ class Service:
             "age_s": round(c.age_s, 1) if c.age_s is not None else None,
             "last_good": round(c.last_good.value, ch.decimals) if c.last_good and not c.current else None,
             "origin": c.origin.value if c.origin else None,
+            "certainty": c.certainty, "wrong": c.wrong,
+            "how_sure": how_sure(c.certainty, c.low, c.high, ch.unit, self.policy),
         }
 
     def _note(self, quantity: str) -> str | None:
@@ -559,6 +667,8 @@ class Service:
             if r is None or r["asked_from"] == "dashboard":
                 return None
             pack: EvidencePack = r["pack"]
+            shown, said = self._shown(s, r), s.permissions(ask_id)
+            advised = [d.claim.action_id for d in shown.decisions if d.rendered and d.claim.type == "recommendation"]
             return {
                 "ask_id": ask_id, "question": r["question"], "trigger": r["trigger"], "origin": pack.origin,
                 "pending": ask_id in self._pending, "standard_answer": r["is_fallback"],
@@ -566,9 +676,11 @@ class Service:
                 "manager_told": pack.smell_reported and s.open_smell_report(self._ago(SMELL_AGAIN)) is not None,
                 # Only the fixed steps, if there are any: a normal reading must not talk anyone out of leaving.
                 "claims": [] if pack.fixed_steps else [
-                    {"type": c.type, "text": c.text, "note": c.note, "caveats": c.caveats,
+                    {"type": c.type, "text": c.text, "note": c.note, "caveats": c.caveats, "certainty": c.certainty, "how_sure": c.how_sure,
                      "basis": list(dict.fromkeys(home.basis(pack.get(h)) for h in c.evidence))}
-                    for c in ordered(self._shown(s, r))],
+                    for c in ordered(shown)],
+                "offers": [{"key": p.key, "ask": p.ask, "why": p.why} for p in self._offers(s, r, advised) if p.key not in said],
+                "allowed": list(said.values()),
             }
 
     def answer(self, ask_id: int) -> dict | None:
@@ -727,12 +839,12 @@ class Service:
             for d in e.inventory.devices:
                 for c in d.channels:
                     rows = s.recent(c.channel_id, self.clock.boot_id, 30)
-                    cfg = c.model_dump()
+                    cfg, judged = c.model_dump(), s.doubt(c.channel_id, self.clock.boot_id)
                     out.append({
                         "device_id": d.device_id, "model": d.model, "driver": d.driver, "bus": d.bus,
                         "interval_s": d.interval_s, "timeout_s": d.timeout_s, "zone": e.inventory.zones[d.zone_id].label,
                         "calibration_values": s.calibration(c.channel_id), "burn_in_done": s.burn_in_done(c.channel_id),
-                        "config": cfg,
+                        "config": cfg, "doubt": {k: judged[k] for k in ("value", "low", "high", "wrong")} if judged else None,
                         "rows": [{"id": o.id, "age_s": round((self.clock.mono_ns() - o.mono_ns) / 1e9, 1),
                                   "value": o.value, "raw": o.raw, "error": o.error, "quality": o.quality.value,
                                   "flags": s.flag_details(o.id)} for o in rows]})
@@ -787,6 +899,17 @@ class Service:
         with self.open() as s:
             s.save_profile(p)
         return p
+
+    def auto(self) -> bool:
+        with self.open() as s:
+            return s.auto_since() is not None
+
+    def set_auto(self, on: bool) -> bool:
+        """The tenant's standing yes, for the range they saved. Only their own screen can give it (DESIGN.md, rule 12)."""
+        with self.open() as s:
+            if on != (s.auto_since() is not None):
+                s.set_auto(on)
+        return on
 
     def equipment_choices(self) -> list[str]:
         return sorted({a.requires for a in self.policy.actions.actions.values() if a.requires})

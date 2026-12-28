@@ -37,6 +37,7 @@ function claimView(a, c) {
       KIND[c.type] && h("span", { class: "sr" }, `${KIND[c.type]}: `),
       c.text,
       c.note && h("small", {}, c.note),
+      c.how_sure && h("small", {}, `How sure: ${c.how_sure}`),
       c.caveats.map((t) => h("small", {}, t))),
     icon("next"));
   const li = h("li", { class: "claim", "data-type": c.type }, button);

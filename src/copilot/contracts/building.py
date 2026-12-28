@@ -12,16 +12,33 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class BoardConfig(_Strict):
+    """A simulated board: `kit` has only the parts we own, `full` has every lab part we can use."""
+
+    inventory: str
+    link: str | None = None              # where anyone can open and start it
+
+
 class HomeConfig(_Strict):
     label: str = Field(min_length=1)     # "Flat 101". Never a person's name.
     floor: str | None = None
     inventory: str                       # file name inside config/. Simulated, when `live` is given too
     live: str | None = None              # the real sensors of this home, used while the manager has it on Live
     live_from: Literal["here", "pi"] = "here"    # wired to this machine, or sent by a Raspberry Pi (copilot.relay)
+    boards: dict[Literal["kit", "full"], BoardConfig] = {}       # virtual boards in web pages (lab/)
+
+
+class MeetingPoint(_Strict):
+    """Where the virtual boards and this app meet. Public on purpose: only made-up readings pass through it."""
+
+    broker: str                          # an MQTT server
+    port: int = 8883                     # with encryption. The boards themselves are too slow for that
+    topic: str = Field(pattern=r"^[a-z0-9-]+$")
 
 
 class BuildingConfig(_Strict):
     name: str
+    meet: MeetingPoint | None = None     # needed for virtual boards
     homes: dict[str, HomeConfig] = Field(min_length=1)
 
     @field_validator("homes")
@@ -36,7 +53,7 @@ class BuildingConfig(_Strict):
         return v
 
 
-Mode = Literal["demo", "live"]
+Mode = Literal["demo", "kit", "full", "live"]
 
 
 class Range(_Strict):

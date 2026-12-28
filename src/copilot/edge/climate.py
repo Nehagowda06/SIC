@@ -1,4 +1,4 @@
-"""Room temperature control. A person sets a target; this decides when to switch.
+"""Room temperature control, and on/off switches. A person decides, each time or once with Auto; this does the switching.
 
 Rules it never breaks (DESIGN.md section 3):
   - while gas is suspected, by a sensor or by a person, it sends no command at all,
@@ -12,12 +12,15 @@ import logging
 import sqlite3
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Literal
 
-from copilot.contracts import ControlConfig
+from copilot.contracts import ControlConfig, Profile, SwitchConfig
+from copilot.policy.needs import SWITCH_HELPS
 from copilot.store import EdgeStore, utc_now
+
+from .auto import Auto, Reading
 
 log = logging.getLogger("copilot.edge")
 
@@ -47,9 +50,11 @@ class Thermostat:
         self._sent_at = self._started_at = float("-inf")
         self._failed_at = float("-inf")
 
-    def update(self, target: float | None, temp: float | None, gas: bool, now_s: float) -> Status | None:
-        """Call about once a second. Returns the new status when it changed, else None."""
+    def update(self, target: float | None, temp: float | None, gas: bool, now_s: float, why: str | None = None) -> Status | None:
+        """Call about once a second. Returns the new status when it changed, else None. `why` comes from Auto."""
         new = self._decide(target, temp, gas, now_s)
+        if why and new.reason is None:
+            new = replace(new, reason=why)
         known = self.status
         changed = known is None or (new.doing, new.target_c, new.reason) != (known.doing, known.target_c, known.reason)
         self.status = new
@@ -91,15 +96,50 @@ class Thermostat:
         return "off"
 
 
+class Switch:
+    """A fan or something like it. On or off as a person asked, and left alone while gas is suspected."""
+
+    def __init__(self, config: SwitchConfig, driver):
+        self.config, self.driver = config, driver
+        self.status: tuple[str, str | None] | None = None      # (on, off, held or failed; why)
+        self._sent: bool | None = None
+        self._sent_at = self._failed_at = float("-inf")
+
+    def update(self, on: bool, gas: bool, now_s: float, why: str | None = None) -> tuple[str, str | None] | None:
+        """Returns the new status when it changed, else None."""
+        new, known = self._decide(on, gas, now_s), self.status
+        new = new if new[1] or not why else (new[0], why)
+        self.status = new
+        return new if new != known else None
+
+    def _decide(self, on: bool, gas: bool, now_s: float) -> tuple[str, str | None]:
+        if gas:
+            return "held", GAS
+        if (self._sent != on or now_s - self._sent_at >= RESEND_S) and now_s - self._failed_at >= RETRY_S:
+            try:
+                self.driver.apply(on)
+            except Exception as e:
+                log.warning("%s: %s: %s", self.config.switch_id, type(e).__name__, e)
+                self._failed_at = now_s
+            else:
+                self._sent, self._sent_at, self._failed_at = on, now_s, float("-inf")
+        if self._failed_at > float("-inf"):
+            return "failed", NO_ANSWER
+        return ("on" if self._sent else "off"), None
+
+
 class ClimateWorker(threading.Thread):
-    """Runs the thermostats in their own thread, so equipment that hangs cannot delay an alert."""
+    """Runs the thermostats and switches in their own thread, so equipment that hangs cannot delay an alert."""
 
     def __init__(self, thermostats: list[Thermostat], *, db: str, session_id: str, clock,
-                 temperature: Callable[[str], float | None], gas_alert: Callable[[], bool], stop: threading.Event):
+                 temperature: Callable[[str], float | None], gas_alert: Callable[[], bool], stop: threading.Event,
+                 switches: list[Switch] = (), trusted: Callable[[str, str], Reading] = lambda zone_id, quantity: Reading(None),
+                 profile: Callable[[], Profile] | None = None):
         super().__init__(name="climate", daemon=True)
-        self.thermostats = thermostats
+        self.thermostats, self.switches = thermostats, list(switches)
         self._db, self._session_id, self._clock = db, session_id, clock
         self._temperature, self._gas_alert, self._halt = temperature, gas_alert, stop
+        self._trusted, self._profile, self._auto = trusted, profile, Auto()
 
     def run(self) -> None:
         with EdgeStore(self._db) as store:
@@ -114,16 +154,33 @@ class ClimateWorker(threading.Thread):
         targets = store.setpoints()
         since = datetime.fromisoformat(utc_now()) - SMELL_HOLD
         smell = store.open_smell_report(since.isoformat(timespec="milliseconds")) is not None
+        hands = store.by_hand() if self._profile else None      # None: Auto is off
         for t in self.thermostats:
-            c = t.config
+            c, target, why = t.config, targets.get(t.config.zone_id), None
+            if hands is not None and c.zone_id not in hands:
+                target, why = self._auto.temperature(c, self._trusted(c.zone_id, "air_temperature"), self._profile())
+            else:
+                self._auto.forget(c.control_id)
             # Asked for each control, as late as possible: an alert may start at any moment.
             gas = smell or self._gas_alert()
-            new = t.update(targets.get(c.zone_id), self._temperature(c.channel_id), gas, self._clock.mono_ns() / 1e9)
+            new = t.update(target, self._temperature(c.channel_id), gas, self._clock.mono_ns() / 1e9, why)
             if new is not None:
                 log.info("%s: %s (target %s)", c.control_id, new.doing, new.target_c)
                 store.log_climate(control_id=c.control_id, zone_id=c.zone_id, doing=new.doing, target_c=new.target_c,
                                   temp_c=new.temp_c, reason=new.reason, session_id=self._session_id,
                                   ts_utc=self._clock.utc())
+        wishes = store.switch_wishes() if self.switches else {}
+        for w in self.switches:
+            on, why = wishes.get(w.config.switch_id, False), None
+            if hands is not None and w.config.switch_id not in hands:
+                on, why = self._auto.switch(w.config, self._trusted(w.config.zone_id, SWITCH_HELPS[w.config.kind][0]), self._profile())
+            else:
+                self._auto.forget(w.config.switch_id)
+            new = w.update(on, smell or self._gas_alert(), self._clock.mono_ns() / 1e9, why)
+            if new is not None:
+                log.info("%s: %s", w.config.switch_id, new[0])
+                store.log_switch(switch_id=w.config.switch_id, zone_id=w.config.zone_id, doing=new[0], wanted=on,
+                                 reason=new[1], session_id=self._session_id, ts_utc=self._clock.utc())
 
     def finish(self) -> None:
         """Nobody watches the temperature after this process ends, so leave everything off."""
@@ -134,3 +191,10 @@ class ClimateWorker(threading.Thread):
                 t.driver.close()
             except Exception:
                 log.exception("%s: could not switch off", t.config.control_id)
+        for w in self.switches:
+            try:
+                if not self._gas_alert():
+                    w.driver.apply(False)
+                w.driver.close()
+            except Exception:
+                log.exception("%s: could not switch off", w.config.switch_id)

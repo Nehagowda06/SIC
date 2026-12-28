@@ -6,8 +6,23 @@
 # live       the real sensors, for Live. The manager chooses Demo or Live for each home on the dashboard.
 #            Live readings go to a file of their own, data/homes/<id>.live.db.
 # live_from  here: wired to this machine.  pi: a Raspberry Pi sends them (deploy/README.md, "Send live readings").
+# boards     virtual boards in web pages (lab/). kit: the parts we own. full: the best version we would build.
+#            Only with `copilot.dev up --boards`, as in the online version.
 name: Our building
+meet: {broker: broker.emqx.io, topic: avexa-copilot}      # a public MQTT server, for made-up readings only
 homes:
-  flat-101: {label: Flat 101, floor: First floor, inventory: inventory.sim-flat.yaml, live: inventory.yaml, live_from: pi}
-  flat-102: {label: Flat 102, floor: First floor, inventory: inventory.sim-studio.yaml, live: inventory.yaml, live_from: pi}
-  flat-201: {label: Flat 201, floor: Second floor, inventory: inventory.sim-family.yaml, live: inventory.yaml, live_from: pi}
+  flat-101:
+    {label: Flat 101, floor: First floor, inventory: inventory.sim-flat.yaml, live: inventory.yaml, live_from: pi,
+     boards: {
+       kit: {inventory: inventory.board-kit.yaml, link: "https://pyrasp.com/lab/share/WB6chlrcWnSa"},
+       full: {inventory: inventory.board-flat.yaml, link: "https://pyrasp.com/lab/share/hb4ShjxfYkWe"}}}
+  flat-102:
+    {label: Flat 102, floor: First floor, inventory: inventory.sim-studio.yaml, live: inventory.yaml, live_from: pi,
+     boards: {
+       kit: {inventory: inventory.board-kit.yaml, link: "https://pyrasp.com/lab/share/QZIxumgyjIlI"},
+       full: {inventory: inventory.board-studio.yaml, link: "https://pyrasp.com/lab/share/Xf3AIKXi8efY"}}}
+  flat-201:
+    {label: Flat 201, floor: Second floor, inventory: inventory.sim-family.yaml, live: inventory.yaml, live_from: pi,
+     boards: {
+       kit: {inventory: inventory.board-kit.yaml, link: "https://pyrasp.com/lab/share/0E72Agk5loWQ"},
+       full: {inventory: inventory.board-family.yaml, link: "https://pyrasp.com/lab/share/Pu7d9iaHuqGQ"}}}

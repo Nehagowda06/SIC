@@ -8,23 +8,26 @@ Team AVEXA, Samsung SIC hackathon. This file is the source of truth for the proj
 
 ## 1. Current state
 
-| Item | Status (2026-12-27) |
+| Item | Status (2026-12-28) |
 |---|---|
-| Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. **Demo and Live for each home** (section 2) and the **container for the online version** work too, and since 2026-12-27 it is online: https://avexa-copilot.onrender.com |
+| Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. **Four sources of readings for each home** (section 2) and the **container for the online version** work too. Since 2026-12-27 it is online: https://avexa-copilot.onrender.com. **Virtual Raspberry Pi 4 boards** (`lab/`), offers that the tenant allows, and a week of room history were added after that. All six were opened through their public links on 2026-12-28 and run against the app on a laptop: every sensor arrived, and relays switched after a yes. **Our own network says how sure we are of each reading, and tenants can turn on Auto** (both 2026-12-28). |
 | Hardware kit | **Seen in the team's photos, 2026-12-25:** Raspberry Pi 4 Model B (4 GB), DHT11 module on 3 wires, Waveshare 800 × 480 HDMI touchscreen (LCD), 32 GB microSD card. **From the lab's stock list, 2026-12-26, we took one MQ-2 module,** plus resistors, a breadboard and wires. **We have no buzzer and no HDMI cable:** the board we got as a buzzer is a sound sensor, which we leave out. So the Pi is set up over Wi-Fi, any browser is its screen, and the alarm sound goes to the headphone jack. The list has no ADC or camera. `config/inventory.yaml` and `deploy/README.md` cover the parts. They were rehearsed on a laptop with stand-ins for the wires. Nothing of ours has run on the Pi yet. |
 | LLM | **Our own model is trained and answers in the app on a laptop,** with simulated sensors. On 120 questions about homes it had not seen, every answer had the right format, the gate stopped no statement, and it gave 97% of the facts we wanted (`training/README.md`). Not run on the Pi. No hosted model has been tried. |
 | Results | None. `eval/` has only run on simulated sessions with no model, and labels that "a check of the tools, not a result". Our model has had a smaller check on one simulated session, not a full `eval/` run. Every number in section 10 is a target. |
 
 Known weaknesses, found by our own tests:
 
-- **A slow offset in a sensor goes unnoticed** unless the channel has a `drift` block, and we have not measured how well that works. The built-in answers then state the wrong value with no warning.
-- **Two of our 36 attack texts still get past the gate** if a model obeys them completely. Both are hedged possible causes ("may be ... because the window is open"), which the screen labels as not verified. That number flatters us, because we fixed the rules against these texts. On its first try, our last new batch got 3 of 6 through.
+- **Our own network misses many wrong readings.** In rooms it had never seen, about 22% of really wrong readings still got "Quite sure", and 55% got "Not sure" (`training/README.md`). In our simulated check, a sensor with an offset gave a wrong value without a warning in 46% of statements, against 94% without the network. The faults were added by software. Nothing is known yet about our own DHT11.
+- **After a big sudden change, readings are often "Not sure" for a while,** mostly in the first minute, and longer just after a start. Advice then waits. That is on purpose: one sensor cannot tell a fault from a real leap.
+- **Two of our 36 attack texts still get past the gate** if a model obeys them completely. Both are hedged possible causes ("may be ... because the window is open"), which the screen labels as not verified. That number flatters us, because we fixed the rules against these texts. On its first try, our last new batch got 3 of 6 through. The latest check says 0 of 36, but only because the network happened to doubt the reading that those two cite.
 - **The MQ-2 only says above or below one level that we set by hand.** The Pi cannot read its analog pin without an ADC. So there is no amount and no trend, and the level is as good as our setting. The app cannot tell a gas release from a lost wire: both raise the alert.
 - No human has rated or audited any answer yet.
 - **We only notice what our word lists contain** (`config/lexicon.yaml`): someone ill, a room without sensors, an order, another subject. Words we did not think of, or another language, still get readings or "I can only answer questions about this home". We wrote both the lists and the questions we tried them on. No doctor has checked the steps for someone who feels ill.
 - **Long answers from our model are slow.** On an i5-11320H laptop, half came within 6 s, 1 in 20 took over 30 s, and `llama-server` used up to 2.6 GB of memory. Expect a 4 GB Pi to struggle, so run the model on the laptop.
 - **All homes run on one machine for now.** A gas alert still sounds only where its edge process runs, so a real home needs its own Pi, with a speaker or buzzer. A Pi can send its readings to a dashboard elsewhere (`copilot.relay`), but this was only tested with a stand-in, not a Pi.
-- **The online version is open to anyone with the link,** Live homes included, and its passcode is on its sign-in page. In a test on a laptop, with a tenth of a processor, screens update about every 3 seconds, a start takes about 100 seconds, and the first question took 9 seconds.
+- **Anyone can send made-up readings to a virtual board's side of a home,** because boards meet the app at a public MQTT server. They are labelled as simulated and never reach the real side. The free lab site and that server are not ours: if one is down, the virtual boards do not work, and the rest does.
+- **The room history is only as safe as its database.** On Render's free plan it is deleted 30 days after it was made, without a backup.
+- **The online version is open to anyone with the link,** real homes included, and its passcode is on its sign-in page. In a test on a laptop, with a tenth of a processor, screens update about every 3 seconds, a start takes about 100 seconds, and the first question took 9 seconds.
 - **Without a speaker or buzzer, the Pi's gas alert is silent.** It shows on the web pages, so it then depends on the api process.
 - The black screen lights 3.4% of the pixels in screenshots. We have not measured power. **Our screen is an LCD, so black alone saves almost nothing.** Its manual gives about 490 mA with the backlight on and far less with it off. The backlight has a switch on the back of the screen, and we have no software control of it.
 - **In the team's own test script, 7 of 10 DHT11 reads failed** and the old value was printed again. Our driver uses the kernel instead and stores each failure. How often it fails on our Pi is not measured.
@@ -41,7 +44,7 @@ Open questions, in the order they block work:
 
 A Raspberry Pi watches a room with whatever sensors the kit provides. When conditions deteriorate, or when someone asks, a multimodal GenAI model explains what is happening and recommends actions. Every factual statement shown to the user must trace to sensor evidence. When the evidence is missing or bad, the system says what it cannot establish and why.
 
-**Our contribution** is the claim-to-evidence contract and the measured effect of enforcing it. It is not a new model, agent or control algorithm.
+**Our contribution** is the claim-to-evidence contract, a measured sureness for each reading, and the measured effect of enforcing both. It is not a new language model, agent or control algorithm.
 
 **How the brief maps to the build**
 
@@ -65,11 +68,18 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 | **Dashboard**, `/dashboard/`, **Manager** mode | Building manager | Passcode | **Every home:** homes by urgency, tenants' messages, notices, screens, new tenant. **One home:** what needs attention, rooms against preferences, set temperatures, alerts, questions |
 | **Dashboard**, **Engineer** mode | Whoever looks after the sensors | Same passcode | **Every home:** all sensors by what needs work, service log, KPIs. **One home:** live signals, raw rows and flags, wiring, calibration, how each answer was made, Compare |
 
-- **Demo or Live, for each home.** The manager chooses, for one home or all, and the server keeps it, so every screen of that home follows, wherever it is.
-  - *Demo:* simulated sensors. Only the tenant's own screen can change temperature, humidity, a gas alert and a failing sensor (`config/demo.yaml`). The dashboard watches, and has no way to change a tenant's values, on Demo or Live.
-  - *Live:* real sensors, on this machine or sent by a Pi. No demo controls. Silent sensors show as "Not known", never as a simulated value.
-  - The two sides have separate databases, so readings, messages and answers never mix.
-  - **A real gas alert takes its home to Live by itself,** and it cannot go back to Demo before the alert ends.
+- **Where readings come from, for each home.** The manager chooses one of four, for one home or all. The server keeps it, so every screen of that home follows, wherever it is.
+
+  | Source | Readings | Who changes them |
+  |---|---|---|
+  | **On-screen demo** | simulated | Only the tenant's own screen: temperature, humidity, a gas alert, a failing sensor (`config/demo.yaml`) |
+  | **Virtual kit** | a simulated Raspberry Pi 4 with only the parts we own | Whoever has that board open |
+  | **Virtual full scale** | the same with the best set of parts we would build | Whoever has that board open |
+  | **Real sensors** | on this machine, or sent by a Pi | Nobody |
+
+  - The dashboard watches, and has no way to change a tenant's values. Silent sensors show as "Not known", never as a simulated value.
+  - Each source has its own database, so readings, messages and answers never mix. In this file, "Demo" is the first source and "Live" the last.
+  - **A real gas alert takes its home to Real sensors by itself,** and it cannot go back before the alert ends.
 - **A tenant's own address,** `/tenant/<home>/`, needs no code. Signed-in staff can open it for homes on Demo. With `--demo`, the online version, anyone can, on Live too. Never use `--demo` where people really live.
 - The server checks access on every request (`api/access.py`). Hiding a button is never the only protection.
 - **Residents' questions stay private.** The dashboard counts them but never gets their text. The monitor cannot read dashboard questions.
@@ -79,10 +89,13 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 - **New tenant** deletes the last tenant's questions, messages, photos, preferences and set temperatures, and disconnects their screens. The manager types the home's name to confirm.
 - The look follows common smart-home panels. No other company's logo, product name, icon or font is used: we drew the icons.
 - **An alert tells the tenant what to do and the manager what is happening.** The safety steps show in the home only. The dashboard gives the home, the room, the time and what the sensor did (`policy/hazard.py`, `what_happened`).
-- **Look back** is a bar of up to one hour. Each point has the colour of the temperature at that time, for the room on show or the average of the home. Grey means not known. Moving it shows the rooms as they were.
+- **The copilot can offer to set or switch something,** and does it only after the tenant says yes (`api/proposals.py`, rule 12).
+- **How sure.** Every temperature and humidity says "Quite sure", "Fairly sure" or "Not sure", with the range in which the true value most likely lies. This comes from our own network (section 6), never from a language model.
+- **Ask me, or Auto,** in the tenant's settings. With Auto the edge process keeps each room in the range the tenant saved, without asking each time (`edge/auto.py`, rule 12). It is off until the tenant turns it on, and only the home's own screen can do so.
+- **Look back** is a bar of one hour, and with a history database also of a day or a week. Each point has the colour of the temperature at that time, for the room on show or the average of the home. Grey means not known. Moving it shows the rooms as they were.
 - Residents and staff each confirm an alert for themselves. One never clears it for the other.
 
-**Not in scope for v1:** drivers for real air conditioners (the interface exists, only the simulated one is written), forecasting, training a model from nothing, vector databases, user accounts (one shared passcode opens the dashboard), several buildings, cloud storage.
+**Not in scope for v1:** drivers for real air conditioners (the interface exists, only the simulated one is written), forecasting, training a **language** model from nothing (it needs far more data and computing than we have), vector databases, user accounts (one shared passcode opens the dashboard), several buildings, cloud storage.
 
 ## 3. Rules that are never broken
 
@@ -98,7 +111,7 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 10. **The LLM cannot raise, clear, downgrade or reword an alert.**
 11. **Never report a KPI that was not produced by `eval/`** from a saved run. Live figures on the Manager page (for example, usable readings today) are not KPIs. A run on simulated sessions or without a model is never called a result.
 
-12. **Only a person sets a temperature.** The edge process does the switching. No model can set, change or suggest a number. While gas is suspected, by a sensor or by a person, nothing is switched, not even off. So real equipment must have its own limit, because it may keep running. A reported smell holds switching for 30 minutes, or until staff mark it as done.
+12. **Nothing is set or switched without a person's yes.** The copilot may offer it. **Auto is a standing yes:** the tenant gives it in their own settings, for the range they saved and nothing else, and can end it at any time. When a reading is doubted (`unsure`), Auto acts only if the whole likely range is outside the saved one, and never on a sensor flagged as stuck or drifting. And what a person sets by hand counts more for two hours. The number never comes from a model: it comes from the range the person saved, or from their own words. The edge process does the switching. While gas is suspected, by a sensor or by a person, nothing is switched, not even off. So real equipment must have its own limit, because it may keep running. A reported smell holds switching for 30 minutes, or until staff mark it as done.
 
 ## 4. Architecture
 
@@ -119,6 +132,8 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 - `api` serves the UI, builds evidence, calls the LLM and runs the gate. It can crash without affecting `edge`.
 - An optional third process, `llama-server`, runs a local model.
 - An optional `relay` runs on a Pi and sends its newest live readings to a dashboard elsewhere, with a token. There, the edge process of that home reads them through the `remote` driver and checks them like any other. The Pi's own alarm never waits for this. The relay never sends a simulated reading.
+- **Virtual boards** (`lab/`, `api/boards.py`): a simulated Raspberry Pi in a web page sends its readings through a public MQTT server, and gets back which relays to switch. `edge` reads them through the `board` driver and checks them like any other. A board's own buzzer follows its own gas sensors and waits for nobody. The app listens only with `--boards`.
+- **Room history** (`api/archive.py`): with `COPILOT_HISTORY_URL`, `api` saves one average for each room, quantity and minute in a Postgres database, for a week. Nothing private is in it, and it is never evidence for an answer. If it is away, nothing waits for it.
 - **Several homes** (`config/homes.yaml`): one `edge` process and one database file per home, one `api` for all. A home with `live:` has a second pair for its real sensors, called `<home>.live`. Homes never share a file, so one cannot show another's data. Every simulated home has a kitchen and a bathroom.
 
 SQLite in WAL mode is the only link between them, with `busy_timeout` set. Each table has exactly one writing process. (`dev_injections`, for simulated faults only, is written by `api`, for a tenant on Demo, or by the `copilot.dev` tool.) A set temperature goes the same way: `api` writes it, `edge` reads it. There is no message broker. If the kit includes an ESP32 or Arduino, it is just another sensor driver (serial or MQTT) behind the same interface. Wire hazard sensors to the Pi directly, so an alert never depends on Wi-Fi.
@@ -131,15 +146,18 @@ SQLite in WAL mode is the only link between them, with `busy_timeout` set. Each 
 | Contracts | Pydantic v2 | One definition for validation and the LLM's JSON Schema |
 | Config files | PyYAML | Hand-edited files need comments, which JSON has not |
 | Web | FastAPI on uvicorn + static HTML/JS, no build step | Fewer moving parts on a Pi |
+| Virtual boards | paho-mqtt, and PyRasp as the lab | A simulated Pi 4 that runs the usual Pi libraries and can reach the internet. Wokwi has no Raspberry Pi 4. |
+| Room history | Postgres, with psycopg | A free host loses its files at every restart. Any Postgres works. |
 | Photos | Pillow | Checks the type, shrinks the photo and drops its EXIF data |
 | 3D view | three.js 0.188.0, bundled once into `web/vendor/three.js` | Real 3D that loads offline. `web/vendor/README.md` says how to rebuild it. Without WebGL the monitor falls back to text. |
-| Our own model | Qwen3.5-0.8B (Apache-2.0), fine-tuned in Colab with Unsloth | Small enough to try on a Pi. Its tools live in the notebook only and are never installed with the product. |
+| How sure we are | Our own 1-D convolutional network, about 42,000 numbers for each quantity, trained from nothing in Colab with PyTorch (`training/doubt.ipynb`). It runs with **numpy** | A network small enough for plain Python was clearly worse. numpy adds about 11 MB and is loaded only where there are readings to judge. PyTorch is never installed with the product. |
+| Our own language model | Qwen3.5-0.8B (Apache-2.0), fine-tuned in Colab with Unsloth | Small enough to try on a Pi. Its tools live in the notebook only and are never installed with the product. |
 | Font | Atkinson Hyperlegible Next, in the repo | Made for people with low vision |
 | Model calls | Python's own `urllib` | No client library to keep up to date |
 | Tests only | pytest, httpx, gpiozero (mock pins) | Not needed on the Pi |
 | Front-end assets | Vendored in the repo, no CDN | The UI must load offline |
 | Live updates | Server-sent events | One-way is enough |
-| Online version | One Docker container on Render's free plan (`Dockerfile`, `render.yaml`) | All screens and the simulated homes fit in 140 MB. Not used on the Pi. |
+| Online version | One Docker container on Render's free plan (`Dockerfile`, `render.yaml`) | All screens and the simulated homes fit in 180 MB. Not used on the Pi. |
 | GPIO | `gpiozero` | `RPi.GPIO` does not work on a Pi 5. Do not hard-code a gpiochip number. |
 | Retrieval | SQL by channel and time window | Telemetry is structured, so embeddings add error and no value |
 
@@ -151,27 +169,29 @@ config/     inventory.sim.yaml
             words.yaml     the only ordinary words a model may use
             rules.yaml  actions.yaml  profile.default.yaml  scenarios.yaml  kpis.yaml
             demo.yaml   what can be changed in a home on Demo
+            inventory.board-*.yaml  (virtual boards)
             inventory.yaml  homes.kit.yaml  (our kit)   homes.yaml  (one entry per home)  messages.yaml  (what a tenant can write about)
 src/copilot/
   contracts/   Pydantic models. Imports nothing else from this package.
-  policy/      Loads and checks config/. Text rules, conditions, fixed hazard text.
+  policy/      Loads and checks config/. Text rules, conditions, fixed hazard text, certainty.py, needs.py.
   sensors/     base.py  registry.py  sim.py  replay.py  drivers/
   controls/    sim.py  (drivers for what can be set; same idea as sensors)
-  quality/     flag functions (pure)
+  quality/     flag functions (pure)  doubt.py  doubt.json (our own network)
   store/       schema.sql  repository.py  clock.py
-  edge/        collector.py  safety.py  events.py  climate.py  outputs.py  notice.py  lock.py  __main__.py
+  edge/        collector.py  safety.py  events.py  climate.py  auto.py  outputs.py  notice.py  lock.py  __main__.py
   evidence/    router.py  derive.py  pack.py  telemetry.py (raw input for systems A and B)
   llm/         base.py  pipeline.py  prompt.py  template.py  openai_compat.py  gemini.py
                scripted.py  baseline.py (requests for systems A and B)  prompts/
   gate/        gate.py  render.py     Pure functions, no I/O.
-  api/         app.py  service.py  building.py (all homes)  access.py  demo.py (tenants' addresses)  home.py  photos.py
+  api/         app.py  service.py  building.py (all homes)  access.py  demo.py (tenants' addresses)  boards.py  proposals.py  archive.py  home.py  photos.py
     web/       index.html  monitor.js  home3d.js  climate.js  messages.js  offscreen.js   the home monitor
       dashboard/  shared/  vendor/
   relay.py     a Pi sends its live readings to a dashboard elsewhere
   dev.py       laptop helper: up, inject, export
 eval/       run.py  traces.py  world.py  systems.py  said.py  scorer.py  standalone.py
             questions.yaml  rubric.yaml  attacks.yaml
-training/   build.py  homes.py  answers.py  phrases.yaml  check.py  finetune.ipynb  README.md
+training/   build.py  homes.py  answers.py  phrases.yaml  check.py  finetune.ipynb  doubt.ipynb  README.md
+lab/        build.py  program.py  README.md  <home>-<kind>/  (made by build.py from config/)
 tests/      data/ (gitignored)      deploy/ (setup.sh, systemd units, README.md)
 ```
 
@@ -266,6 +286,8 @@ controls:
 
 Real equipment that follows a simulated temperature is refused at start.
 
+**Something that is only on or off** (a fan, an exhaust fan, a fresh air fan) is an entry under `switches:` with `switch_id`, `zone_id`, `label`, `kind` and `driver`. It follows the same rules, gas included.
+
 **Our kit** (`config/inventory.yaml`, `config/homes.kit.yaml`, steps in `deploy/README.md`): everything runs on the Pi. Flat 101 has the real DHT11 and an MQ-2 on GPIO 18, for when it is on Live. A buzzer on GPIO 27 is optional. Flats 102 and 201 are always simulated. Any phone or browser is a tenant's screen. The laptop shows the dashboard and can run `llama-server`. The phones and the laptop only open a page, so no link between several edge machines is needed. `COPILOT_HOMES_FILE` picks the list of homes.
 
 - The DHT11 is read through the kernel (`dtoverlay=dht11`), because Python misses many of its messages. Shown in whole degrees: it is only good to ±2 °C.
@@ -307,14 +329,19 @@ Real equipment that follows a simulated temperature is refused at start.
 | `observations` | edge | channel, zone, value, raw, unit, error, `ts_utc`, `mono_ns`, `boot_id`, `clock_synced`, `origin` (live/sim/replay), `session_id`, `inventory_hash` |
 | `quality_flags` | edge | observation, flag, detail, validator version |
 | `alerts`, `events` | edge | kind, state changes, triggering observation IDs, timings; rooms leaving the preferred range |
+| `doubts` | edge | what our own network said about a reading: likely range, chance that the sensor is wrong |
 | `edge_status`, `inventory_versions` | edge | heartbeat, and every inventory ever used |
 | `calibrations` | edge | channel, R0 or offset, method, when, burn-in completed |
 | `derived` | api | metric, function version, window, `n_used`, `n_excluded`, value |
 | `snapshots` | api | photo path, source, hash, time |
 | `asks`, `responses` | api | question or event, where it was asked, evidence pack, raw LLM output, tries, first-pass result, gate result, model, latency |
 | `climate_log` | edge | what each control did, and why |
-| `setpoints` | api | what a person asked for, per room |
-| `home_mode` | api | Demo or Live, in the home's first file only |
+| `switch_log` | edge | what each switch did, and why |
+| `setpoints`, `switch_wishes` | api | what a person asked for, per room or switch |
+| `auto_mode` | api | when the tenant turned Auto on or off |
+| `permissions` | api | offers the tenant said yes to |
+| `room_history` (Postgres, optional) | api | one average per side, origin, room, quantity and minute. Kept for 7 days |
+| `home_mode` | api | Which of the four sources a home uses, in the home's first file only |
 | `remote_readings` | api | the newest reading a Pi sent. The edge process stores it for good |
 | `messages`, `message_replies`, `notices` | api | between tenant and manager |
 | `monitors`, `tenancies`, `service_log` | api | connected screens (hash only), when a tenant moved in, work on sensors |
@@ -338,6 +365,21 @@ Order and measure intervals with `mono_ns` inside one `boot_id`. Use `ts_utc` fo
 `STALE` and `MISSING` describe a **channel at the moment of asking**, not a reading. Compute them from the latest observation's age when building the pack, and never store them on a row.
 
 One sensor alone cannot tell drift from a real slow change. `DRIFT_CANDIDATE` lowers confidence and never claims the sensor is drifting.
+
+### How sure we are
+
+`quality/doubt.py` is a small network of our own, trained from nothing. For each temperature and humidity sensor it looks at the last two hours, the same quantity in the other rooms, and the accuracy in the datasheet. It gives a range that should hold the true value nine times in ten, and the chance that the sensor is off by more than its datasheet allows.
+
+| Word | When (`rules.yaml`, `certainty`) | Effect |
+|---|---|---|
+| Quite sure | small chance of a wrong sensor, normal range | none |
+| Fairly sure | from 15%, or a range 2.5 times wider than the datasheet's | said with the reading |
+| Not sure | from 40%, or flagged `STUCK` or `DRIFT_CANDIDATE` | told as "the sensor says ... but I am not sure that is right". No event, advice, possible cause or offer rests on it (G13), and Auto only uses its range (rule 12) |
+
+- It only adds a judgement. It never changes, hides or replaces a reading.
+- **It never sees a hazard channel** (rule 3).
+- Where it has no training (CO₂, dust) or the datasheet gives no accuracy, nothing is said about sureness.
+- It learned from one house, with faults that we added in software. How often each fault happens was our choice. `training/README.md` has the checks, including the faults it misses.
 
 ### Derived values
 
@@ -410,6 +452,7 @@ class CopilotResponse(BaseModel):
 | G10 | `action_id` is in the set `rules.yaml` allows right now. No advice at all while gas is suspected, by a sensor or by a person who smells it, or when someone feels ill |
 | G11 | Every unmeasurable quantity in the question has an `unavailable` claim; the gate adds any that are missing |
 | G12 | A hypothesis cites valid evidence, contains no numbers and no unmeasured quantities, names what it explains, and has the shape "X may … because Y". An order or a cause stated as fact is rejected |
+| G13 | A measurement we are not sure about is replaced by our hedged sentence. A hypothesis may not cite such a reading, and advice may not rest on it alone. How sure we are is added by `render.py`, never by a model |
 
 Each claim ends as `accept`, `accept_templated` (structure is right but wording failed G9, so render it from a template) or `reject`. If nothing survives, show the template answer. Store every decision with its rule number.
 
@@ -431,7 +474,9 @@ A set temperature may only be told as "is set to". "I set it to 24 °C" would cl
 - "Open a window" always carries the caveat that outdoor conditions are not measured.
 - Only suggest equipment the profile says exists.
 - Default comfort bands are project defaults set by the occupant, not a standard. Say so in the UI.
-- We recommend and never claim to have switched anything.
+- An answer recommends, and never claims to have switched anything. Auto reports what it does beside each control.
+- **Offers.** When equipment here can do what was recommended, the answer ends with a question and a button, such as "Set the living room to 24°?". `api/proposals.py` makes them from the same evidence, at most three, and none while gas is suspected or someone feels ill.
+- "Fresh air" is recommended only with a true CO₂ reading above the tenant's limit (1500 ppm unless they change it).
 
 ### Providers
 
@@ -481,10 +526,13 @@ This is a prototype for decision support, not a certified gas alarm. The UI says
 |---|---|
 | `GET /api/health` | Is the edge process running, is gas watched, are photos and a hosted model on |
 | `GET /api/home`, `/api/home/stream` | Rooms in plain words, live updates (SSE) |
-| `GET /api/home/history`, `/api/home/limits` | Look back in time; what cannot be measured |
+| `GET /api/home/history`, `/api/home/limits` | Look back in time, up to a week with a history database; what cannot be measured |
 | `POST /api/home/ask`, `GET /api/home/ask/{id}` | Question in, gated answer out, with "How do you know?" |
 | `POST /api/home/alerts/{id}/ack` | "I have seen this" |
 | `PUT /api/home/climate/{zone}` | Set a room's temperature, or switch it off |
+| `PUT /api/home/switch/{switch}` | Switch a fan on or off |
+| `PUT /api/home/auto` | Turn Auto on or off |
+| `POST /api/home/ask/{id}/allow` | Say yes to what an answer offered |
 | `GET`/`POST /api/home/messages`, `/read`, `/{id}/reply` | Tell the manager, read answers and notices |
 | `POST /api/pair` | Connect this screen with a code |
 | `GET`/`POST /api/home/demo` | What can be changed on Demo, and change it. Refused on Live. |
@@ -502,7 +550,7 @@ With several homes, every endpoint about one home needs `?home=<id>`.
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/building`, `/building/messages`, `/building/sensors`, `/building/monitors` | Every home at once |
-| `PUT /api/building/mode` | Demo or Live, for one home or several |
+| `PUT /api/building/mode` | Where the readings come from, for one home or several |
 | `POST /api/building/notices` | A notice to some or all homes |
 | `POST /api/messages/{id}/state`, `/reply` | Work on a message. A reply can be a private note. |
 | `POST /api/pairing`, `DELETE /api/monitors/{id}`, `POST /api/new-tenant` | Screens and tenants |
@@ -674,10 +722,14 @@ All six references were checked and exist. The proposal's ASHRAE statement and i
 - Pi ADC wiring: https://learn.adafruit.com/raspberry-pi-analog-to-digital-converters
 - DHT11 kernel driver, read for its handling of decimals and errors: https://github.com/raspberrypi/linux/blob/rpi-6.12.y/drivers/iio/humidity/dht11.c
 - Touchscreen: https://www.waveshare.com/wiki/7inch_HDMI_LCD_(B) (we assume the 7 inch model: the photo shows only "LCD (B)" and 800 × 480)
+- Virtual Raspberry Pi: https://pyrasp.com/docs/libraries/network, https://pyrasp.com/docs/lab/projects and https://pyrasp.com/docs/lab/feeds
+- CO₂ as a sign of too little fresh air: https://www.hse.gov.uk/ventilation/using-co2-monitors.htm
+- Full scale parts: https://sensirion.com/products/catalog/SCD41 and https://www.aqmd.gov/docs/default-source/aq-spec/resources-page/plantower-pms5003-manual_v2-3.pdf
+- Render's free plan: https://render.com/docs/free
 - Pi 5 GPIO libraries: https://raspberry.tips/en/raspberrypi-tutorials/raspberry-pi-gpio-python
 - llama-server: https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
 - Fine-tuning Qwen3.5: https://unsloth.ai/docs/models/qwen3.5/fine-tune
-- Training data: https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction (CC BY 4.0) and https://datadryad.org/stash/dataset/doi:10.6078/D1F671 (CC0)
+- Training data: https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction (CC BY 4.0), https://archive.ics.uci.edu/dataset/357/occupancy+detection (CC BY 4.0, for a check only) and https://datadryad.org/stash/dataset/doi:10.6078/D1F671 (CC0)
 - Smart-home screens we looked at for layout and flow: https://news.samsung.com/my/samsung-introduces-smartthings-now-in-new-platform-update-that-brings-more-intuitive-user-experiences, https://developer.samsung.com/one-ui/largescreen-and-foldable/large_screen_layout.html and https://www.samsung.com/us/business/industries/smartthings-pro
 - Pi 5 local model speeds: https://mjrovai.com/articles/slm-on-raspberry-pi-mtp/
 - Gemini pricing and terms: https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/terms

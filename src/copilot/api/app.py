@@ -33,10 +33,11 @@ from copilot.policy import Policy
 from copilot.store import home_db
 
 from .access import COOKIE, MONITOR_COOKIE, MONITOR_S, SESSION_S, Access, NoPasscode, TooManyTries
-from .building import Building, Home, RealAlert
+from .archive import Archive, Unavailable
+from .building import Board, Building, Home, RealAlert
 from .demo import TenantAddresses
 from .photos import MAX_BYTES, BadPhoto
-from .service import EdgeNotReady, NoModel, Service, TooManyMessages
+from .service import HOUR_S, WEEK_S, EdgeNotReady, NoModel, NotNow, Service, TooManyMessages
 
 BEAT_S = 10
 WEB = Path(__file__).parent / "web"
@@ -69,6 +70,14 @@ class Pairing(BaseModel):
 
 class SetTemperature(BaseModel):
     target_c: float | None               # None switches it off
+
+
+class SetSwitch(BaseModel):
+    on: bool
+
+
+class Yes(BaseModel):
+    key: str = Field(max_length=120)     # one of the `offers` in the answer on the screen
 
 
 class NewMessage(BaseModel):
@@ -119,19 +128,21 @@ def _found(value):
 
 
 def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMProvider],
-                    data_dir: str | None = None, clock=None) -> Building:
+                    data_dir: str | None = None, clock=None, boards: bool = False, archive: Archive | None = None) -> Building:
+    """`boards` adds the virtual boards of each home. `archive` keeps the history of the rooms elsewhere."""
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
+    side = lambda name: Service(home_db(name, data_dir), policy, providers, clock, pool, name, archive)  # noqa: E731
     return Building(config.name, [
-        Home(home_id, h.label, h.floor, Service(home_db(home_id, data_dir), policy, providers, clock, pool),
-             Service(home_db(f"{home_id}.live", data_dir), policy, providers, clock, pool) if h.live else None,
-             fed=h.live_from == "pi")
-        for home_id, h in config.homes.items()], pool=pool)
+        Home(home_id, h.label, h.floor, side(home_id), side(f"{home_id}.live") if h.live else None,
+             {k: Board(side(f"{home_id}.{k}"), b.link) for k, b in h.boards.items()} if boards else {}, fed=h.live_from == "pi")
+        for home_id, h in config.homes.items()], pool=pool, archive=archive)
 
 
 def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
                scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
                kpis: dict[str, KpiDefinition] | None = None, eval_dir: str | Path = "data/eval",
-               demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None) -> FastAPI:
+               demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None,
+               boards=None) -> FastAPI:
     """`where` is a building, or the database file of a single home. `demo` opens every home to everyone (demo.py)."""
     building = where if isinstance(where, Building) else Building(
         "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))])
@@ -144,7 +155,15 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         for h in building.homes.values():
             for side in h.sides:
                 threading.Thread(target=side.watch_events, name=f"events-{h.home_id}", daemon=True).start()
+        if boards:
+            boards.start()
+        if building.archive:
+            building.archive.start(building.sides)
         yield
+        if building.archive:
+            building.archive.stop()
+        if boards:
+            boards.stop()
         building.close()
 
     app = FastAPI(title="Indoor climate and safety copilot", lifespan=lifespan, docs_url=None, redoc_url=None,
@@ -168,7 +187,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         """The home this screen was connected to, or the one in its address when that is allowed (demo.py)."""
         if home_id := getattr(request.state, "address_home", None):
             home = building.homes[home_id]
-            staff_on_demo = home.mode == "demo" and access.is_staff(request.cookies.get(COOKIE))
+            staff_on_demo = home.mode != "live" and access.is_staff(request.cookies.get(COOKIE))
             return home if demo or staff_on_demo else None
         return building.home_of(request.cookies.get(MONITOR_COOKIE))
 
@@ -199,7 +218,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
 
     def snapshot(home: Home, read: Callable[[Service], dict]) -> dict:
         service = home.service               # asked each time, because the manager can change Demo and Live
-        health = service.health() | {"mode": home.mode, "can_choose": home.live is not None}
+        health = service.health() | {"mode": home.mode, "modes": home.modes}
         return {"health": health, "state": read(service) if health["edge"] != "never_started" else None}
 
     def with_demo(home: Home) -> dict:
@@ -211,7 +230,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     def change(home: Home, c: DemoChange) -> None:
         """Somebody tries something in a simulated home. Real sensors cannot be reached from here."""
         if home.mode != "demo" or controls is None:
-            raise HTTPException(409, f"{home.label} is on Live, so its values come from real sensors.")
+            raise HTTPException(409, f"{home.label} is not on the on-screen demo, so its values come from its sensors.")
         service = home.base
         try:
             if c.reset:
@@ -271,7 +290,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         return {"done": True}
 
     @resident.get("/home/history")
-    def home_history(service: Own, window_s: int = Query(default=3600, ge=600, le=10800)):
+    def home_history(service: Own, window_s: int = Query(default=HOUR_S, ge=600, le=WEEK_S)):
         return service.home_history(window_s, step_s=window_s // 60)
 
     @resident.get("/home/limits")
@@ -299,6 +318,22 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         except ValueError as e:
             raise HTTPException(422, str(e)) from None
 
+    @resident.put("/home/switch/{switch_id}")
+    def set_switch(service: Own, switch_id: str, body: SetSwitch):
+        try:
+            return service.set_switch(switch_id, body.on)
+        except LookupError as e:
+            raise HTTPException(404, str(e)) from None
+
+    @resident.post("/home/ask/{ask_id}/allow")
+    def allow(service: Own, ask_id: int, yes: Yes):
+        try:
+            return {"done": service.allow(ask_id, yes.key)}
+        except LookupError as e:
+            raise HTTPException(404, str(e)) from None
+        except NotNow as e:
+            raise HTTPException(409, str(e)) from None
+
     @resident.get("/home/messages")
     def own_messages(service: Own):
         return service.resident_messages()
@@ -323,7 +358,11 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
 
     @resident.get("/profile")
     def profile(service: Own):
-        return {"profile": service.profile(), "equipment_choices": service.equipment_choices()}
+        return {"profile": service.profile(), "equipment_choices": service.equipment_choices(), "auto": service.auto()}
+
+    @resident.put("/home/auto")
+    def set_auto(service: Own, body: SetSwitch):
+        return {"auto": service.set_auto(body.on)}
 
     @resident.put("/profile")
     def save_profile(service: Own, p: Profile):
@@ -440,6 +479,11 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
             raise HTTPException(422, f"Type {home.label} to confirm.")
         for side in home.sides:
             side.new_tenant()
+        if building.archive:
+            try:
+                building.archive.forget(home.home_id)
+            except Unavailable:
+                raise HTTPException(503, "The stored history of this home could not be deleted. Please try again.") from None
         return {"done": True}
 
     @staff.post("/messages/{message_id}/state")
@@ -564,6 +608,6 @@ def _calm_view(data: dict) -> dict:
     return {
         "health": {k: data["health"].get(k) for k in ("edge", "gas_monitoring")},
         "alerts": state.get("alerts"), "unread": state.get("unread"), "origin": state.get("origin"),
-        "rooms": [[r["summary"], r["conditions"], r["gas"], r["climate"],
+        "rooms": [[r["summary"], r["conditions"], r["gas"], r["climate"], r["switches"],
                    [None if x["value"] is None else round(x["value"]) for x in r["readings"]]]
                   for r in state.get("rooms", [])]}
