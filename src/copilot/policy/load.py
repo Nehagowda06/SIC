@@ -83,6 +83,9 @@ def _check_policy(p: Policy) -> None:
         for b in c.all:
             if b.quantity not in quantities:
                 raise ConfigError(f"rules.yaml: {cid} uses unknown quantity {b.quantity!r}")
+    for name, x in actions.items():
+        if x.must_know and x.must_know not in quantities:
+            raise ConfigError(f"actions.yaml: {name} must know unknown quantity {x.must_know!r}")
     for rid, r in p.lexicon.occupant_reports.items():
         for a in r.actions:
             if a not in actions:

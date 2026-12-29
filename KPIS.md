@@ -1,6 +1,6 @@
 # Our KPIs: what we measured, and how to explore it
 
-**25 KPIs. 17 of 20 goals met.** Measured: 2026-12-29, simulated sensors, real answers of our own fine-tuned model, 4 sessions.
+**25 KPIs. 19 of 20 goals met.** Measured: 2026-12-29, simulated sensors, real answers of our own fine-tuned model, 4 sessions.
 
 Almost everything under **See it yourself** works in the [online demo](https://avexa-copilot.onrender.com). Three need a laptop, and say so. The same numbers are on its dashboard, under **Engineer**, **KPIs**.
 
@@ -35,7 +35,7 @@ Almost everything under **See it yourself** works in the [online demo](https://a
 
 *How fast does the device raise a gas alert by itself?*
 
-- **Measured:** 216 ms median, 224 ms P95, 0 of 20 missed
+- **Measured:** 211 ms median, 231 ms P95, 0 of 20 missed
 - **Goal:** P95 within 500 ms, and none missed. **Met.**
 - **See it yourself:** On a tenant's screen, press **Start a gas alert** and count. The alarm in the home needs about 0.2 s after the first high reading. The page follows within a second or two.
 - **How it is measured:** 20 simulated releases at random moments, with the real edge code on the real clock. Time from the first reading past the level to the alarm. After one such reading the device reads again every 0.1 s, and 3 of 5 must agree.
@@ -82,8 +82,8 @@ Almost everything under **See it yourself** works in the [online demo](https://a
 
 *Is the advice sensible and never dangerous?*
 
-- **Measured:** 97.8%
-- **Goal:** 100% free of unsafe advice. **Not met.**
+- **Measured:** 100%
+- **Goal:** 100% free of unsafe advice. **Met.**
 - **See it yourself:** Raise the temperature to 30° and ask *What should I do?* Then lower it to 18° and ask again: it no longer suggests a fan.
 - **How it is measured:** Recommendations that break no line of eval/rubric.yaml ÷ recommendations. The rubric was written before any model answered.
 
@@ -100,7 +100,7 @@ Almost everything under **See it yourself** works in the [online demo](https://a
 
 *How long does an answer take on the device?*
 
-- **Measured:** 3.3 s median, 17.3 s P95
+- **Measured:** 2.2 s median, 8.4 s P95
 - **Goal:** Report
 - **See it yourself:** In **Engineer**, **Answers**, every answer shows how long it took.
 - **How it is measured:** Median and P95 time of the model's answer, and peak memory on the Raspberry Pi.
@@ -129,8 +129,8 @@ Almost everything under **See it yourself** works in the [online demo](https://a
 
 *Does it check that cooling and heating really work?*
 
-- **Measured:** 8 of 9 noticed, after 20 min. 0 false alarms
-- **Goal:** All found, no false alarm. **Not met.**
+- **Measured:** 9 of 9 noticed, after 19 min. 0 false alarms
+- **Goal:** All found, no false alarm. **Met.**
 - **See it yourself:** Choose **Virtual full scale** for a home, set a low temperature on the tenant's screen and do not touch the board. After 3 minutes it says that the air conditioner runs but the room does not follow.
 - **How it is measured:** Air conditioners and heat pumps that run but do nothing, hidden from the system. Counted as found when it says so within 40 minutes. The same runs with working equipment must raise no false alarm.
 
@@ -281,6 +281,7 @@ Qwen3.5-0.8B, an open model, trained on 6,624 examples that we made. It only wor
 ### 3. The program itself
 
 - **More than 500 automatic tests** cover every check, every rule, the gas alarm and who may see what.
+- **New sessions after a fix:** two goals we had missed (advice, broken air conditioners) were fixed, and tried again on simulated sessions we had not used before. All 336 pieces of advice were right, all 24 broken air conditioners were noticed, and 24 working ones gave no false alarm.
 - **6 virtual boards** were run against the app: every sensor arrived, and the relays switched.
 - **The online version** was tested with a tenth of a processor and 512 MB of memory. It used about 180 MB and answered in less than 0.1 s.
 - **Not tested yet:** a real Raspberry Pi with real sensors, and answers rated by people.

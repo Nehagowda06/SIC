@@ -124,6 +124,15 @@ def test_advice_never_makes_an_active_problem_worse(build, history, api_store, c
     assert "use_fan" not in p.allowed_actions and "use_heater" not in p.allowed_actions
 
 
+def test_no_fan_for_a_stuffy_room_whose_temperature_nobody_knows(build, history):
+    """It may already be too cold there. Someone who says they are hot has told us enough."""
+    history.add("living.rh", 50)
+    history.add("living.temp", 20.0, ago_s=300)
+    p = build("It feels stuffy in the living room")
+    assert "use_fan" not in p.allowed_actions and "open_window" in p.allowed_actions
+    assert "use_fan" in build("I feel too hot in the living room").allowed_actions
+
+
 def test_how_a_person_feels_outranks_the_range_they_saved(build, history):
     history.rooms(temp=20.0)
     p = build("I feel too hot in the living room")

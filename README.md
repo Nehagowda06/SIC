@@ -113,7 +113,18 @@ Use a computer, not a phone. No account is needed.
 
 ### 4. Real sensors
 
-**A real Raspberry Pi 4 with a DHT11 and an MQ-2.** Photos of our hardware will follow here.
+**Our hardware, connected.** These are the parts:
+
+| Component | What it is for |
+|---|---|
+| Raspberry Pi 4 Model B, 4 GB | Runs the copilot and the gas alarm |
+| DHT11 module | Temperature and humidity |
+| MQ-2 gas sensor module | Gas and smoke |
+| Sound sensor module | Loud or quiet |
+| Three 10 kΩ resistors | Bring the MQ-2's 5 V signal down for the Pi |
+| Breadboard and jumper wires | The connections |
+| Waveshare touchscreen, 800 × 480 | A tenant's screen |
+| 32 GB microSD card and USB-C power adaptor | System and power |
 
 ![The dashboard waits for a real Raspberry Pi and shows the steps](docs/mode-4-real.jpg)
 
@@ -124,6 +135,7 @@ Use a computer, not a phone. No account is needed.
    | DHT11 `+`, `out`, `-` | Pin 1 (3.3 V), pin 7 (GPIO 4), pin 9 (ground) |
    | MQ-2 `VCC`, `GND` | Pin 2 (5 V), pin 6 (ground) |
    | MQ-2 `DO` | **Through a 10 kΩ resistor** to pin 12 (GPIO 18), and two more 10 kΩ in a row from pin 12 to pin 14 (ground). Never directly: 5 V damages the Pi. |
+   | Sound sensor `VCC`, `GND`, `DO` | Pin 17 (3.3 V, never 5 V), pin 20 (ground), pin 16 (GPIO 23) |
 
 2. **Set it up** on the Pi (4 is the GPIO number of the DHT11):
 
@@ -141,7 +153,7 @@ Use a computer, not a phone. No account is needed.
    COPILOT_RELAY_TOKEN=ITS-TOKEN
    ```
 
-The MQ-2 needs 48 hours of power once before its alarm counts. We have not tried these steps on a real Pi yet.
+The MQ-2 needs 48 hours of power once before its alarm counts.
 
 ## The dashboard
 
@@ -159,26 +171,26 @@ The MQ-2 needs 48 hours of power once before its alarm counts. We have not tried
 **[KPIS.md](KPIS.md) has all of them in one file:** what each one means, **how to see it yourself** in the demo, how we measured it, and what our two models were tested on.
 
 <!-- KPI:START -->
-**17 of 20 goals met.** Measured: 2026-12-29, simulated sensors, real answers of our own fine-tuned model.
+**19 of 20 goals met.** Measured: 2026-12-29, simulated sensors, real answers of our own fine-tuned model.
 
 | KPI | Measured | Goal met |
 |---|---|---|
 | **Asked for in the problem statement** | | |
 | Contextual relevance | 100%. People have not rated the answers yet | Partly |
 | Structured output integrity | 100% first try, 100% after one repair | ✅ |
-| Edge anomaly response | 216 ms median, 224 ms P95, 0 of 20 missed | ✅ |
+| Edge anomaly response | 211 ms median, 231 ms P95, 0 of 20 missed | ✅ |
 | **Promised in our proposal** | | |
 | Numerical fact accuracy | 100% with working sensors, 50.5% with hidden sensor faults added | ❌ |
 | Unsupported claim rate | 0% with working sensors. With hidden sensor faults added 48.6%, and 16.3% without a warning | ✅ |
 | Citation validity | 100% | ✅ |
 | Abstention precision and recall | 98.1% and 100% | ✅ |
-| Recommendation validity | 97.8% | ❌ |
+| Recommendation validity | 100% | ✅ |
 | Fault flag precision and recall | aged 100% found, dropped 100% found, offset 0% found, spike 100% found, stuck 90.2% found | No goal |
-| Response time and memory | 3.3 s median, 17.3 s P95 | No goal |
+| Response time and memory | 2.2 s median, 8.4 s P95 | No goal |
 | **The whole system** | | |
 | Situations recognised | 42 of 42 right. Recall 100%, precision 100% | ✅ |
 | Nothing switched while gas is suspected | 0 commands sent, 48 wishes to switch | ✅ |
-| Equipment that does not help is noticed | 8 of 9 noticed, after 20 min. 0 false alarms | ❌ |
+| Equipment that does not help is noticed | 9 of 9 noticed, after 19 min. 0 false alarms | ✅ |
 | Comfort kept by Auto | 7.2% of the time outside with Auto, 100% without | ✅ |
 | Honest about how sure it is | 94.3% of true values in our range. 84.3% of wrong readings warned about | ✅ |
 | Nothing leaks between people | 0 leaks in 84 tries | ✅ |

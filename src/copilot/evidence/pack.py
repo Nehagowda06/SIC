@@ -193,7 +193,8 @@ class PackBuilder:
         for q in r.abstain_on:
             self._not_measurable(q, r)
 
-        reasons = self._actions(r, conditions, perhaps)
+        known = set.intersection(*(set(zone_values(channels, z, doubted=True)) for z in r.zones)) if r.zones else set()
+        reasons = self._actions(r, conditions, perhaps, known)
         if reasons or r.general or "comfort_rating" in r.abstain_on:
             self._profile_item()
 
@@ -357,7 +358,7 @@ class PackBuilder:
                 else "Nothing in this home can be set from here.")
         return f"I can only answer questions about this home. I have sensors in: {listed}."
 
-    def _actions(self, r: Route, conditions: dict[str, list[str]], perhaps: set[str]) -> dict[str, str]:
+    def _actions(self, r: Route, conditions: dict[str, list[str]], perhaps: set[str], known: set[str]) -> dict[str, str]:
         """Which actions are allowed right now, and the condition that allows each."""
         if not r.wants_advice:
             return {}
@@ -367,6 +368,7 @@ class PackBuilder:
         # "I feel too hot" in a room below the saved range: believe the person, not the range.
         felt = {a for x in reports if x.outranks_range for a in x.actions}
         avoid = {a for cid in perhaps.union(*conditions.values()) for a in self.policy.rules.conditions[cid].avoid} - felt
+        avoid |= {a for a, x in self.policy.actions.actions.items() if x.must_know and x.must_know not in known} - felt
         # What the equipment already does is not worth suggesting.
         doing = {self._settings.get(z, {}).get("doing") for z in r.zones}
         avoid |= {a for a, d in (("ac_cooling", "cooling"), ("use_heater", "heating")) if d in doing}

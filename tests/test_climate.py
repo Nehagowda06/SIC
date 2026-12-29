@@ -91,6 +91,25 @@ def test_it_says_so_when_the_room_does_not_follow():
     assert all((t.update(24, 30 - at / 600, False, at) or t.status).reason is None for at in range(0, 3000, 100))
 
 
+def test_short_pauses_do_not_hide_equipment_that_does_not_help():
+    """Auto may stop and start while it doubts a reading. Only the time it really ran counts."""
+    t, _ = thermostat(helps_within_s=600)
+    said = [(t.update(24 if at % 400 < 300 else None, 17.0, False, at) or t.status).reason for at in range(0, 1200, 10)]
+    assert NO_HELP in said and said.index(NO_HELP) * 10 >= 600
+    # The same pauses, but the room warms a little each time it runs, and cools a little in between.
+    t, _ = thermostat(helps_within_s=600)
+    temp = 17.0
+    for at in range(0, 3000, 10):
+        on = at % 400 < 300
+        temp += 0.012 if on else -0.012
+        assert (t.update(24 if on else None, round(temp, 2), False, at) or t.status).reason != NO_HELP
+    # After a long rest it starts to count again.
+    t, _ = thermostat(helps_within_s=600)
+    for at, target in ((0, 24), (500, 24), (510, None), (1200, None), (1210, 24), (1400, 24)):
+        t.update(target, 17.0, False, at)
+    assert t.status.reason is None
+
+
 def test_switched_off_by_a_person():
     t, sent = thermostat()
     t.update(24, 28, False, 0)

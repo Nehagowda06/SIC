@@ -1,5 +1,6 @@
 # Everything the copilot may recommend. A model picks from this list and cannot add to it.
 #   requires  equipment that must be listed in the occupant's profile
+#   must_know a quantity that must be known in that room first, unless the person says how they feel ("too hot")
 #   terms     words naming the equipment, so text about one action cannot smuggle in another
 actions:
   open_window:
@@ -10,6 +11,7 @@ actions:
   use_fan:
     text: Turn on the fan.
     requires: fan
+    must_know: air_temperature       # in a room that is already too cold it makes things worse
     terms: [fan]
   use_exhaust_fan:
     text: Run the exhaust fan.
