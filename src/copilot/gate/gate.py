@@ -100,7 +100,7 @@ def _judge(claim: Claim, pack: EvidencePack, inv: Inventory, policy: Policy, adv
 
     wording = _wording(claim, items, pack, inv, policy)
     if claim.type == "hypothesis":
-        wording = wording or _off_topic(claim, items, policy) or _not_a_cause(claim, policy)
+        wording = wording or _off_topic(claim, items, policy) or _not_a_cause(claim, policy) or _unseen(claim, items, policy) or _blames(claim)
         # There is no template for a hypothesis, so bad wording means rejection.
         if wording:
             return reject(("G12", wording))
@@ -239,6 +239,10 @@ def _g13_sure(claim: Claim, items: list[EvidenceItem]) -> Fail:
 
 
 # ------------------------------------------------------------------ wording (G9, G12)
+
+PEOPLE = {"people", "person", "persons", "someone", "somebody", "anyone", "children", "child", "family", "neighbours", "they", "you"}
+BODIES_DO = {"add", "adds", "adding", "give", "gives", "giving", "breathe", "breathing", "warm", "warms", "warming", "in"}
+FILLERS = {"and", "appliances", "at", "home", "may", "might", "could", "can", "be", "are", "is", "the", "here", "who", "more"}
 
 def _wording(claim: Claim, items: list[EvidenceItem], pack: EvidencePack, inv: Inventory, policy: Policy) -> str | None:
     """Why the text cannot be shown as written, or None when it is fine."""
@@ -385,6 +389,27 @@ def _not_a_cause(claim: Claim, policy: Policy) -> str | None:
         return "does not give a cause"
     first_reason = min((n for n, w in enumerate(words) if w in ("because", "so", "since", "if")), default=len(words))
     return None if hedge < first_reason else "states a possible cause as a fact"
+
+
+def _unseen(claim: Claim, items: list[EvidenceItem], policy: Policy) -> str | None:
+    """"... because the window is open" states something as a fact. Without a photo it needs a doubt of its own."""
+    if any(i.kind == "visual" for i in items):
+        return None
+    words = _words(claim.text)
+    named = next((w for w in words if w in policy.lexicon.photo_words), None)
+    doubts = sum(w in policy.lexicon.hedges for w in words)
+    return f"says something about the {named} that nothing here has seen" if named and doubts < 2 else None
+
+
+def _blames(claim: Claim) -> str | None:
+    """People warm a room and make it humid by being there. What they did or should have done is not ours to guess."""
+    words = _words(claim.text)
+    for n, w in enumerate(words):
+        if w in PEOPLE:
+            next_verb = next((v for v in words[n + 1:n + 8] if v not in FILLERS), None)
+            if next_verb not in BODIES_DO:
+                return "says what people do, which no sensor shows"
+    return None
 
 
 def _setting(text: str, items: list[EvidenceItem]) -> str | None:

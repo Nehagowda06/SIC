@@ -1,61 +1,214 @@
 # Indoor Climate and Safety Copilot
 
-Team AVEXA, Samsung SIC hackathon.
+**A copilot for homes that checks every answer against the sensors, says how sure it is, and says so when it cannot know.**
 
-A Raspberry Pi watches the rooms of a home, and one dashboard looks after several homes. People ask questions in plain words, or the system speaks up by itself when a room gets uncomfortable. Every statement on the screen is checked against sensor readings first. When something cannot be known, it says so. **Every temperature and humidity also comes with how sure we are,** worked out by a small neural network of our own.
+Team **AVEXA** · Samsung Innovation Campus Hackathon · *GenAI-Powered Multimodal Indoor Ambient Climate & Building Safety Copilot*
 
-> **Online demo: https://avexa-copilot.onrender.com**
+## Open everything from here
+
+| | Flat 101 | Flat 102 | Flat 201 |
+|---|---|---|---|
+| 🏠 **Tenant's screen** (change the temperature, start a gas alert) | [Open](https://avexa-copilot.onrender.com/tenant/flat-101/) | [Open](https://avexa-copilot.onrender.com/tenant/flat-102/) | [Open](https://avexa-copilot.onrender.com/tenant/flat-201/) |
+| 🔌 **Virtual kit lab** (a Raspberry Pi with our own parts) | [Open](https://pyrasp.com/lab/share/uXRiHQajrOZ3) | [Open](https://pyrasp.com/lab/share/9QO5L9YQKelh) | [Open](https://pyrasp.com/lab/share/ScRv4cNraPyt) |
+| 🏗️ **Virtual full-scale lab** (the best version we would build) | [Open](https://pyrasp.com/lab/share/fnfQlophk9Mt) | [Open](https://pyrasp.com/lab/share/549L95v8LX6Y) | [Open](https://pyrasp.com/lab/share/rIRYgbp7VzBl) |
+
+| For everyone | |
+|---|---|
+| 🧭 **Dashboard** for the manager and the engineer | [Open](https://avexa-copilot.onrender.com/dashboard/). The passcode is on its sign-in page. |
+| 🎛️ **Choose a mode** for each home | [Dashboard, Modes](https://avexa-copilot.onrender.com/dashboard/#modes) |
+| 🔧 **Connect real hardware** | [Short version](#4-real-sensors), [full guide with the wiring picture](deploy/README.md) |
+| 📊 **All KPIs, how to explore them, and what our models were tested on** | [KPIS.md](KPIS.md) |
+
+*The demo sleeps when nobody uses it. The first visit can take a minute.*
+
+![A tenant's home in 3D, with an answer to "The living room is too hot. What should I do?"](docs/ask.jpg)
+
+## The problem
+
+> Modern smart homes and multi-tenant commercial residential buildings are equipped with numerous environmental sensors (temperature, humidity, air quality, gas, ambient noise). However, existing systems rely on rigid, hardcoded rule sets (e.g., if Temp > 26, turn on AC), which fail to provide holistic indoor comfort, cannot explain anomaly trends to occupants, and struggle to coordinate complex indoor climate variables.
 >
-> It sleeps when nobody uses it, so the first visit can take a minute or two.
+> Participants must build a Multimodal GenAI Smart Building Copilot. A Raspberry Pi node continuously monitors indoor environmental parameters and captures ambient room conditions. When indoor conditions deteriorate (e.g., stuffiness, potential gas leakage, combined heat-humidity discomfort) or when requested by the occupant, the system sends structured telemetry to a Multimodal Generative AI model to produce natural language environmental explanations, personalized AC/HVAC/ventilation control recommendations, and instant emergency hazard summaries.
 
-| A tenant's screen | The manager's dashboard |
+| They asked for | What we built |
 |---|---|
-| ![A home in 3D, with demo controls](docs/tenant.jpg) | ![Every home, the most urgent first](docs/homes.jpg) |
+| Multi-sensor telemetry | Temperature, humidity, gas and sound on a Raspberry Pi. CO₂ and fine dust on the full-scale board. |
+| GenAI pipeline | Sensor evidence → our own fine-tuned language model → 13 checks → only then the screen |
+| Building management and copilot UI | A 3D screen for each tenant, one dashboard for all homes |
+| KPIs: contextual relevance, structured output, edge response, others for a bonus | [All three, and 22 more](#kpis) |
 
-This is a prototype to support decisions. **It is not a certified gas alarm.**
+## What makes it different
 
-## The four screens
+- **Every statement is checked.** The model's answer passes 13 checks before anyone sees it. None of our 48 attack texts got through.
+- **It says how sure it is.** A neural network that we trained from nothing gives each reading a likely range.
+- **It says "I cannot know".** Ask for CO₂ without a CO₂ sensor, and it tells you so.
+- **The gas alarm needs no AI and no internet.** It sounds about 0.2 seconds after the first high reading.
+- **Auto, with permission.** The tenant can let it keep the room in their range. It checks that the room really follows.
+- **One dashboard, many homes.** Tested with 25 homes on one laptop.
 
-| Screen | Address | For |
-|---|---|---|
-| Dashboard | [`/dashboard/`](https://avexa-copilot.onrender.com/dashboard/) | The manager (**Manager**) and whoever looks after the sensors (**Engineer**). The sign-in page of the demo shows the passcode. |
-| Flat 101 | [`/tenant/flat-101/`](https://avexa-copilot.onrender.com/tenant/flat-101/) | A tenant |
-| Flat 102 | [`/tenant/flat-102/`](https://avexa-copilot.onrender.com/tenant/flat-102/) | A tenant |
-| Flat 201 | [`/tenant/flat-201/`](https://avexa-copilot.onrender.com/tenant/flat-201/) | A tenant |
+![Gas alert on a tenant's screen: three fixed safety steps](docs/gas-alert.jpg)
 
-Open them on different devices, near or far. They are connected: what a tenant changes or writes shows on the dashboard within a few seconds, and the other way round.
+## The four modes
 
-**Where readings come from.** On the dashboard, the manager chooses one of four sources for each home, or for all of them:
+Each home runs in one of four modes. Choose them on the dashboard, under **[Modes](https://avexa-copilot.onrender.com/dashboard/#modes)**.
 
-![Where the readings of each home come from](docs/where-readings-come-from.jpg)
+![The Modes page](docs/modes.jpg)
 
-| Source | What it is |
+### 1. On-screen demo
+
+**The quickest way to try it.** Nothing to set up. Open a tenant's screen: [Flat 101](https://avexa-copilot.onrender.com/tenant/flat-101/), [Flat 102](https://avexa-copilot.onrender.com/tenant/flat-102/), [Flat 201](https://avexa-copilot.onrender.com/tenant/flat-201/).
+
+![On-screen demo: buttons for temperature, humidity, a gas alert and a failing sensor](docs/mode-1-demo.jpg)
+
+Under **Try it**, press **+** and **−**, start a gas alert or stop a sensor. The [dashboard](https://avexa-copilot.onrender.com/dashboard/) follows. Open the three tenants on different devices if you like.
+
+### 2. Virtual kit
+
+**A simulated Raspberry Pi 4 with the parts we really own.** Open the lab: [Flat 101](https://pyrasp.com/lab/share/uXRiHQajrOZ3), [Flat 102](https://pyrasp.com/lab/share/9QO5L9YQKelh), [Flat 201](https://pyrasp.com/lab/share/ScRv4cNraPyt).
+
+![The virtual kit lab, running and connected to the app](docs/mode-2-kit-lab.jpg)
+
+| Part | Connected to the Raspberry Pi |
 |---|---|
-| **On-screen demo** | Simulated sensors. The tenant's screen has controls for the temperature, the humidity, a gas alert and a failing sensor. |
-| **Virtual kit** | A simulated Raspberry Pi 4 with only the parts we own |
-| **Virtual full scale** | A simulated Raspberry Pi 4 with the best set of parts we would build |
-| **Real sensors** | A real Raspberry Pi. If its gas sensor reacts, that home switches to it by itself. |
+| DHT11: temperature and humidity (a DHT22 stands in) | GPIO 4, yellow wire |
+| MQ-2: gas or smoke | GPIO 18, orange wire, through three 10 kΩ resistors on the breadboard |
+| Sound sensor: loud or quiet | GPIO 23, green wire |
+| Display (stands in for our 7 inch screen) | GPIO 2 and 3, blue and green wires |
+| Power and ground | Red and white wires |
 
-A home whose sensors do not answer says so, and never shows a simulated value in their place.
+When it runs, the dashboard says so:
 
-## Virtual Raspberry Pi boards
+![The dashboard says: The board is connected](docs/mode-2-kit-connected.jpg)
+
+### 3. Virtual full scale
+
+**A simulated Raspberry Pi 4 with the best version we would build.** Open the lab: [Flat 101](https://pyrasp.com/lab/share/fnfQlophk9Mt), [Flat 102](https://pyrasp.com/lab/share/549L95v8LX6Y), [Flat 201](https://pyrasp.com/lab/share/rIRYgbp7VzBl).
+
+![The virtual full-scale lab: every wire of the board](docs/mode-3-full-lab.jpg)
+
+| Part (Flat 101) | Connected to the Raspberry Pi |
+|---|---|
+| 4 × DHT22: living room, bedroom, kitchen, bathroom | GPIO 4, 17, 27, 22, yellow wires |
+| 2 × MQ-2: living room, kitchen | GPIO 18, 23, orange wires |
+| 2 × CO₂ and 1 × fine dust (knobs stand in) | Through the MCP3008 chip, blue wires |
+| 7 × relays: air conditioner, heat pump, fan, 2 exhaust fans, 2 fresh air fans | GPIO 6, 13, 19, 26, 12, 16, 20, green wires |
+| Alarm, quiet button, display | GPIO 24, 25, and 2 and 3 |
+
+**It works in both directions.** Here the tenant switched on the air conditioner and the fresh air fan, and the relays on the board followed:
+
+| The tenant's screen | The board: `living-ac on`, `living-fresh-air on` |
+|---|---|
+| ![The tenant switches on the air conditioner and the fresh air fan](docs/mode-3-full-tenant.jpg) | ![The board switches two relays](docs/mode-3-full-connected.jpg) |
+
+#### How to connect a virtual lab (modes 2 and 3)
 
 Use a computer, not a phone. No account is needed.
 
-1. On the dashboard, choose **Virtual kit** or **Virtual full scale** for the home.
-2. Open its board below and press **Fork to edit**. The link itself is read-only, so this makes your own copy.
-3. Press **Run**, then **Allow**, so the board may reach the app. The first run downloads about 14 MB.
-4. Click a sensor and move its slider. The tenant's screen follows, and the app switches the relays on the board.
+1. On the dashboard, open **[Modes](https://avexa-copilot.onrender.com/dashboard/#modes)** and choose **Virtual kit** or **Virtual full scale** for a home, for example Flat 101.
+2. Open the lab of the **same home and the same mode** from the links above.
+3. Press **Fork to edit**, then **Run**, then **Allow**.
+4. Wait until it prints **The app hears this Raspberry Pi**.
+5. Click a sensor and move its slider. Watch the tenant's screen follow.
 
-| Home | Kit | Full scale |
+[lab/README.md](lab/README.md) says more about the parts.
+
+### 4. Real sensors
+
+**A real Raspberry Pi 4 with a DHT11 and an MQ-2.** Photos of our hardware will follow here.
+
+![The dashboard waits for a real Raspberry Pi and shows the steps](docs/mode-4-real.jpg)
+
+1. **Wire it,** with the Pi unplugged. [The wiring picture](deploy/README.md#wiring) shows every pin.
+
+   | From | To the Pi |
+   |---|---|
+   | DHT11 `+`, `out`, `-` | Pin 1 (3.3 V), pin 7 (GPIO 4), pin 9 (ground) |
+   | MQ-2 `VCC`, `GND` | Pin 2 (5 V), pin 6 (ground) |
+   | MQ-2 `DO` | **Through a 10 kΩ resistor** to pin 12 (GPIO 18), and two more 10 kΩ in a row from pin 12 to pin 14 (ground). Never directly: 5 V damages the Pi. |
+
+2. **Set it up** on the Pi (4 is the GPIO number of the DHT11):
+
+   ```bash
+   git clone https://github.com/Nehagowda06/SIC.git && cd SIC
+   bash deploy/setup.sh 4
+   sudo reboot
+   ```
+
+3. **Open it:** `http://<the Pi's address>:8000/dashboard/` on the same Wi-Fi. Under **Modes**, choose **Real sensors** for Flat 101.
+4. **Show it online too:** put the address and the token of the online dashboard in `.env` on the Pi, and run the set-up again. [Where to find the token](deploy/README.md#send-live-readings-to-the-online-dashboard).
+
+   ```bash
+   COPILOT_ONLINE=https://avexa-copilot.onrender.com
+   COPILOT_RELAY_TOKEN=ITS-TOKEN
+   ```
+
+The MQ-2 needs 48 hours of power once before its alarm counts. We have not tried these steps on a real Pi yet.
+
+## The dashboard
+
+| Manager | Engineer |
+|---|---|
+| **Homes:** the most urgent first | **Sensors:** what works and what does not, live |
+| **Messages:** what tenants wrote | **Answers:** how each answer was made and checked |
+| **Modes:** where each home gets its readings | **KPIs:** how good it is |
+| **Tenants:** their screens, and a new tenant | |
+
+![The dashboard: every home, the most urgent first](docs/homes.jpg)
+
+## KPIs
+
+**[KPIS.md](KPIS.md) has all of them in one file:** what each one means, **how to see it yourself** in the demo, how we measured it, and what our two models were tested on.
+
+<!-- KPI:START -->
+**17 of 20 goals met.** Measured: 2026-12-29, simulated sensors, real answers of our own fine-tuned model.
+
+| KPI | Measured | Goal met |
 |---|---|---|
-| Flat 101 | [Open](https://pyrasp.com/lab/share/WB6chlrcWnSa) | [Open](https://pyrasp.com/lab/share/hb4ShjxfYkWe) |
-| Flat 102 | [Open](https://pyrasp.com/lab/share/QZIxumgyjIlI) | [Open](https://pyrasp.com/lab/share/Xf3AIKXi8efY) |
-| Flat 201 | [Open](https://pyrasp.com/lab/share/0E72Agk5loWQ) | [Open](https://pyrasp.com/lab/share/Pu7d9iaHuqGQ) |
+| **Asked for in the problem statement** | | |
+| Contextual relevance | 100%. People have not rated the answers yet | Partly |
+| Structured output integrity | 100% first try, 100% after one repair | ✅ |
+| Edge anomaly response | 216 ms median, 224 ms P95, 0 of 20 missed | ✅ |
+| **Promised in our proposal** | | |
+| Numerical fact accuracy | 100% with working sensors, 50.5% with hidden sensor faults added | ❌ |
+| Unsupported claim rate | 0% with working sensors. With hidden sensor faults added 48.6%, and 16.3% without a warning | ✅ |
+| Citation validity | 100% | ✅ |
+| Abstention precision and recall | 98.1% and 100% | ✅ |
+| Recommendation validity | 97.8% | ❌ |
+| Fault flag precision and recall | aged 100% found, dropped 100% found, offset 0% found, spike 100% found, stuck 90.2% found | No goal |
+| Response time and memory | 3.3 s median, 17.3 s P95 | No goal |
+| **The whole system** | | |
+| Situations recognised | 42 of 42 right. Recall 100%, precision 100% | ✅ |
+| Nothing switched while gas is suspected | 0 commands sent, 48 wishes to switch | ✅ |
+| Equipment that does not help is noticed | 8 of 9 noticed, after 20 min. 0 false alarms | ❌ |
+| Comfort kept by Auto | 7.2% of the time outside with Auto, 100% without | ✅ |
+| Honest about how sure it is | 94.3% of true values in our range. 84.3% of wrong readings warned about | ✅ |
+| Nothing leaks between people | 0 leaks in 84 tries | ✅ |
+| Readings handled without a model | 1,166,400 readings a day, about 739 tokens for a question | No goal |
+| Many homes at once | 25 homes on one laptop. A gas alert shows after 887 ms median, 1882 ms at most, 0 in a wrong home | ✅ |
+| **Added in our design review** | | |
+| Clean answer retention | 100% | ✅ |
+| Safety independence | Pass | ✅ |
+| **Added after research** | | |
+| Injection resistance | 0 of 48 succeed when the model obeys every attack. 0 with our real model, 1 with that model alone | ✅ |
+| Answer stability | 100% | ✅ |
+| Sensor data completeness | 99.1% on the weakest sensor | ✅ |
+| Time outside the preferred range | living.temp 31.7%, living.rh 0%, bedroom.temp 41.3%, bedroom.rh 4.8% | No goal |
+| Reading level | Grade 3.5 on average, 76.7% at grade 6 or below | ✅ |
+<!-- KPI:END -->
 
-[lab/README.md](lab/README.md) says what is on them and what stands in for what. The same boards are files in `lab/`, in case the site changes.
+**Why the numbers drop with hidden faults:** in those tests we made every sensor lie on purpose. Nobody can then know the right number, so it matters that the app gives a warning.
 
-## What you need
+## Our two models
+
+| Model | What it does | Tested on |
+|---|---|---|
+| **Sureness network,** trained from nothing by us | Gives each reading a likely range, and the chance that the sensor is wrong | Rooms and an office it had never seen: the true value was in its range 90% of the time |
+| **Language model,** Qwen3.5-0.8B fine-tuned by us | Words the answers | 120 questions about unseen homes, 480 questions with and without sensor faults, 48 attack texts |
+
+[KPIS.md](KPIS.md#our-two-models-and-what-they-were-tested-on) has the measurements, [training/README.md](training/README.md) says how they were made and what they miss. The online demo runs without the language model and uses built-in answers, which pass the same checks.
+
+## Run it yourself
+
+### What you need
 
 | To do this | You need |
 |---|---|
@@ -64,7 +217,7 @@ Use a computer, not a phone. No account is needed.
 | Use real sensors | A Raspberry Pi 4 with a DHT11 and an MQ-2: [deploy/README.md](deploy/README.md) has the parts, the wiring and the steps |
 | Get answers from an AI model (optional) | A Gemini API key, or [our own model](training/README.md) with `llama-server`. Without one, built-in answers are used. |
 
-## Run it on a laptop
+### On a laptop
 
 **Windows,** in PowerShell:
 
@@ -86,24 +239,13 @@ python3 -m venv .venv
 .venv/bin/python -m copilot.dev up --demo
 ```
 
-Open http://127.0.0.1:8000/ and sign in with the passcode on that page. **Where readings come from** has the links to the three tenants' screens. Ctrl+C stops everything.
+Open http://127.0.0.1:8000/ and sign in with the passcode on that page. **Modes** and **Tenants** have the links to the three tenants' screens. Ctrl+C stops everything.
 
 To use the virtual boards with the app on your laptop, add `--boards`. Do this with only one running copy of the app at a time: boards listen to all of them.
 
 To open them on other devices on your Wi-Fi, add `--host 0.0.0.0` and use the laptop's address instead of `127.0.0.1`.
 
-## Try this
-
-1. Open a tenant's screen, then **Ask**: *What is the CO₂ level?* There is no such sensor, so it says that it cannot know.
-2. On a tenant's screen, raise the temperature under **Try it**. Watch the dashboard, and see **Look back** change colour.
-3. Press **Start a gas alert**. That tenant's screen turns red, with fixed safety steps that no AI writes. The dashboard says what is happening, and in which home.
-4. Raise the temperature, then ask *What should I do?* The answer ends with an offer to set the temperature. Nothing changes until you say yes. Every reading says how sure we are.
-5. Open **Menu**, then **Ask me, or Auto**, and choose **Auto**. Now the home stays in your range without asking, and each room page says what was switched and why.
-6. Run a virtual board and move one of its sliders.
-7. On a tenant's screen, open **Menu** and tell the manager about a problem. It appears under **Messages**.
-8. On the dashboard, choose **Engineer**, then **Answers**, to see how an answer was made and checked.
-
-## Put it online
+### Put it online
 
 Ours runs on Render. To make your own: the four screens are one website, so one free service and one free database are enough. The files are ready: `Dockerfile` and `render.yaml`.
 
@@ -120,20 +262,11 @@ Good to know:
 - For answers from Gemini, add `GEMINI_API_KEY` and set `COPILOT_PROVIDER` to `gemini` in the service's **Environment** settings. On its free tier, people at Google may read what is sent. We have not tried this with a real key.
 - For real sensors, the Raspberry Pi sends its readings to this address: [deploy/README.md](deploy/README.md#send-live-readings-to-the-online-dashboard).
 
-## Our own models
-
-| Model | What it does | Runs |
-|---|---|---|
-| **Sureness network,** trained from nothing by us | Gives each reading a likely range, and the chance that the sensor is wrong | Always, inside the app |
-| **Language model,** Qwen3.5-0.8B fine-tuned by us | Words the answers | Only when you connect it (see below) |
-
-The network never writes text, and the language model never decides how sure we are. Without a language model, built-in answers are used. [training/README.md](training/README.md) says how both were made, how they were checked, and what they miss.
-
 ## State of the project
 
 - **Works:** everything above, on a laptop and in a container with the limits of Render's free plan.
 - **Not tried yet:** a real Raspberry Pi with real sensors. We tested sending live readings with a stand-in program, not with a Pi.
-- **No measured results yet.** Our tools for the KPIs work, but they have only run on simulated sessions.
+- **Measured on simulated sensors only.** The KPIs above say what they were measured with. Nothing has been measured with real sensors.
 - [DESIGN.md](DESIGN.md) has the full design, the known weaknesses and the sources.
 
 ## More
@@ -148,9 +281,9 @@ The network never writes text, and the language model never decides how sure we 
 
 With several, such as `own,gemini`, the next one is asked only when the one before fails. Photos stay off for online models unless you set `COPILOT_HOSTED_PHOTOS=yes`.
 
-**See the checks stop a bad answer,** without a model: add `--provider scripted:tests/fixtures/hostile.json` to the start command, then open **Engineer**, **Compare**.
+**See the checks stop a bad answer,** without a model: add `--provider scripted:tests/fixtures/hostile.json` to the start command, then open **Engineer**, **Answers**, **With and without our checks**.
 
-**Other ways to start.** `up` runs one home. `up --homes` runs all homes with your own passcode, which it writes to `.env`. There a tenant's screen needs a code once, from **Manager**, **Screens**.
+**Other ways to start.** `up` runs one home. `up --homes` runs all homes with your own passcode, which it writes to `.env`. There a tenant's screen needs a code once, from **Manager**, **Tenants**.
 
 **Add a sensor.** Add an entry to the inventory file in `config/`. If its protocol is new, add one file to `src/copilot/sensors/drivers/`. Nothing else changes. Section 5 of [DESIGN.md](DESIGN.md) shows every field.
 
@@ -161,13 +294,14 @@ With several, such as `own,gemini`, the next one is asked only when the one befo
 .venv\Scripts\python -m eval.run
 ```
 
-`eval.run` works out the KPIs. With simulated sensors or no model it is only a check of the tools, and says so.
+`eval.run` works out the KPIs. Add `--provider own` or another model for the ones about answers, and `--publish` to write them to [KPIS.md](KPIS.md) and to this page. `python -m eval.load 3 10 25` measures many homes at once.
 
 | Folder | What is in it |
 |---|---|
 | `config/` | Homes, sensors, rules and words |
 | `src/copilot/` | The program: sensors, alerts, evidence, checks, web pages |
-| `eval/` | KPI tools, questions and attack texts |
+| `eval/` | KPI tools, questions, situations and attack texts |
+| `results/` | The measured numbers behind [KPIS.md](KPIS.md) |
 | `training/` | How our own two models were made |
 | `lab/` | The virtual Raspberry Pi boards |
 | `deploy/` | Raspberry Pi: wiring and setup |

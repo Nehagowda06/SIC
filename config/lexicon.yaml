@@ -48,6 +48,7 @@ quantities:
     label: Relative loudness
     terms: [loudness, noise level]
     hints: [noise, noisy, loud, quiet, sound]
+    note: This sensor only tells louder or quieter than one level, set by hand. It records no sound.
   illuminance:
     label: Light level
     terms: [light level, illuminance]

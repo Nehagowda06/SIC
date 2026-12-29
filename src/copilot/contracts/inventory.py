@@ -27,6 +27,7 @@ class AlarmConfig(_Strict):
     direction: Literal["above", "below"]
     trigger: float
     clear: float
+    confirm_s: float | None = Field(default=None, gt=0)   # after a reading past the trigger, read again this soon
 
     @model_validator(mode="after")
     def _clear_is_on_the_quiet_side(self):
@@ -176,6 +177,7 @@ class ControlConfig(_Strict):
     max_c: float = 30
     step_c: float = Field(default=0.5, gt=0)
     deadband_c: float = Field(default=0.5, gt=0)      # how far past the target before it starts
+    helps_within_s: float = Field(default=900, gt=0)  # by then the room must have moved, or we say that it does not help
     min_switch_s: float = Field(default=180, ge=0)    # a compressor needs a rest between starts
     bus: dict[str, Any] = {}
     options: dict[str, Any] = {}

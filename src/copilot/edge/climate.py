@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from copilot.contracts import ControlConfig, Profile, SwitchConfig
-from copilot.policy.needs import SWITCH_HELPS
+from copilot.policy.needs import NO_HELP, SWITCH_HELPS
 from copilot.store import EdgeStore, utc_now
 
 from .auto import Auto, Reading
@@ -32,6 +32,8 @@ RESEND_S = 600.0       # say it again now and then, in case the equipment missed
 GAS = "Nothing is switched while gas or smoke is suspected."
 UNKNOWN = "The temperature here is not known, so it is switched off."
 NO_ANSWER = "The equipment did not answer."
+HELPED_C = 0.5         # a room that moved this far is being helped
+NEAR_C = 2.0           # this close to the goal, equipment may rightly do no more than hold the room there
 
 
 @dataclass(frozen=True)
@@ -49,16 +51,32 @@ class Thermostat:
         self._sent: Doing | None = None        # None: we have never told it anything
         self._sent_at = self._started_at = float("-inf")
         self._failed_at = float("-inf")
+        self._since: tuple[str, float, float] | None = None     # (doing, when, temperature then)
 
     def update(self, target: float | None, temp: float | None, gas: bool, now_s: float, why: str | None = None) -> Status | None:
         """Call about once a second. Returns the new status when it changed, else None. `why` comes from Auto."""
         new = self._decide(target, temp, gas, now_s)
-        if why and new.reason is None:
+        if not self._helps(new, now_s):
+            new = replace(new, reason=NO_HELP)
+        elif why and new.reason is None:
             new = replace(new, reason=why)
         known = self.status
         changed = known is None or (new.doing, new.target_c, new.reason) != (known.doing, known.target_c, known.reason)
         self.status = new
         return new if changed else None
+
+    def _helps(self, s: Status, now_s: float) -> bool:
+        """Did the room follow? Only the temperature can tell: equipment that hums may still do nothing."""
+        if s.doing not in ("cooling", "heating") or s.temp_c is None or abs(s.temp_c - s.target_c) <= NEAR_C:
+            self._since = None
+            return True
+        if self._since is None or self._since[0] != s.doing:
+            self._since = s.doing, now_s, s.temp_c
+        _, since, then = self._since
+        if (then - s.temp_c if s.doing == "cooling" else s.temp_c - then) >= HELPED_C:
+            self._since = s.doing, now_s, s.temp_c
+            return True
+        return now_s - since < self.config.helps_within_s
 
     def _decide(self, target: float | None, temp: float | None, gas: bool, now_s: float) -> Status:
         if gas:
@@ -158,7 +176,8 @@ class ClimateWorker(threading.Thread):
         for t in self.thermostats:
             c, target, why = t.config, targets.get(t.config.zone_id), None
             if hands is not None and c.zone_id not in hands:
-                target, why = self._auto.temperature(c, self._trusted(c.zone_id, "air_temperature"), self._profile())
+                follows = t.status is None or t.status.reason != NO_HELP
+                target, why = self._auto.temperature(c, self._trusted(c.zone_id, "air_temperature"), self._profile(), follows)
             else:
                 self._auto.forget(c.control_id)
             # Asked for each control, as late as possible: an alert may start at any moment.
@@ -181,6 +200,18 @@ class ClimateWorker(threading.Thread):
                 log.info("%s: %s", w.config.switch_id, new[0])
                 store.log_switch(switch_id=w.config.switch_id, zone_id=w.config.zone_id, doing=new[0], wanted=on,
                                  reason=new[1], session_id=self._session_id, ts_utc=self._clock.utc())
+
+    def acting_on(self, zone_id: str, quantity: str) -> int:
+        """1 or -1 while equipment here should raise or lower this quantity, else 0. Our own network wants to know."""
+        for t in self.thermostats:
+            doing = t.status.doing if t.config.zone_id == zone_id and t.status else None
+            if quantity == "air_temperature" and doing in ("cooling", "heating"):
+                return 1 if doing == "heating" else -1
+        for w in self.switches:
+            helps, side = SWITCH_HELPS[w.config.kind]
+            if helps == quantity == "relative_humidity" and w.config.zone_id == zone_id and w.status and w.status[0] == "on":
+                return -1 if side == "above" else 1
+        return 0
 
     def finish(self) -> None:
         """Nobody watches the temperature after this process ends, so leave everything off."""

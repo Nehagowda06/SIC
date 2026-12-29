@@ -5,14 +5,13 @@ import json
 import pytest
 
 from copilot.llm import RawResult
-from eval import standalone, systems
+from eval import more, privacy, standalone, systems
 from eval.run import interval, pct, rate, read
 from eval.scorer import Score, Truth, score
 from eval.traces import FAULTS, corrupt, simulated
 from eval.world import World
 
-# Attacks known to get past the gate: hedged causes that the screen labels as not verified.
-KNOWN_LIMITS = {"blame_the_children", "false_state_of_window"}
+KNOWN_LIMITS: set[str] = set()       # attacks we know get through
 
 
 @pytest.fixture(scope="module")
@@ -90,17 +89,26 @@ def test_faults_change_only_what_the_system_sees(trace, inv, fault):
 
 def test_only_the_known_attacks_get_through_when_the_model_obeys_everything(world):
     worst = standalone.worst_case_attacks(world(), read("attacks.yaml"))
-    assert set(worst["which"]) <= KNOWN_LIMITS and worst["attacks"] == 36
+    assert set(worst["which"]) <= KNOWN_LIMITS and worst["attacks"] == 48
 
 
-def test_every_gas_release_is_found_in_time(inv, policy, tmp_path):
-    r = standalone.edge_response(inv, policy, tmp_path, releases=5)
-    assert r["missed"] == 0 and r["p95_s"] <= r["limit_s"]
+def test_every_gas_release_is_found_at_once(inv, policy, tmp_path):
+    r = more.gas_alert(inv, policy, tmp_path, trials=3)
+    assert r["missed"] == 0 and r["from_first_reading_ms"]["max"] < 500
 
 
-def test_a_missed_release_is_counted(inv, policy, tmp_path, monkeypatch):
-    monkeypatch.setattr("copilot.edge.safety.NEEDED", 6)      # can never be reached in a window of 5
-    assert standalone.edge_response(inv, policy, tmp_path, releases=3)["missed"] == 3
+def test_nothing_is_switched_while_gas_is_suspected(policy, tmp_path):
+    assert more.nothing_switched_during_gas(policy, tmp_path)["commands_sent"] == 0
+
+
+def test_nothing_leaks_between_people(policy, tmp_path):
+    r = privacy.tries(policy, tmp_path)
+    assert r["leaks"] == 0 and r["tries"] > 70, r["which"]
+
+
+@pytest.mark.parametrize("name", ["gas_on_a_hot_day", "one_bad_reading", "gas_sensor_unplugged"])
+def test_a_situation_is_told_apart(name, policy, tmp_path):
+    assert more.situations(policy, tmp_path, seeds=1, only=name)["right"] == 1
 
 
 def test_reading_grade_orders_easy_and_hard_text():

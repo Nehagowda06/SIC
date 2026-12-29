@@ -5,7 +5,7 @@ from test_collector import climate, edge, gas, spy  # noqa: F401  (fixtures and 
 
 import copilot.store.repository as repository
 from copilot.contracts import ControlConfig, SwitchConfig
-from copilot.edge.auto import DOUBT, NOTHING, Auto, Reading
+from copilot.edge.auto import DOUBT, NOTHING, STOPPED, Auto, Reading
 from copilot.quality.doubt import Doubt
 from copilot.store import ApiStore
 
@@ -52,6 +52,16 @@ def test_in_doubt_it_acts_only_when_the_whole_likely_range_is_on_the_wrong_side(
     assert a.temperature(AC, Reading(None, True, 23.0, 27.0), likes) == (None, DOUBT)         # it may be cool enough already
     heat = AC.model_copy(update=dict(can=["cool", "heat"]))
     assert [Auto().temperature(heat, Reading(None, True, *r), likes)[0] for r in ((15, 20), (15, 23), (20, 28))] == [24, None, None]
+
+
+def test_a_likely_reading_is_tried_and_dropped_when_the_room_does_not_follow(likes):
+    a, hot = Auto(), Reading(None, True, 24.0, 31.0, 27.5, 27.5)
+    assert Auto().temperature(AC, Reading(None, True, 24.0, 31.0, None, 27.5), likes) == (None, DOUBT)        # too doubtful to start
+    assert a.temperature(AC, hot, likes)[0] == 24
+    assert a.temperature(AC, Reading(None, True, 24.0, 31.0, None, 27.5), likes)[0] == 24                      # but not to go on
+    assert a.temperature(AC, hot, likes, follows=False) == (None, STOPPED)
+    assert a.temperature(AC, hot, likes) == (None, STOPPED)                    # and it does not start again by itself...
+    assert a.temperature(AC, Reading(30.0), likes)[0] == 24                    # ...until the reading can be trusted
 
 
 # ------------------------------------------------------------- inside the edge process

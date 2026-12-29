@@ -1,0 +1,45 @@
+{
+ "date": "2026-12-28",
+ "computer": "Intel64 Family 6 Model 140 Stepping 2, GenuineIntel",
+ "sizes": [
+  {
+   "homes": 3,
+   "alerts": 3,
+   "dashboard_reply_ms": {
+    "median": 12,
+    "p95": 47
+   },
+   "alert_to_dashboard_ms": {
+    "median": 257,
+    "max": 343
+   },
+   "alerts_in_the_wrong_home": 0
+  },
+  {
+   "homes": 10,
+   "alerts": 8,
+   "dashboard_reply_ms": {
+    "median": 38,
+    "p95": 816
+   },
+   "alert_to_dashboard_ms": {
+    "median": 442,
+    "max": 961
+   },
+   "alerts_in_the_wrong_home": 0
+  },
+  {
+   "homes": 25,
+   "alerts": 8,
+   "dashboard_reply_ms": {
+    "median": 49,
+    "p95": 1037
+   },
+   "alert_to_dashboard_ms": {
+    "median": 887,
+    "max": 1882
+   },
+   "alerts_in_the_wrong_home": 0
+  }
+ ]
+}

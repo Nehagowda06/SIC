@@ -8,6 +8,9 @@ from copilot.contracts import Profile
 
 Side = Literal["above", "below"]
 
+# Said when equipment has run for a while and the temperature did not follow.
+NO_HELP = "It is running, but this room is not changing. A window may be open, or it may need a service."
+
 # kind of switch -> the quantity it helps with, and on which side of what the person likes
 SWITCH_HELPS: dict[str, tuple[str, Side]] = {
     "fan": ("air_temperature", "above"),

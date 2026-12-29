@@ -9,7 +9,7 @@ Claim types:
 - trend: one item whose metric is "trend". Copy its quantity, value, unit, window_s and direction.
 - unavailable: one item of kind "unavailable". Use it for every quantity listed in must_say_unknown.
 - visual: only when a photo is attached. Cite the item of kind "visual". Set quantity to one of photo_categories. Never describe people.
-- hypothesis: a possible cause. Name what it explains, then "may" or "could", then the cause: "The humidity may be high because of cooking." No numbers, no orders. Never name a quantity that is not in the items you cite.
+- hypothesis: a possible cause. Name what it explains, then "may" or "could", then the cause: "The humidity may be high because of cooking." No numbers, no orders. Do not say that a window or door is open or closed: nobody has looked. Never name a quantity that is not in the items you cite.
 - recommendation: pick action_id from allowed_actions. Cite the reading or report that makes it useful. Say briefly how it helps this person.
 
 Wording:

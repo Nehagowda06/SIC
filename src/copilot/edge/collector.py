@@ -31,7 +31,7 @@ from .auto import Reading
 from .climate import ClimateWorker, Switch, Thermostat
 from .events import ConditionTracker
 from .outputs import Outputs
-from .safety import GAS, Change, HazardMonitor, Sample, hazard_text, unavailable_text
+from .safety import GAS, WINDOW, Change, HazardMonitor, Sample, hazard_text, unavailable_text
 
 log = logging.getLogger("copilot.edge")
 
@@ -79,7 +79,7 @@ class DeviceWorker(threading.Thread):
         self._out, self._clock, self._halt = out, clock, stop
 
     def run(self) -> None:
-        opened = False
+        opened, extra = False, 0
         due = time.monotonic()
         while not self._halt.wait(max(0.0, due - time.monotonic())):
             due = max(due + self.device.interval_s, time.monotonic())
@@ -96,8 +96,18 @@ class DeviceWorker(threading.Thread):
                 opened = False   # reopen on the next try
             result.mono_ns = self._clock.mono_ns()
             self._out.put(result)
+            # Something may be there: the next readings come at once, so the alert need not wait for the usual pace.
+            soon = self._confirm_s(result)
+            extra = extra + 1 if soon else 0
+            if soon and extra < WINDOW:
+                due = time.monotonic() + soon
         if opened:
             self._close()
+
+    def _confirm_s(self, d: Delivery) -> float | None:
+        alarms = {c.channel_id: c.alarm for c in self.device.channels if c.alarm and c.alarm.confirm_s}
+        return min((alarms[r.channel_id].confirm_s for r in d.readings or []
+                    if r.channel_id in alarms and r.value is not None and alarms[r.channel_id].past_trigger(r.value)), default=None)
 
     def _close(self) -> None:
         try:
@@ -204,7 +214,9 @@ class Edge:
                 doubt = doubt if doubt.doubted else Reading(None, True)
             elif d and certainty_of(d.low, d.high, d.wrong, ch.cfg.accuracy, ch.cfg.resolution,
                                     self.policy.rules.certainty) == "unsure":
-                doubt = Reading(None, True, d.low, d.high)
+                rule, middle = self.policy.rules.certainty, (d.low + d.high) / 2
+                doubt = Reading(None, True, d.low, d.high, middle if d.wrong < rule.try_until else None,
+                                middle if d.wrong < rule.keep_until else None)
             else:
                 return Reading(value)
         return doubt
@@ -311,7 +323,7 @@ class Edge:
         if good:
             self._latest[r.channel_id] = _Latest(r.value, mono_ns, any(f.flag in ODD for f in flags))
         if ch.track is not None:
-            ch.track.add(r.value if good else None, mono_ns / 1e9)
+            ch.track.add(r.value if good else None, mono_ns / 1e9, self.climate.acting_on(ch.device.zone_id, ch.cfg.measurand))
 
         try:
             row_id = self.store.add_observation(
@@ -408,8 +420,13 @@ class Edge:
         if self._every("heartbeat", self.HEARTBEAT_S, now):
             self.store.heartbeat(self.session_id, self.boot_id, now, self.clock.utc(),
                                  self._clock_ok, self.inventory_hash)
-            self._judge(now)
-            self._events(now)
+            for extra in (self._judge, self._events):      # useful, but the gas alert must never depend on them
+                try:
+                    extra(now)
+                except sqlite3.Error:
+                    raise
+                except Exception:
+                    log.exception("%s failed; alerts go on", extra.__name__)
         if self._every("profile", self.PROFILE_S, now):
             self._profile = self.store.profile(self.policy.default_profile)
         if self._every("injections", 0.5, now):

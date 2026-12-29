@@ -98,6 +98,8 @@ class CertaintyRule(_Strict):
 
     fairly_from: float = Field(default=0.15, gt=0, lt=1)     # chance that the sensor is wrong
     unsure_from: float = Field(default=0.4, gt=0, lt=1)
+    try_until: float = Field(default=0.7, ge=0, le=1)     # Auto still acts on the best guess below this chance
+    keep_until: float = Field(default=0.9, ge=0, le=1)    # ...and goes on below this one, while the room follows
     wide: float = Field(default=2.5, ge=1)                   # times the datasheet's own range
 
 

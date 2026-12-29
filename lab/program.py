@@ -39,7 +39,18 @@ def knob_reader(bus, channels):
     return lambda: {channels[0]["id"]: round((bus["from"] + knob.value * (bus["to"] - bus["from"])) / step) * step}
 
 
-READERS = {"dht": dht_reader, "knob": knob_reader}
+def sound_reader(bus, channels):
+    """Loud or quiet, at any moment since the last look. The module has a level of its own, and no sound is kept."""
+    part, heard = DigitalInputDevice(bus["pin"], pull_up=None, active_state=True), [False]
+    part.when_activated = lambda: heard.__setitem__(0, True)
+
+    def read():
+        loud, heard[0] = heard[0] or bool(part.value), False
+        return {channels[0]["id"]: int(loud)}
+    return read
+
+
+READERS = {"dht": dht_reader, "knob": knob_reader, "sound": sound_reader}
 
 for device in CONFIG["devices"]:
     kind, channels = device["bus"]["type"], device["channels"]
@@ -129,8 +140,9 @@ def draw(values):
     if not screen:
         return
     t, h = (values.get(c["id"]) for c in CONFIG["devices"][0]["channels"])
-    on = sum(bool(r.value) for r in relays.values())
-    for row, text in enumerate((f"{t}C {h}%", "GAS OR SMOKE!" if any(gas_now.values()) else f"{on} switched on")):
+    loud = next((values.get(c["id"]) for d in CONFIG["devices"] if d["bus"]["type"] == "sound" for c in d["channels"]), None)
+    calm = f"{sum(bool(r.value) for r in relays.values())} switched on" if relays else "It is loud" if loud else "It is quiet"
+    for row, text in enumerate((f"{t}C {h}%", "GAS OR SMOKE!" if any(gas_now.values()) else calm)):
         screen.cursor_pos = (row, 0)
         screen.write_string(text[:16].ljust(16))
 

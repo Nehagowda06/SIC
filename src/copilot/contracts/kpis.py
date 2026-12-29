@@ -18,8 +18,9 @@ class KpiDefinition(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
-    group: Literal["required", "proposal", "review", "added"]
+    group: Literal["required", "proposal", "review", "added", "system"]
     question: str
+    try_it: str                       # how anyone can see it in the app
     how: str
     target: str
     needs: list[Literal["model", "kit", "people", "pi"]]
@@ -31,6 +32,7 @@ class KpiValue(BaseModel):
 
     shown: str | None                 # None means not measured
     why_not: str | None = None
+    met: bool | None = None           # against its target. None: there is no goal to meet, or nothing was measured
     detail: dict = {}
 
 
@@ -41,6 +43,6 @@ class EvalRun(BaseModel):
     provider: str
     model: str
     sessions: int
-    reportable: bool                  # False means: a check of the tools, not a result
+    reportable: bool                  # False: simulated sensors, or no real model
     caveats: list[str]
     kpis: dict[str, KpiValue]

@@ -9,6 +9,7 @@ from copilot.edge.climate import GAS, UNKNOWN, Thermostat
 from copilot.edge.collector import Edge
 from copilot.edge.outputs import Outputs
 from copilot.policy import load_inventory
+from copilot.policy.needs import NO_HELP
 from copilot.sensors.sim import MOST_MOVED_C
 from copilot.store import ApiStore
 
@@ -80,6 +81,14 @@ def test_equipment_that_does_not_answer_is_reported_and_tried_again():
     sent.broken = False
     assert t.update(24, 28, False, 5) is None                 # not hammered every second
     assert t.update(24, 28, False, 31).doing == "cooling"
+
+
+def test_it_says_so_when_the_room_does_not_follow():
+    t, _ = thermostat(helps_within_s=600)
+    said = [t.update(24, temp, False, at) or t.status for at, temp in ((0, 30), (500, 29.8), (601, 29.8), (700, 29.2), (1200, 28.9))]
+    assert [s.reason for s in said] == [None, None, NO_HELP, None, None] and said[2].doing == "cooling"      # it goes on trying
+    t, _ = thermostat(helps_within_s=600)
+    assert all((t.update(24, 30 - at / 600, False, at) or t.status).reason is None for at in range(0, 3000, 100))
 
 
 def test_switched_off_by_a_person():

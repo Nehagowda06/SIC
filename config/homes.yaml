@@ -14,15 +14,15 @@ homes:
   flat-101:
     {label: Flat 101, floor: First floor, inventory: inventory.sim-flat.yaml, live: inventory.yaml, live_from: pi,
      boards: {
-       kit: {inventory: inventory.board-kit.yaml, link: "https://pyrasp.com/lab/share/WB6chlrcWnSa"},
-       full: {inventory: inventory.board-flat.yaml, link: "https://pyrasp.com/lab/share/hb4ShjxfYkWe"}}}
+       kit: {inventory: inventory.board-kit.yaml, link: "https://pyrasp.com/lab/share/uXRiHQajrOZ3"},
+       full: {inventory: inventory.board-flat.yaml, link: "https://pyrasp.com/lab/share/fnfQlophk9Mt"}}}
   flat-102:
     {label: Flat 102, floor: First floor, inventory: inventory.sim-studio.yaml, live: inventory.yaml, live_from: pi,
      boards: {
-       kit: {inventory: inventory.board-kit.yaml, link: "https://pyrasp.com/lab/share/QZIxumgyjIlI"},
-       full: {inventory: inventory.board-studio.yaml, link: "https://pyrasp.com/lab/share/Xf3AIKXi8efY"}}}
+       kit: {inventory: inventory.board-kit.yaml, link: "https://pyrasp.com/lab/share/9QO5L9YQKelh"},
+       full: {inventory: inventory.board-studio.yaml, link: "https://pyrasp.com/lab/share/549L95v8LX6Y"}}}
   flat-201:
     {label: Flat 201, floor: Second floor, inventory: inventory.sim-family.yaml, live: inventory.yaml, live_from: pi,
      boards: {
-       kit: {inventory: inventory.board-kit.yaml, link: "https://pyrasp.com/lab/share/0E72Agk5loWQ"},
-       full: {inventory: inventory.board-family.yaml, link: "https://pyrasp.com/lab/share/Pu7d9iaHuqGQ"}}}
+       kit: {inventory: inventory.board-kit.yaml, link: "https://pyrasp.com/lab/share/ScRv4cNraPyt"},
+       full: {inventory: inventory.board-family.yaml, link: "https://pyrasp.com/lab/share/rIRYgbp7VzBl"}}}

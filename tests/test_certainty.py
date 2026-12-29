@@ -26,8 +26,8 @@ def test_plain_python_gives_the_same_numbers_as_the_notebook(quantity):
     net = _net(quantity)
     for x in json.loads(EXAMPLES.read_text(encoding="utf-8"))[quantity]:
         own = [None] * KEEP_MIN
-        for at, value, noise, failed in x["own"]:
-            own[at] = Minute(at, value, noise, failed)
+        for at, value, noise, failed, doing in x["own"]:
+            own[at] = Minute(at, value, noise, failed, int(doing))
         others = []
         for room in x["others"]:
             others.append(line := [None] * KEEP_MIN)

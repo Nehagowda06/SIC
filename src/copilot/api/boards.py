@@ -31,6 +31,8 @@ MOST_BYTES = 4000
 SOONEST_S = 0.2                  # a flood of messages is dropped, not stored
 AGAIN_S = 5.0                    # orders are repeated, in case one was lost
 SILENT_S = 30.0
+GIVE_UP_S = 20.0                 # without a connection for this long, make a new one
+SPEAK_S, DEAF_S = 10.0, 35.0     # how often the app speaks to itself, and how long it may not hear that
 
 
 class _Sent(BaseModel):
@@ -58,6 +60,8 @@ class Boards:
         self.links = {f"{config.topic}/{h}/{kind}": _Link(building.homes[h], kind, inv) for (h, kind), inv in inventories.items()}
         self._stop = threading.Event()
         self._client = None
+        self._lost_at: float | None = None      # since when there is no connection
+        self._own, self._said_at, self._heard_self = "", float("-inf"), self._now()
 
     # ------------------------------------------------------------- messages
 
@@ -101,31 +105,65 @@ class Boards:
     # ----------------------------------------------------------- connection
 
     def start(self) -> None:
+        self._connect()
+        threading.Thread(target=self._tell, name="boards", daemon=True).start()
+
+    def _connect(self) -> None:
         import paho.mqtt.client as mqtt
 
-        c = self._client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"{self.config.topic}-{secrets.token_hex(4)}")
+        name = secrets.token_hex(4)
+        c, self._own = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"{self.config.topic}-{name}"), f"{self.config.topic}/app/{name}"
         if self.config.port != 1883:
             c.tls_set()
 
         def connected(client, userdata, flags, reason, properties):
-            log.info("virtual boards: %s", reason)
-            client.subscribe([(f"{topic}/readings", 0) for topic in self.links])
+            if not reason.is_failure:
+                self._lost_at = None
+                self._heard_self = self._now()
+                client.subscribe([(f"{topic}/readings", 0) for topic in self.links] + [(self._own, 0)])
+            log.warning("virtual boards: %s", reason)
+
+        def lost(client, userdata, flags, reason, properties):
+            if client is self._client and self._lost_at is None:
+                self._lost_at = self._now()
+                log.warning("virtual boards: connection lost, %s", reason)
 
         def message(client, userdata, m):
+            if m.topic == self._own:
+                self._heard_self = self._now()
+                return
             try:
                 self.received(m.topic, m.payload)
             except Exception:
                 log.exception("a message from a virtual board")
 
-        c.on_connect, c.on_message = connected, message
-        c.reconnect_delay_set(1, 30)
+        c.on_connect, c.on_disconnect, c.on_message = connected, lost, message
+        c.reconnect_delay_set(1, 10)
+        self._client, self._lost_at = c, self._now()
         c.connect_async(self.config.broker, self.config.port, keepalive=30)
         c.loop_start()
-        threading.Thread(target=self._tell, name="boards", daemon=True).start()
+
+    def check(self) -> bool:
+        """A connection can be dead without a word. So the app also listens for its own voice, and starts again without it."""
+        now = self._now()
+        if self._lost_at is None:
+            if now - self._said_at >= SPEAK_S:
+                self._said_at = now
+                self._client.publish(self._own, b"1")
+            if now - self._heard_self < DEAF_S:
+                return False
+            log.warning("virtual boards: nothing is heard any more")
+        elif now - self._lost_at < GIVE_UP_S:
+            return False
+        old = self._client
+        self._connect()
+        threading.Thread(target=old.loop_stop, name="boards-old", daemon=True).start()       # it may hang, so nobody waits
+        return True
 
     def _tell(self) -> None:
         while not self._stop.wait(0.5):
             try:
+                self.check()
                 for topic, text in self.due():
                     self._client.publish(topic, text)
             except Exception:
