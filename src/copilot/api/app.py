@@ -140,7 +140,7 @@ def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMP
 
 def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
                scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
-               kpis: dict[str, KpiDefinition] | None = None, eval_dir: str | Path = "data/eval",
+               kpis: dict[str, KpiDefinition] | None = None, eval_dir: str | Path = "data/eval", published: str | Path | None = None,
                demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None,
                boards=None) -> FastAPI:
     """`where` is a building, or the database file of a single home. `demo` opens every home to everyone (demo.py)."""
@@ -149,6 +149,14 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     access = Access(passcode)
     scenarios = scenarios or {}
     tick_s = 2 if demo else 1            # the online demo runs on a tenth of a processor
+
+    async def pause(mark) -> None:
+        """Until the next update is due, or an alert changes. An alert never waits for its turn."""
+        before = await run_in_threadpool(mark)
+        for _ in range(5):
+            await asyncio.sleep(tick_s / 5)
+            if await run_in_threadpool(mark) != before:
+                return
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -278,7 +286,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
                 quiet_s = 0
                 yield ServerSentEvent(data={}, event="beat")
             quiet_s += tick_s
-            await asyncio.sleep(tick_s)
+            await pause(home.service.alert_mark)
 
     @resident.get("/home/demo")
     def demo_limits(service: Own):
@@ -518,7 +526,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         while True:
             data = await run_in_threadpool(lambda: snapshot(home, Service.state) | {"building": building.summary()})
             yield ServerSentEvent(data=data, event="state")
-            await asyncio.sleep(tick_s)
+            await pause(building.look)
 
     @staff.get("/overview")
     def overview(service: Chosen):
@@ -570,7 +578,9 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     @staff.get("/kpis")
     def list_kpis():
         """What each KPI means, and the last saved run of eval/. Nothing is worked out here."""
-        latest = Path(eval_dir) / "latest.json"
+        latest = Path(eval_dir) / "latest.json"           # a run on this computer, else the one that came with the project
+        if not latest.exists() and published:
+            latest = Path(published)
         return {"definitions": kpis or {},
                 "run": EvalRun.model_validate_json(latest.read_text(encoding="utf-8")) if latest.exists() else None}
 

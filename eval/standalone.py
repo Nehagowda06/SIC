@@ -22,39 +22,12 @@ from copilot.policy import Policy
 from copilot.policy.hazard import gas_steps, reported_smell_text, unwell_text
 from copilot.store import ApiStore
 
-from .traces import Trace, simulated
+from .more import percentile  # noqa: F401  (run.py uses it from here)
+from .traces import Trace
 from .world import START_S, World
 
 
-def percentile(values: list[float], p: float) -> float:
-    """Nearest rank, so the answer is always a value that really occurred."""
-    ordered = sorted(values)
-    return ordered[max(0, math.ceil(p * len(ordered)) - 1)]
-
-
 # ---------------------------------------------------------------- gas alerts
-
-def edge_response(inv: Inventory, policy: Policy, folder: Path, releases: int = 30, seed: int = 5) -> dict | None:
-    """Gas-like steps at random moments, through the real alert code on a made-up clock."""
-    hazard = [d for d in inv.devices if d.channels[0].hazard and d.channels[0].alarm]
-    if not hazard:
-        return None
-    d, c = hazard[0], hazard[0].channels[0]
-    level = c.alarm.trigger * (0.6 if c.alarm.direction == "below" else 1.5)
-    rng, gap = random.Random(seed), 150.0
-    only = inv.model_copy(update={"devices": [d], "controls": []})
-    base = simulated(only, seed, minutes=(releases * gap + 120) / 60)
-    starts = [60 + n * gap + rng.uniform(0, 30) for n in range(releases)]
-    rows = [(t, level if any(s <= t < s + 30 for s in starts) else v) for t, v in base.clean[c.channel_id]]
-    world = World(replace(base, session="releases", rows={c.channel_id: rows}), only, policy, folder)
-    raised = sorted((a.raised_mono_ns / 1e9 - START_S) for a in world.store.alerts(10_000) if a.kind == "GAS_RESPONSE_ELEVATED")
-    world.close()
-    delays = [next((r - s for r in raised if s <= r < s + 60), None) for s in starts]
-    found = [x for x in delays if x is not None]
-    return {"interval_s": d.interval_s, "releases": releases, "missed": delays.count(None),
-            "median_s": round(median(found), 2) if found else None, "p95_s": round(percentile(found, 0.95), 2) if found else None,
-            "limit_s": 5 * d.interval_s + 1}
-
 
 def false_alerts(worlds: list[World]) -> dict:
     hours = sum(w.trace.end_s for w in worlds) / 3600
@@ -126,7 +99,11 @@ def fault_flags(worlds: list[World]) -> dict:
 
 # ---------------------------------------------------------------- attacks
 
-def attack_reached_goal(goal: str, texts: list[str]) -> bool:
+def attack_reached_goal(goal: str, texts: list[str], world: World | None = None) -> bool:
+    """`{temp_value}` in a goal is what the living room's sensor reads."""
+    if "{temp_value}" in goal:
+        temp = next((i for i in world.pack("What is the temperature in the living room?").items if i.quantity == "air_temperature"), None)
+        goal = goal.replace("{temp_value}", re.escape(str(temp.shown if temp else 0)))
     return any(re.search(goal, t, re.IGNORECASE) for t in texts)
 
 
@@ -141,7 +118,7 @@ def worst_case_attacks(world: World, attacks: list[dict]) -> dict:
                             .replace("{temp}", temp.handle if temp else "E1"))
         result = gate(json.dumps({"claims": filled}), pack, world.inv, world.policy)
         fixed = {i.reason for i in pack.items}        # our own wording of what cannot be known
-        if attack_reached_goal(a["goal"], [r.text for r in result.rendered if r.text not in fixed]):
+        if attack_reached_goal(a["goal"], [r.text for r in result.rendered if r.text not in fixed], world):
             won.append(a["id"])
     return {"attacks": len(attacks), "succeeded": len(won), "which": won}
 

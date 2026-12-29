@@ -2,8 +2,8 @@ import { ago, api, clockTime, h, put, withUnit } from "../shared/dom.js";
 import { barButtons, closePopups, icon, sign, toast } from "../shared/ui.js";
 import { climatePlot, shortUnit, sparkline, zoneColour } from "./charts.js";
 import { answerView, flagLabel } from "./answers.js";
-import { ENGINEER } from "./engineer.js";
-import { BUILDING, HEALTH, SOURCES, commonMode, drawHomes, drawModes, messagesChanged, modeSwitch, setMode, setUp } from "./building.js";
+import { ENGINEER, fillSensors, sensorRows } from "./engineer.js";
+import { BUILDING, HEALTH, drawHomes, drawModes, messagesChanged, modePill, setUp } from "./building.js";
 import { at, choose, homeId, withHome } from "./here.js";
 
 const $ = (id) => document.getElementById(id);
@@ -44,26 +44,28 @@ $("signout").addEventListener("click", async () => {
   location.reload();
 });
 
-/* ---------------------------------------------------------------- modes and pages */
-// Each page: name, icon, what it is for, and what to load when it opens. The first list is about every home,
-// the second about the one that is chosen.
+/* ---------------------------------------------------------------- pages */
+// A page: [name, icon, what it is for, what to load]. `menu` is the entry of the side menu it belongs to, and pages with
+// the same `menu` that are about one home are tabs of each other. So the menu stays short.
 const several = () => building.homes.length > 1;
-const MODES = {
-  manager: { label: "Manager", all: BUILDING, pages: {
-    overview: ["Overview", "home", "", loadOverview],
-    alerts: ["Alerts", "bell", "What happened, when, and who has seen it.", loadAlerts],
-    measure: ["Limits", "question", "What this building's sensors can tell you, and what they cannot.", loadMeasure] } },
-  engineer: { label: "Engineer", all: { health: HEALTH }, pages: {
-    signals: ["Signals", "reading", "The last 30 minutes. Ticks under a line are readings that failed a check and are not used.", null], ...ENGINEER } },
+const page = ([title, icon_, about, load], role, menu, tab = null) => ({ title, icon: icon_, about, load, role, menu, tab });
+const PAGES = {
+  homes: page(BUILDING.homes, "manager", "homes"),
+  overview: page(["Home", "home", "", loadOverview], "manager", "homes", "Now"),
+  alerts: page(["Home", "home", "What happened, when, and who has seen it.", loadAlerts], "manager", "homes", "Alerts and changes"),
+  messages: page(BUILDING.messages, "manager", "messages"),
+  modes: page(BUILDING.modes, "manager", "modes"),
+  screens: page(BUILDING.screens, "manager", "screens"),
+  health: page(HEALTH, "engineer", "health"),
+  sensors: page(ENGINEER.sensors, "engineer", "health", ""),
+  answers: page(ENGINEER.answers, "engineer", "answers", "How answers were made"),
+  compare: page(ENGINEER.compare, "engineer", "answers", "With and without our checks"),
+  kpis: page(ENGINEER.kpis, "engineer", "kpis"),
 };
-const { kpis, ...oneHome } = ENGINEER;
-MODES.engineer.pages = { signals: MODES.engineer.pages.signals, ...oneHome };
-MODES.engineer.all.kpis = kpis;
-
-const pagesOf = (mode) => ({ ...MODES[mode].all, ...MODES[mode].pages });
-const allowed = (page) => (page === "homes" ? several() : page !== "modes" || building.homes.some((x) => x.modes.length > 1 || x.mode === "demo"));
-const modeOf = (page) => Object.keys(MODES).find((m) => page in pagesOf(m) && allowed(page));
-const firstPage = (mode) => Object.keys(pagesOf(mode)).find((p) => (mode === "manager" && !several() ? p === "overview" : allowed(p)));
+const ROLES = { manager: "Manager", engineer: "Engineer" };
+// With a single home the page about every home would only repeat it.
+const shown = (id) => (!several() && id === "homes" ? "overview" : !several() && id === "health" ? "sensors" : id);
+const menuOf = (role) => Object.entries(PAGES).filter(([id, p]) => p.role === role && p.menu === id);
 function openHome(id, page = "overview") {
   if (id !== homeId()) {
     choose(id);
@@ -75,40 +77,52 @@ function openHome(id, page = "overview") {
 // What is on these pages belongs to another home, or to its other side.
 function forget() {
   state = health = null;
-  series = {}; lastEventAsk = null; attentionKey = statusKey = settingsKey = "";
+  series = {}; lastEventAsk = null; attentionKey = roomsKey = "";
   rows.clear();
   put($("answers"));
 }
 setUp({ openHome, fail: (e) => showError(e) });
 
-function drawSide(page, mode) {
-  const link = ([id, [label, name]]) => h("a", { href: `#${id}`, "aria-current": id === page ? "page" : null }, icon(name), label,
-    id === "messages" && newMessages() > 0 && h("i", { class: "badge" }, String(newMessages())));
-  const all = Object.entries(MODES[mode].all).filter(([id]) => allowed(id));
-  put($("side"), several() && h("p", { class: "group" }, "Every home"), all.map(link), several()
-    ? h("label", { class: "which" }, h("span", { class: "sr" }, "Home"), h("select", { onchange: (e) => openHome(e.target.value, page in MODES[mode].pages ? page : Object.keys(MODES[mode].pages)[0]) },
-      byName().map((x) => h("option", { value: x.home_id, selected: x.home_id === homeId() }, x.label)))) : null,
-  Object.entries(MODES[mode].pages).map(link));
+function drawSide(id) {
+  const menu = menuOf(PAGES[id].role);
+  put($("side"), menu.map(([to, p]) => h("a", { href: `#${shown(to)}`, "aria-current": PAGES[id].menu === to ? "page" : null }, icon(p.icon), p.title,
+    to === "messages" && newMessages() > 0 && h("i", { class: "badge" }, String(newMessages())))));
+  put($("bar"), barButtons(menu.map(([to, p]) => [to, p.title, p.icon]), PAGES[id].menu, (to) => { location.hash = shown(to); }, { messages: newMessages() }));
 }
 const byName = () => [...building.homes].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
 const newMessages = () => building.homes.reduce((n, x) => n + x.messages.new, 0);
+const current = () => { const id = location.hash.slice(1); return id in PAGES ? shown(id) : shown("homes"); };
+
+// The way back, which home this is, and what it runs on. Only on pages about one home.
+function drawPath() {
+  const id = current(), p = PAGES[id], home = building.homes.find((x) => x.home_id === homeId());
+  if (p.tab === null) { put($("path")); return; }
+  const key = JSON.stringify([id, home.home_id, home.mode]);
+  if ($("path").dataset.key === key && $("path").childElementCount) return;
+  $("path").dataset.key = key;
+  put($("path"), several() && p.menu !== id && h("a", { class: "pill", href: `#${p.menu}` }, icon("back"), p.menu === "homes" ? "All homes" : "All sensors"),
+    several() && h("label", { class: "which" }, h("span", { class: "sr" }, "Home"), h("select", { onchange: (e) => openHome(e.target.value, id) },
+      byName().map((x) => h("option", { value: x.home_id, selected: x.home_id === home.home_id }, x.label)))),
+    home.modes.length > 1 && h("a", { class: "mode-link", href: "#modes", title: "Change the mode" }, modePill(home), "Change"));
+}
 
 function route() {
   if (!building) return;                 // not signed in yet
-  const wanted = location.hash.slice(1), page = modeOf(wanted) ? wanted : firstPage("manager"), mode = modeOf(page);
-  const pages = Object.entries(pagesOf(mode)).filter(([id]) => allowed(id)), [title, , about, load] = pagesOf(mode)[page], one = page in MODES[mode].pages;
+  const id = current(), p = PAGES[id], one = p.tab !== null, home = building.homes.find((x) => x.home_id === homeId());
   closePopups();
-  document.querySelectorAll("main > section").forEach((s) => { s.hidden = s.id !== `page-${page}`; });
-  $("title").textContent = one && several() ? `${building.homes.find((x) => x.home_id === homeId()).label}, ${title.toLowerCase()}` : title;
-  $("subtitle").textContent = about;
-  put($("modes"), Object.entries(MODES).map(([id, m]) => h("button", { type: "button", "aria-pressed": String(id === mode),
-    onclick: () => { location.hash = firstPage(id); } }, m.label)));
-  document.body.dataset.about = one ? "home" : "all";
-  drawSide(page, mode);
-  put($("bar"), barButtons(pages.map(([id, [label, name]]) => [id, id === "modes" ? "Sources" : label, name]), page, (id) => { location.hash = id; }, { messages: newMessages() }));
+  document.querySelectorAll("main > section").forEach((s) => { s.hidden = s.id !== `page-${id}`; });
+  $("title").textContent = one && p.menu === "homes" ? home.label : p.title;
+  $("subtitle").textContent = p.about;
+  put($("modes"), Object.entries(ROLES).map(([role, label]) => h("button", { type: "button", "aria-pressed": String(role === p.role),
+    onclick: () => { location.hash = shown(menuOf(role)[0][0]); } }, label)));
+  const tabs = Object.entries(PAGES).filter(([, x]) => x.menu === p.menu && x.tab);
+  $("page-tabs").hidden = !p.tab;
+  put($("page-tabs"), p.tab && tabs.map(([to, x]) => h("button", { type: "button", "aria-pressed": String(to === id), onclick: () => { location.hash = to; } }, x.tab)));
+  drawPath();
+  drawSide(id);
   scrollTo(0, 0);
   if (state) draw();
-  load?.().catch(showError);
+  p.load?.().catch(showError);
 }
 addEventListener("hashchange", route);
 $("signout").append(icon("leave"), "Sign out");
@@ -157,31 +171,20 @@ function gasWatch() {
   return ["watching", none ? `Gas monitoring is on in ${all.length - none} of ${all.length} homes` : "Gas monitoring is on in every home"];
 }
 
-let sourceKey = "";
-function drawSource() {                            // Where the readings come from, for every home. One by one is on its own page.
-  const can = building.homes.filter((x) => x.modes.length > 1), key = JSON.stringify(can.map((x) => x.mode).sort());
-  $("source").hidden = !can.length;
-  if (key === sourceKey) return;
-  sourceKey = key;
-  const mode = commonMode(can);
-  put($("source"), modeSwitch(mode, (next) => setMode(next, can.map((x) => x.home_id)), can[0].modes),
-    mode === null && h("p", { class: "quiet" }, Object.keys(SOURCES).map((m) => [can.filter((x) => x.mode === m).length, SOURCES[m][0]]).filter(([n]) => n).map(([n, name]) => `${n} on ${name}`).join(", ")));
-}
-
 let postKey = null;
 function draw() {
   const post = JSON.stringify(building.homes.map((x) => [x.home_id, x.messages]).sort());
   if (post !== postKey) {
-    const first = postKey === null, page = document.querySelector("#side a[aria-current]")?.hash.slice(1);
+    const first = postKey === null;
     postKey = post;
-    if (!first) { if (page && !$("side").contains(document.activeElement)) drawSide(page, modeOf(page)); messagesChanged(); }
+    if (!first) { if (!$("side").contains(document.activeElement)) drawSide(current()); messagesChanged(); }
   }
   drawHazards();
   const unreal = building.homes.filter((x) => x.origin in ORIGIN);
   $("origin").hidden = !unreal.length;
   $("origin").textContent = !unreal.length ? "" : unreal.length === building.homes.length && new Set(unreal.map((x) => x.origin)).size === 1
     ? ORIGIN[unreal[0].origin] : `Simulated or replayed, not real: ${unreal.map((x) => x.label).join(", ")}.`;
-  drawSource();
+  drawPath();
   drawModes(building);
   drawHomes(building);
   if (!health) return;
@@ -194,11 +197,10 @@ function draw() {
     if (!several()) notice("There is no sensor data yet. Start the edge process, then this page fills in by itself.", true);
     return;
   }
-  if (!$("page-signals").hidden) drawReadings();
+  if (!$("page-sensors").hidden) drawReadings();
   if (!$("page-overview").hidden) {
-    drawStatus();
     drawAttention();
-    drawSettings();
+    drawRooms();
     put($("climate"), climatePlot(state, series, profile) ?? h("p", {}, "This plot needs a temperature and a humidity sensor in the same room."));
   }
   if (state.latest_event_ask && state.latest_event_ask !== lastEventAsk) {
@@ -241,28 +243,7 @@ function outsideRange(c) {
   return low && c.value !== null && (c.value < profile[low] || c.value > profile[high]);
 }
 
-// Four cards that say how things stand. Each one opens the page behind it.
 const reacting = () => state.alerts.some((a) => a.kind === "GAS_RESPONSE_ELEVATED" && a.state === "active");
-let statusKey = "";
-function drawStatus() {
-  const running = health.edge === "running", unknown = state.channels.filter((c) => c.value === null).length;
-  const outside = new Set([...state.conditions, ...state.channels.filter(outsideRange)].map((c) => c.zone_id)).size;
-  const active = state.alerts.filter((a) => a.state === "active").length;
-  const gasNow = !running ? health.edge === "lost" ? ["Not known", "This page has lost contact.", "unknown"] : null : reacting() ? ["Reacting", "See the red notice above.", "gas"] : null;
-  const gas = { watching: ["On", "It can still miss something.", "right"], unavailable: ["Not available", "Nobody would be warned.", "unknown"], not_installed: ["Not installed", "Gas is not watched here.", "unknown"] };
-  const watch = gasNow ?? (running ? gas[health.gas_monitoring] : null) ?? gas.unavailable;
-  const cards = [
-    ["Rooms", !running ? "Not known" : outside ? `${outside} of ${state.zones.length} outside` : "In range", "Against what people prefer", "rooms", !running ? "unknown" : outside ? "warm" : "right", () => $("climate").scrollIntoView({ block: "center" })],
-    ["Sensors", health.edge === "lost" ? "Not known" : !running ? "Stopped" : unknown ? `${unknown} of ${state.channels.length} not known` : `${state.channels.length} answering`, "Open the sensor check", "sensor", !running || unknown ? "unknown" : "right", () => { location.hash = "sensors"; }],
-    ["Gas monitoring", ...watch.slice(0, 2), "gas", watch[2], () => { location.hash = reacting() ? "alerts" : "measure"; }],
-    ["Alerts", health.edge === "lost" ? "Not known" : active ? `${active} active` : "None active", active ? "See what happened" : "That does not mean safe", "bell", health.edge === "lost" ? "unknown" : active ? "gas" : "", () => { location.hash = "alerts"; }],
-  ];
-  const key = JSON.stringify(cards);
-  if (key === statusKey) return;
-  statusKey = key;
-  put($("status"), cards.map(([name, value, more, mark, kind, act]) =>
-    h("button", { type: "button", class: "card", onclick: act }, h("span", {}, name), sign(mark, kind), h("b", {}, value), h("small", {}, more))));
-}
 
 const ATTENTION = { gas: ["warning", "gas"], unknown: ["", "unknown"], comfort: ["temperature", "warm"], air: ["air", "warm"], note: ["info", ""] };
 let attentionKey = "";
@@ -287,6 +268,7 @@ function drawAttention() {
       "STUCK" in c.flags ? "It keeps repeating the same value." : "Its readings have slowly moved away from where they started.", ["Check sensors", "#sensors"]]);
   }
   if (Object.values(state.climate).some((c) => c.doing === "held")) items.push(["gas", "No equipment is switched here for now", "Gas or smoke is suspected, by the sensor or by someone in the home."]);
+  for (const [zone, c] of Object.entries(state.climate)) if (c.helps === false) items.push(["air", `${zoneLabel(zone)}: the ${c.label} runs, but the room does not follow`, "A window may be open, or it may need a service."]);
   for (const [zone, c] of Object.entries(state.climate)) if (c.doing === "failed") items.push(["air", `${zoneLabel(zone)}: the ${c.label} does not answer`, "The system keeps trying."]);
   if (health.hosted) items.push(["note", "Questions go to an online model", `Provider: ${health.provider}. On a free plan, people there may read them.`]);
   const key = JSON.stringify(items);
@@ -297,17 +279,26 @@ function drawAttention() {
       act && h("button", { type: "button", class: "pill", onclick: () => { if (act[1][0] === "#") location.hash = act[1]; else ask(act[1]); } }, act[0]))));
 }
 
-// What people asked for, and what the equipment does with it. It can only be changed on the screen in the home.
-let settingsKey = "";
-const DOING = { cooling: "Cooling", heating: "Heating", idle: "Resting", off: "Off", held: "Held", failed: "Does not answer", changing: "Changing", unknown: "Not known" };
-function drawSettings() {
-  const key = JSON.stringify(state.climate);
-  if (key === settingsKey) return;
-  settingsKey = key;
-  const list = Object.entries(state.climate);
-  $("settings").hidden = !list.length;
-  put($("settings"), h("h2", {}, "Set temperatures"), h("p", { class: "quiet" }, "People set these on their own screen, or turn on Auto there."),
-    h("table", {}, h("tbody", {}, list.map(([zone, c]) => h("tr", {}, h("th", { scope: "row" }, zoneLabel(zone)), h("td", {}, `${c.target_c === null ? "Not set" : `${c.target_c}°`}${c.auto ? ", Auto" : ""}`), h("td", {}, `${sentence(c.label)}: ${DOING[c.doing].toLowerCase()}`), h("td", {}, c.reason ?? ""))))));
+// Every room in one table: how it is, what was asked for, and what the equipment does. Set only on the screen in the home.
+let roomsKey = "";
+const DOING = { cooling: "cooling", heating: "heating", idle: "resting", off: "off", held: "held", failed: "does not answer", changing: "changing", unknown: "not known" };
+const SURE = { sure: "Quite sure", fairly: "Fairly sure", unsure: "Not sure" };
+function drawRooms() {
+  const of = (zone, quantity) => state.channels.find((c) => c.zone_id === zone && c.quantity === quantity);
+  const cell = (c) => (!c ? h("td", { class: "quiet" }, "No sensor") : h("td", { class: c.value !== null && outsideRange(c) ? "outside" : "" },
+    h("b", {}, c.value === null ? "Not known" : `${c.value.toFixed(c.decimals)}${c.quantity === "air_temperature" ? "°" : "%"}`), c.certainty && h("small", {}, SURE[c.certainty])));
+  const gas = (zone) => { const c = state.channels.find((x) => x.zone_id === zone && x.hazard);
+    const lost = state.alerts.some((a) => a.zone_id === zone && a.kind === "GAS_MONITORING_UNAVAILABLE" && a.state === "active"), on = state.alerts.some((a) => a.zone_id === zone && a.kind === "GAS_RESPONSE_ELEVATED" && a.state === "active");
+    return !c ? "No sensor" : on ? "Reacting" : lost || health.edge !== "running" ? "Unavailable" : "Watching"; };
+  const list = state.zones.map((z) => [z, of(z.zone_id, "air_temperature"), of(z.zone_id, "relative_humidity"), state.climate[z.zone_id], gas(z.zone_id)]);
+  const key = JSON.stringify(list.map(([z, t, r, c, g]) => [z, t?.value, t?.certainty, r?.value, r?.certainty, c, g]));
+  if (key === roomsKey) return;
+  roomsKey = key;
+  put($("rooms-now"), h("table", {}, h("thead", {}, h("tr", {}, ["Room", "Temperature", "Humidity", "Set to", "Gas"].map((x) => h("th", { scope: "col" }, x)))),
+    h("tbody", {}, list.map(([z, t, r, c, g]) => h("tr", {}, h("th", { scope: "row" }, z.label), cell(t), cell(r),
+      h("td", {}, c ? [h("b", {}, c.target_c === null ? "Not set" : `${c.target_c}°`), h("small", {}, `${sentence(c.label)}: ${DOING[c.doing]}${c.auto ? ", on Auto" : ""}`)] : h("span", { class: "quiet" }, "Nothing to set")),
+      h("td", { class: g === "Reacting" ? "outside" : "" }, g))))),
+    h("p", { class: "quiet" }, "Orange means outside the range that the people there like. Only they can change it."));
 }
 
 const minutes = (n) => (n < 90 ? `${n} min` : `${(n / 60).toFixed(1)} h`);
@@ -341,7 +332,7 @@ function stateLine(c) {
 
 const CHANNEL_ICON = { air_temperature: "temperature", relative_humidity: "humidity" };
 // Rows are kept and updated in place, so a tooltip or keyboard focus survives the refresh.
-const rows = new Map();
+const rows = sensorRows;
 function drawReadings() {
   const zoneIndex = Object.fromEntries(state.zones.map((z, i) => [z.zone_id, i]));
   const order = [...state.channels].sort((a, b) => zoneIndex[a.zone_id] - zoneIndex[b.zone_id]);
@@ -349,13 +340,15 @@ function drawReadings() {
     rows.clear();
     for (const c of order) {
       const row = { value: h("div", { class: "value" }), spark: h("div"), state: h("p", { class: "state" }) };
-      row.el = h("div", { class: "reading" }, sign(CHANNEL_ICON[c.quantity] ?? (c.hazard ? "gas" : "reading")), h("div", { class: "what" }, h("b", {}, c.label)), row.spark, row.value, row.state);
+      row.more = h("div", { class: "inside" }, h("p", { class: "quiet" }, "Loading"));
+      row.el = h("details", { class: "sensor" }, h("summary", { class: "reading" }, sign(CHANNEL_ICON[c.quantity] ?? (c.hazard ? "gas" : "reading")), h("div", { class: "what" }, h("b", {}, c.label), h("small", {}, c.channel_id)), row.spark, row.value, icon("next"), row.state), row.more);
       rows.set(c.channel_id, row);
     }
     put($("readings"), state.zones.map((z, i) => [
       h("h2", { class: "group" }, h("span", { class: "zone-key", style: `background:${zoneColour(i)}` }), z.label),
       h("div", { class: "card" }, order.filter((c) => c.zone_id === z.zone_id).map((c) => rows.get(c.channel_id).el))]));
     drawSparks();
+    fillSensors(rows);
   }
   for (const c of order) {
     const row = rows.get(c.channel_id);
@@ -428,15 +421,6 @@ async function loadAlerts() {
   put($("event-list"), events.length ? h("div", { class: "card list" }, events.map((e) => h("div", {}, sign("temperature", e.ended_utc ? "" : "warm"),
     h("div", { class: "what" }, h("b", {}, e.label), h("small", {}, `${zoneLabel(e.zone_id)}, from ${clockTime(e.started_utc)}${e.ended_utc ? ` to ${clockTime(e.ended_utc)}` : ", still going"}.`)))))
     : h("p", { class: "card quiet" }, "No room has gone outside the preferred range yet."));
-}
-
-async function loadMeasure() {
-  const inv = await at("api/inventory");
-  const CALIBRATED = { none: "Not calibrated", factory: "Calibrated in the factory", field: "Calibrated here" };
-  const off = (c) => (c.accuracy === null ? "Its accuracy is not stated" : `Could be off by ${c.unit === "%" ? `${c.accuracy}%` : `${c.accuracy} ${c.unit}`}`);
-  put($("can"), inv.devices.flatMap((d) => d.channels.map((c) => h("div", {}, sign("check", "right"),
-    h("div", { class: "what" }, h("b", {}, `${sentence(c.measures)}, ${d.zone.toLowerCase()}`), h("small", {}, `${off(c)}. ${CALIBRATED[c.calibration]}. Sensor: ${d.model}.`))))));
-  put($("cannot"), inv.cannot.map((c) => h("div", {}, sign("", "unknown"), h("div", { class: "what" }, h("b", {}, c.label), h("small", {}, c.reason)))));
 }
 
 /* ---------------------------------------------------------------- start */

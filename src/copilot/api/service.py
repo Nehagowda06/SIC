@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +24,7 @@ from copilot.llm import LLMProvider, LLMRequest, TemplateProvider, pipeline
 from copilot.llm.baseline import direct_request
 from copilot.llm.prompt import build_request
 from copilot.policy import Policy
+from copilot.policy.needs import NO_HELP
 from copilot.policy.hazard import reported_smell_text, unwell_text, what_happened
 from copilot.policy.text import unit_label
 from copilot.store import ApiStore, Clock, utc_now
@@ -87,6 +89,7 @@ class Service:
         self._pending: set[int] = set()
         self._inventories: dict[str, Inventory] = {}
         self._stop = threading.Event()
+        self._mark_lock, self._mark_db = threading.Lock(), None
         self.photo_dir = Path(db).parent / "photos"
         with self.open() as s:
             s.init_schema()
@@ -95,6 +98,10 @@ class Service:
         return ApiStore(self.db)
 
     def close(self) -> None:
+        with self._mark_lock:
+            if self._mark_db is not None:
+                self._mark_db.close()
+                self._mark_db = None
         self._stop.set()
         self._pool.shutdown(wait=False, cancel_futures=True)
 
@@ -254,7 +261,8 @@ class Service:
                 "label": c.label, "can": c.can, "min_c": c.min_c, "max_c": c.max_c, "step_c": c.step_c,
                 "target_c": target, "auto": hands is not None and c.zone_id not in hands,
                 "doing": "unknown" if not current else "changing" if row["target_c"] != target else row["doing"],
-                "reason": row["reason"] if current else None}
+                "reason": row["reason"] if current else None,
+                "helps": not (current and row["reason"] == NO_HELP)}
         return out
 
     def set_climate(self, zone_id: str, target_c: float | None) -> dict:
@@ -447,6 +455,22 @@ class Service:
                 "attention": (0 if gas == "elevated" or smell or waiting else 1 if gas == "unavailable" or not e.running
                               else 2 if broken else 3 if counts.get("new") else 4 if outside else 5),
             }
+
+    def alert_mark(self) -> tuple:
+        """Changes whenever an alert starts, ends or is seen. Asked several times a second, so it keeps its connection:
+        opening a database takes a hundred times longer than this question."""
+        with self._mark_lock:
+            if self._mark_db is None:
+                if not Path(self.db).exists():       # its edge process has never run
+                    return ()
+                self._mark_db = sqlite3.connect(self.db, check_same_thread=False, isolation_level=None, timeout=1)
+            try:
+                return tuple(self._mark_db.execute(
+                    "SELECT COUNT(*), COALESCE(SUM(state = 'active'), 0), (SELECT COUNT(*) FROM alert_acks) FROM alerts").fetchone())
+            except sqlite3.Error:
+                self._mark_db.close()
+                self._mark_db = None
+                return ()
 
     def checkup(self) -> list[dict]:
         """Every sensor in this home against the checks, for the page that covers all homes."""
@@ -918,15 +942,15 @@ class Service:
 
     def watch_events(self) -> None:
         """Explain a new condition without being asked, at most once per zone per `min_gap_s`."""
-        with self.open() as s:
-            last = s.last_event_id()
-        explained: dict[str, float] = {}
+        s = self.open()                  # kept open: with many homes, opening one every second would keep the server busy
+        last, explained = s.last_event_id(), {}
         while not self._stop.wait(1.0):
             try:
-                with self.open() as s:
-                    fresh = s.events_after(last)
-                    gas = any(a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in s.open_alerts())
-                    inventory = self.edge(s).inventory if fresh else None
+                fresh = s.events_after(last)
+                if not fresh:
+                    continue
+                gas = any(a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in s.open_alerts())
+                inventory = self.edge(s).inventory
                 for ev in fresh:
                     last = ev["id"]
                     gap = time.monotonic() - explained.get(ev["zone_id"], float("-inf"))
@@ -936,6 +960,7 @@ class Service:
                     self._explain(ev, inventory)
             except Exception:
                 log.exception("event watcher")
+        s.close()
 
     def _explain(self, ev: dict, inventory: Inventory) -> None:
         cond = self.policy.rules.conditions[ev["condition_id"]]

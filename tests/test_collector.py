@@ -91,6 +91,15 @@ def test_alert_fires_even_when_quality_checks_crash(edge, clock, spy, monkeypatc
     assert spy.calls[0][0] == "alarm"
 
 
+def test_alert_fires_even_when_our_own_network_and_the_events_crash(edge, clock, spy, monkeypatch):
+    monkeypatch.setattr("copilot.edge.collector.judge", lambda *a, **kw: 1 / 0)
+    monkeypatch.setattr(edge._tracker, "update", lambda *a, **kw: 1 / 0)
+    climate(edge, clock, 25.0, 50.0)
+    edge.tick()
+    gas(edge, clock, 0.4, 0.4, 0.4)
+    assert spy.calls and spy.calls[0][0] == "alarm"
+
+
 def test_one_broken_output_does_not_silence_the_others(spy):
     class Broken(Output):
         def alarm(self, text):

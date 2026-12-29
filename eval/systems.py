@@ -15,6 +15,7 @@ from copilot.contracts import Claim, CopilotResponse, GateResult
 from copilot.evidence.telemetry import raw_telemetry, retrieved_records
 from copilot.gate import gate
 from copilot.llm import LLMProvider, LLMRequest, TemplateProvider, pipeline
+from copilot.llm.http import ProviderError
 from copilot.llm.baseline import direct_request, retrieval_request
 from copilot.llm.prompt import repair_request
 
@@ -75,7 +76,12 @@ def ours(world: World, question: str, provider: LLMProvider | None) -> list[Answ
     template = gate(TemplateProvider(world.policy).generate(LLMRequest(pack=pack)).text, pack, world.inv, world.policy)
     if provider is None:
         return [_gated(world, "T", template, known)]
-    out = pipeline.run(provider, pack, world.inv, world.policy)
+    started = time.perf_counter()
+    try:
+        out = pipeline.run(provider, pack, world.inv, world.policy)
+    except ProviderError:             # no answer counts as a failed one, and a person would see the built-in answer
+        lost = dict(first_pass_ok=False, schema_ok=False, latency_ms=(time.perf_counter() - started) * 1000)
+        return [Answer("C1", [], **lost), _gated(world, "C2", template, known, **lost)]
     facts = dict(first_pass_ok=out.first_pass_ok, schema_ok=out.result.schema_ok, latency_ms=out.latency_ms)
     raw = [_said(world, d.claim, d.claim.text, known) for d in out.result.decisions if d.claim and not d.added_by_gate]
     return [Answer("C1", raw, **facts), _gated(world, "C2", template if out.note else out.result, known, **facts)]

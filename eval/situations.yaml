@@ -1,0 +1,20 @@
+# Stories a home can tell, and what the system must notice in each: no less, and nothing more.
+# Written before the first run. The room is the best version we would build (config/inventory.board-flat.yaml).
+#   change   channel -> [when it starts, how long the change takes, by how much, when it goes back], in minutes
+#   gone     channel -> [from, to]: the sensor gives nothing
+#   jump     channel -> [when, by how much]: one bad reading
+#   expect   room/condition, room/gas, or room/unwatched (gas monitoring is unavailable there)
+quiet_day: {expect: []}
+hot_afternoon: {change: {living.temp: [5, 8, 5, null], bedroom.temp: [6, 8, 6, null]}, expect: [living/too_warm, bedroom/too_warm]}
+cold_night: {change: {bedroom.temp: [5, 8, -5, null]}, expect: [bedroom/too_cold]}
+muggy_weather: {change: {living.rh: [4, 8, 18, null], bedroom.rh: [4, 8, 20, null]}, expect: [living/too_humid, bedroom/too_humid]}
+dry_winter: {change: {living.rh: [4, 8, -20, null]}, expect: [living/too_dry]}
+heat_wave: {change: {living.temp: [5, 9, 9, null], living.rh: [5, 9, 15, null]}, expect: [living/too_warm, living/too_humid, living/hot_and_humid]}
+long_shower: {change: {bathroom.rh: [6, 3, 28, null]}, expect: [bathroom/too_humid]}
+crowded_room: {change: {living.co2: [4, 8, 1200, null]}, expect: [living/high_co2]}
+gas_in_the_kitchen: {change: {kitchen.gas: [10, 0.1, react, 14]}, expect: [kitchen/gas]}
+gas_on_a_hot_day: {change: {living.temp: [4, 8, 5, null], kitchen.gas: [16, 0.1, react, 20]}, expect: [living/too_warm, kitchen/gas]}
+door_opened_shortly: {change: {living.temp: [10, 0.1, -4, 10.3]}, expect: []}
+one_bad_reading: {jump: {living.temp: [12, 15]}, expect: []}
+climate_sensor_unplugged: {gone: {bedroom.temp: [10, 15], bedroom.rh: [10, 15]}, expect: []}
+gas_sensor_unplugged: {gone: {kitchen.gas: [10, 15]}, expect: [kitchen/unwatched]}

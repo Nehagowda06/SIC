@@ -32,6 +32,7 @@ class Minute:
     value: float | None
     noise: float = 0.0           # mean distance from the median
     failed: float = 0.0          # share of reads that failed
+    doing: int = 0               # equipment that raises (1) or lowers (-1) this quantity here was running
 
 
 @dataclass
@@ -49,15 +50,17 @@ class Track:
     _at: int | None = None
     _good: list[float] = field(default_factory=list)
     _bad: int = 0
+    _doing: int = 0
     now: float | None = None
     now_s: float = 0.0
 
-    def add(self, value: float | None, t_s: float) -> None:
-        """Every reading, with None for one that cannot be used."""
+    def add(self, value: float | None, t_s: float, doing: int = 0) -> None:
+        """Every reading, with None for one that cannot be used. `doing`: see Minute."""
         at = int(t_s // 60)
         if at != self._at:
             self._close()
             self._at = at
+        self._doing = doing or self._doing
         if value is None:
             self._bad += 1
         else:
@@ -69,12 +72,12 @@ class Track:
             return None
         mid = median(self._good) if self._good else None
         return Minute(self._at, mid, sum(abs(v - mid) for v in self._good) / len(self._good) if self._good else 0.0,
-                      self._bad / (self._bad + len(self._good)))
+                      self._bad / (self._bad + len(self._good)), self._doing)
 
     def _close(self) -> None:
         if (m := self._summary()) is not None:
             self.minutes.append(m)
-        self._good, self._bad = [], 0
+        self._good, self._bad, self._doing = [], 0, 0
 
     def seen(self) -> list[Minute]:
         m = self._summary()
@@ -99,17 +102,18 @@ def _other(minutes: list[Minute], end: int) -> list[float | None]:
 
 def inputs(now: float, age_s: float, own: list[Minute | None], others: list[list[float | None]], accuracy: float,
            resolution: float, scale: float) -> tuple[list[list[float]], list[float]]:
-    """What the network sees: six lines over time, and eight single numbers. The notebook makes the same ones."""
+    """What the network sees: seven lines over time, and eight single numbers. The notebook makes the same ones."""
     first = next((n for n, m in enumerate(own) if m), KEEP_MIN - 1)
     here = []
     for n in range(KEEP_MIN):
         values = [o[n] for o in others if o[n] is not None]
         here.append(median(values) if values else None)
     against = None if here[-1] is None else now - here[-1]
-    lines: list[list[float]] = [[0.0] * KEEP_MIN for _ in range(6)]
+    lines: list[list[float]] = [[0.0] * KEEP_MIN for _ in range(7)]
     for n in range(first, KEEP_MIN):
         m = own[n]
         lines[2][n] = m.failed if m else 1.0
+        lines[6][n] = float(m.doing) if m else 0.0
         if m is None or m.value is None:
             continue
         lines[0][n] = math.asinh((m.value - now) / scale)

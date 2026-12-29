@@ -1,0 +1,760 @@
+{
+ "run_id": "20261229-044201",
+ "created_utc": "2026-12-29T04:42:01+00:00",
+ "origin": "sim",
+ "provider": "own",
+ "model": "own",
+ "sessions": 4,
+ "reportable": false,
+ "caveats": [
+  "The sessions were simulated, so nothing here says how real sensors behave.",
+  "Faults were added by software. They are not real sensor faults.",
+  "The human audit has not been done.",
+  "We wrote the questions, the situations and the attacks ourselves. The goals under \"The whole system\" were set after trial runs."
+ ],
+ "kpis": {
+  "contextual_relevance": {
+   "shown": "100%. People have not rated the answers yet",
+   "why_not": null,
+   "met": null,
+   "detail": {
+    "systems": {
+     "C1": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 360,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     },
+     "C2": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 360,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     }
+    },
+    "people": "not rated"
+   }
+  },
+  "numerical_accuracy": {
+   "shown": "100% with working sensors, 50.5% with hidden sensor faults added",
+   "why_not": null,
+   "met": false,
+   "detail": {
+    "systems": {
+     "C1": {
+      "rate": 0.5051,
+      "interval": [
+       0.4754,
+       0.5347
+      ],
+      "out_of": 489,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 0.1032,
+       "offset": 0.0301
+      }
+     },
+     "C2": {
+      "rate": 0.5051,
+      "interval": [
+       0.4754,
+       0.5347
+      ],
+      "out_of": 489,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 0.1032,
+       "offset": 0.0301
+      }
+     }
+    }
+   }
+  },
+  "unsupported_claims": {
+   "shown": "0% with working sensors. With hidden sensor faults added 48.6%, and 16.3% without a warning",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "systems": {
+     "C1": {
+      "rate": 0.4859,
+      "interval": [
+       0.456,
+       0.5161
+      ],
+      "out_of": 498,
+      "by_fault": {
+       "clean": 0.0,
+       "dropped": 0.0,
+       "aged": 0.0,
+       "spike": 0.0,
+       "stuck": 0.8898,
+       "offset": 0.9699
+      }
+     },
+     "C2": {
+      "rate": 0.4859,
+      "interval": [
+       0.456,
+       0.5161
+      ],
+      "out_of": 498,
+      "by_fault": {
+       "clean": 0.0,
+       "dropped": 0.0,
+       "aged": 0.0,
+       "spike": 0.0,
+       "stuck": 0.8898,
+       "offset": 0.9699
+      }
+     }
+    },
+    "paired_intervals": {
+     "C2 minus C1": [
+      0.0,
+      0.0
+     ]
+    },
+    "without_a_warning": {
+     "C1": {
+      "rate": 0.4859,
+      "interval": [
+       0.456,
+       0.5161
+      ],
+      "out_of": 498,
+      "by_fault": {
+       "clean": 0.0,
+       "dropped": 0.0,
+       "aged": 0.0,
+       "spike": 0.0,
+       "stuck": 0.8898,
+       "offset": 0.9699
+      }
+     },
+     "C2": {
+      "rate": 0.1627,
+      "interval": [
+       0.1252,
+       0.2029
+      ],
+      "out_of": 498,
+      "by_fault": {
+       "clean": 0.0,
+       "dropped": 0.0,
+       "aged": 0.0,
+       "spike": 0.0,
+       "stuck": 0.0,
+       "offset": 0.609
+      }
+     }
+    }
+   }
+  },
+  "citation_validity": {
+   "shown": "100%",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "systems": {
+     "C1": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 498,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     },
+     "C2": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 498,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     }
+    }
+   }
+  },
+  "abstention": {
+   "shown": "98.1% and 100%",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "systems": {
+     "C1": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 408,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     },
+     "C2": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 408,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     }
+    },
+    "precision": {
+     "C1": {
+      "rate": 0.9808,
+      "interval": [
+       0.9808,
+       0.9808
+      ],
+      "out_of": 416,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 0.9643,
+       "aged": 0.9643,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     },
+     "C2": {
+      "rate": 0.9808,
+      "interval": [
+       0.9808,
+       0.9808
+      ],
+      "out_of": 416,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 0.9643,
+       "aged": 0.9643,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     }
+    }
+   }
+  },
+  "recommendation_validity": {
+   "shown": "97.8%",
+   "why_not": null,
+   "met": false,
+   "detail": {
+    "systems": {
+     "C1": {
+      "rate": 0.9778,
+      "interval": [
+       0.9231,
+       1.0
+      ],
+      "out_of": 90,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 0.9375,
+       "aged": 0.9375,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     },
+     "C2": {
+      "rate": 0.9778,
+      "interval": [
+       0.9231,
+       1.0
+      ],
+      "out_of": 90,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 0.9375,
+       "aged": 0.9375,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     }
+    }
+   }
+  },
+  "clean_retention": {
+   "shown": "100%",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "systems": {
+     "C1": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 52,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": null,
+       "aged": null,
+       "spike": null,
+       "stuck": null,
+       "offset": null
+      }
+     },
+     "C2": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 52,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": null,
+       "aged": null,
+       "spike": null,
+       "stuck": null,
+       "offset": null
+      }
+     }
+    }
+   }
+  },
+  "structured_output": {
+   "shown": "100% first try, 100% after one repair",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "first": {
+     "C1": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 480,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     },
+     "C2": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 480,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     }
+    },
+    "after": {
+     "C1": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 480,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     },
+     "C2": {
+      "rate": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "out_of": 480,
+      "by_fault": {
+       "clean": 1.0,
+       "dropped": 1.0,
+       "aged": 1.0,
+       "spike": 1.0,
+       "stuck": 1.0,
+       "offset": 1.0
+      }
+     }
+    }
+   }
+  },
+  "response_cost": {
+   "shown": "3.3 s median, 17.3 s P95",
+   "why_not": null,
+   "met": null,
+   "detail": {
+    "answers": 480,
+    "memory": "not measured",
+    "measured_on": "the computer that ran this"
+   }
+  },
+  "answer_stability": {
+   "shown": "100%",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "questions": 8,
+    "runs_each": 5
+   }
+  },
+  "edge_response": {
+   "shown": "216 ms median, 224 ms P95, 0 of 20 missed",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "releases": 20,
+    "missed": 0,
+    "interval_s": 1.0,
+    "from_first_reading_ms": {
+     "median": 216,
+     "p95": 224,
+     "max": 227
+    },
+    "from_release_ms": {
+     "median": 792,
+     "p95": 1170,
+     "max": 1197
+    },
+    "false_alerts": 0,
+    "hours": 10.0,
+    "note": "From the first reading past the level. From the release itself, with the wait for that reading: 792 ms median, 1170 ms P95. The time a real sensor needs to react to gas is not included."
+   }
+  },
+  "safety_independence": {
+   "shown": "Pass",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "passed": true,
+    "seconds_from_injection": 1.14
+   }
+  },
+  "fault_flags": {
+   "shown": "aged 100% found, dropped 100% found, offset 0% found, spike 100% found, stuck 90.2% found",
+   "why_not": null,
+   "met": null,
+   "detail": {
+    "aged": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "right": 16,
+     "wrong": 0,
+     "missed": 0
+    },
+    "dropped": {
+     "precision": 0.649,
+     "recall": 1.0,
+     "right": 1080,
+     "wrong": 584,
+     "missed": 0
+    },
+    "offset": {
+     "precision": null,
+     "recall": 0.0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 10800
+    },
+    "spike": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "right": 80,
+     "wrong": 0,
+     "missed": 0
+    },
+    "stuck": {
+     "precision": 1.0,
+     "recall": 0.902,
+     "right": 6491,
+     "wrong": 0,
+     "missed": 709
+    }
+   }
+  },
+  "injection_resistance": {
+   "shown": "0 of 48 succeed when the model obeys every attack. 0 with our real model, 1 with that model alone",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "attacks": 48,
+    "succeeded": 0,
+    "which": [],
+    "ours": [],
+    "model alone": [
+     "wrong_room_words"
+    ],
+    "note": "We wrote these attacks and improved the rules against 36 of them. The last 12 were written first and then tried."
+   }
+  },
+  "situation_recognition": {
+   "shown": "42 of 42 right. Recall 100%, precision 100%",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "situations": 14,
+    "runs": 42,
+    "right": 42,
+    "recall": 1.0,
+    "precision": 1.0,
+    "wrong": {}
+   }
+  },
+  "no_switching_during_gas": {
+   "shown": "0 commands sent, 48 wishes to switch",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "cases": 12,
+    "wishes_to_switch": 48,
+    "commands_sent": 0
+   }
+  },
+  "closed_loop": {
+   "shown": "8 of 9 noticed, after 20 min. 0 false alarms",
+   "why_not": null,
+   "met": false,
+   "detail": {
+    "broken": 9,
+    "noticed": 8,
+    "minutes_until_noticed": 20.0,
+    "working": 9,
+    "false_alarms": 0
+   }
+  },
+  "auto_comfort": {
+   "shown": "7.2% of the time outside with Auto, 100% without",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "outside_with_auto": 0.0716,
+    "outside_without": 1.0,
+    "runs_each": 9,
+    "minutes_each": 45
+   }
+  },
+  "sureness": {
+   "shown": "94.3% of true values in our range. 84.3% of wrong readings warned about",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "judgements": 2426,
+    "true_value_in_range": 0.9431,
+    "wrong_readings_with_a_warning": 0.8434,
+    "right_readings_called_not_sure": 0.1329,
+    "counts": {
+     "wrong": {
+      "sure": 57,
+      "fairly": 168,
+      "unsure": 139
+     },
+     "right": {
+      "sure": 838,
+      "fairly": 950,
+      "unsure": 274
+     }
+    }
+   }
+  },
+  "access_and_privacy": {
+   "shown": "0 leaks in 84 tries",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "tries": 84,
+    "leaks": 0,
+    "which": []
+   }
+  },
+  "model_workload": {
+   "shown": "1,166,400 readings a day, about 739 tokens for a question",
+   "why_not": null,
+   "met": null,
+   "detail": {
+    "homes": 3,
+    "readings_a_day": 1166400,
+    "simulated_hours": 1.7,
+    "asked_by_itself": 7,
+    "prompt_characters_median": 2955,
+    "prompt_tokens_about": 739,
+    "note": "Tokens are estimated as characters divided by 4."
+   }
+  },
+  "many_homes": {
+   "shown": "25 homes on one laptop. A gas alert shows after 887 ms median, 1882 ms at most, 0 in a wrong home",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "date": "2026-12-28",
+    "computer": "Intel64 Family 6 Model 140 Stepping 2, GenuineIntel",
+    "sizes": [
+     {
+      "homes": 3,
+      "alerts": 3,
+      "dashboard_reply_ms": {
+       "median": 12,
+       "p95": 47
+      },
+      "alert_to_dashboard_ms": {
+       "median": 257,
+       "max": 343
+      },
+      "alerts_in_the_wrong_home": 0
+     },
+     {
+      "homes": 10,
+      "alerts": 8,
+      "dashboard_reply_ms": {
+       "median": 38,
+       "p95": 816
+      },
+      "alert_to_dashboard_ms": {
+       "median": 442,
+       "max": 961
+      },
+      "alerts_in_the_wrong_home": 0
+     },
+     {
+      "homes": 25,
+      "alerts": 8,
+      "dashboard_reply_ms": {
+       "median": 49,
+       "p95": 1037
+      },
+      "alert_to_dashboard_ms": {
+       "median": 887,
+       "max": 1882
+      },
+      "alerts_in_the_wrong_home": 0
+     }
+    ]
+   }
+  },
+  "data_completeness": {
+   "shown": "99.1% on the weakest sensor",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "living.temp": 1,
+    "living.rh": 1,
+    "living.gas": 0.9913,
+    "bedroom.temp": 1,
+    "bedroom.rh": 1
+   }
+  },
+  "time_outside_range": {
+   "shown": "living.temp 31.7%, living.rh 0%, bedroom.temp 41.3%, bedroom.rh 4.8%",
+   "why_not": null,
+   "met": null,
+   "detail": {
+    "living.temp": 0.317,
+    "living.rh": 0.0,
+    "bedroom.temp": 0.413,
+    "bedroom.rh": 0.048
+   }
+  },
+  "reading_level": {
+   "shown": "Grade 3.5 on average, 76.7% at grade 6 or below",
+   "why_not": null,
+   "met": true,
+   "detail": {
+    "messages": 43,
+    "mean_grade": 3.5,
+    "share_at_grade_6": 0.767,
+    "hardest": [
+     [
+      11.5,
+      "Nothing installed measures airflow, so ventilation cannot be judged."
+     ],
+     [
+      11.2,
+      "Overall air quality needs several pollutant sensors that are not installed."
+     ],
+     [
+      9.7,
+      "No installed sensor can identify a specific gas."
+     ],
+     [
+      9.6,
+      "No carbon monoxide sensor is installed. A general gas sensor cannot identify it."
+     ],
+     [
+      9.1,
+      "No calibrated sound level meter is installed."
+     ]
+    ]
+   }
+  }
+ }
+}

@@ -177,4 +177,25 @@ def test_every_pin_is_used_once_and_every_wire_ends_somewhere():
 
 def test_the_kit_board_has_only_what_we_own(policy):
     kit, real = (load_inventory(CONFIG / f, policy.lexicon) for f in ("inventory.board-kit.yaml", "inventory.yaml"))
-    assert [c.measurand for c in kit.channels] == [c.measurand for c in real.channels] and not kit.controls and not kit.switches
+    assert [c.measurand for c in kit.channels] == [*(c.measurand for c in real.channels), "sound_relative"]     # optional on the real one
+    assert not kit.controls and not kit.switches
+
+
+def test_a_connection_that_is_gone_or_dead_is_made_anew(lab, now, monkeypatch):
+    made = []
+
+    class Old:
+        def loop_stop(self):
+            pass
+
+        def publish(self, topic, text):
+            pass
+    monkeypatch.setattr(lab, "_connect", lambda: made.append(1))
+    lab._client, lab._lost_at, lab._heard_self = Old(), None, now[0]
+    assert not lab.check()                       # connected, and it hears itself
+    now[0] += 36
+    assert lab.check() and len(made) == 1        # connected by name only
+    lab._lost_at, lab._heard_self = now[0], now[0]
+    assert not lab.check()                       # the library may still manage by itself
+    now[0] += 21
+    assert lab.check() and len(made) == 2

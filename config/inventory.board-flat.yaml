@@ -33,9 +33,9 @@ zones:
 # Relay modules. The compressor pause is short, because nothing real is switched.
 controls:
   - {control_id: living-ac, zone_id: living, label: air conditioner, driver: board, channel_id: living.temp,
-     can: [cool], min_c: 18, max_c: 30, min_switch_s: 5, bus: {type: relay, pin: 6}}
+     can: [cool], min_c: 18, max_c: 30, min_switch_s: 5, helps_within_s: 180, bus: {type: relay, pin: 6}}
   - {control_id: bedroom-ac, zone_id: bedroom, label: heat pump, driver: board, channel_id: bedroom.temp,
-     can: [cool, heat], min_c: 18, max_c: 30, min_switch_s: 5, bus: {type: relay, pin: 13}}
+     can: [cool, heat], min_c: 18, max_c: 30, min_switch_s: 5, helps_within_s: 180, bus: {type: relay, pin: 13}}
 
 switches:
   - {switch_id: living-fan, zone_id: living, label: fan, kind: fan, driver: board, bus: {type: relay, pin: 19}}

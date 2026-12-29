@@ -4,14 +4,14 @@ Each home has two simulated **Raspberry Pi 4** boards in a web page, on [PyRasp]
 
 | Board | What it has |
 |---|---|
-| **Virtual kit** | Only the parts we own: one DHT11 and one MQ-2, wired as in [deploy/README.md](../deploy/README.md) |
+| **Virtual kit** | The parts we own, on a breadboard, wired as in [deploy/README.md](../deploy/README.md) |
 | **Virtual full scale** | The best version of this system we would build |
 
-The links are in the [main README](../README.md#virtual-raspberry-pi-boards).
+The links are in the [main README](../README.md#the-four-modes).
 
 ## Try one
 
-1. Open the dashboard, **Where readings come from**, and choose **Virtual kit** or **Virtual full scale** for that home.
+1. Open the dashboard, **Modes**, and choose **Virtual kit** or **Virtual full scale** for that home.
 2. Press **Open** next to it, then **Fork to edit**: the link is read-only, so this makes your own copy. Then press **Run**. The first run downloads about 14 MB. Use a computer, because a small screen hides the board.
 3. PyRasp asks if the board may reach `broker.emqx.io`. Press **Allow**: this is how it reaches the app.
 4. Click a sensor and drag its slider. The tenant's screen follows, slowly, because the simulated sensors warm up as slowly as real ones. The slider may jump back while the board runs, but the new value counts.
@@ -21,6 +21,19 @@ The links are in the [main README](../README.md#virtual-raspberry-pi-boards).
 If it prints "No connection", wait: the public server is sometimes busy, and the board tries again by itself.
 
 Leave the page open while you use it. If two people run the same board, the app listens to the newest one, and the older one says so.
+
+## Kit: our parts, one by one
+
+| Part we own | On the board |
+|---|---|
+| Raspberry Pi 4, with its memory card | The Raspberry Pi |
+| DHT11 | A DHT22 stands in. Its values are rounded to whole numbers, as a DHT11 is no better. |
+| MQ-2 gas sensor | The same part |
+| Sound sensor (the board with a small silver can) | The same part. It only tells loud from quiet, and records nothing. |
+| Three 10 kΩ resistors | The same, in holes 20 to 29. They bring the MQ-2's 5 V down to what the Pi can take. |
+| Breadboard and jumper wires | The same |
+| 7 inch touchscreen | A small display stands in, because PyRasp has no HDMI screen. The home's web page is what the real one shows. |
+| Power adaptor, card reader, USB-C and micro USB cables | Not drawn. They power the Pi, write the card, and connect the screen's touch. |
 
 ## Full scale: what is on it, and why
 
@@ -35,11 +48,11 @@ Leave the page open while you use it. If two people run the same board, the app 
 
 ## What stands in for what
 
-The simulator does not have every part. A DHT22 stands in for the DHT11, and its values are rounded to whole numbers. A knob, read through an MCP3008, stands in for each SCD41 and PMS5003.
+The simulator does not have every part. On the full scale board, a knob, read through an MCP3008, stands in for each SCD41 and PMS5003.
 
 ## How it is made
 
-`config/inventory.board-*.yaml` says which sensor is on which pin. `python lab/build.py` turns that into one folder for each board:
+`config/inventory.board-*.yaml` says which sensor is on which pin. [route.py](route.py) finds a way for every wire: around the parts, beside other wires and not on top of them, and crossing only at right angles. `python lab/build.py` turns that into one folder for each board:
 
 - `board.raspsim.json`: the board. In PyRasp, open **Projects**, then **Import file**.
 - `main.py`: its program, from [program.py](program.py). It uses the usual Raspberry Pi libraries: `gpiozero`, `adafruit_dht` and `paho-mqtt`.

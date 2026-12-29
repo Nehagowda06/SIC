@@ -424,7 +424,7 @@ def test_the_direct_model_gets_bad_readings_without_any_warning(make, history, c
 
 def test_kpis_without_a_run_have_definitions_and_no_numbers(staff):
     a = staff.get("/api/kpis").json()
-    assert a["run"] is None and len(a["definitions"]) == 17
+    assert a["run"] is None and len(a["definitions"]) == 25
 
 
 def test_kpis_come_only_from_the_saved_run(staff, tmp_path):

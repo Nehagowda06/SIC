@@ -29,7 +29,6 @@
 <div id="app" hidden>
   <aside>
     <p id="name" class="name">Building dashboard</p>
-    <div id="source" hidden></div>
     <div id="modes" class="segments" role="group" aria-label="Mode"></div>
     <nav id="side" aria-label="Pages"></nav>
     <p id="watch"></p>
@@ -37,12 +36,13 @@
   </aside>
   <div class="content">
     <div id="hazard" role="alert" aria-live="assertive"></div>
-    <header><h1 id="title"></h1><p id="subtitle"></p></header>
+    <header><div id="path"></div><h1 id="title"></h1><p id="subtitle"></p><div id="page-tabs" class="tabs" role="group" aria-label="Parts of this page"></div></header>
     <main>
       <!-- Every home -->
       <section id="page-homes" hidden>
         <div class="row"><div id="home-tabs" class="tabs" role="group" aria-label="Show"></div>
           <label class="field"><span id="home-search-icon"></span><span class="sr">Find a home</span><input id="home-search" type="search" autocomplete="off" placeholder="Find a home or room"></label></div>
+        <div id="shared-cause" hidden></div>
         <div id="home-list"></div>
       </section>
       <section id="page-messages" hidden>
@@ -50,23 +50,24 @@
         <div id="notice-form" class="card"></div>
       </section>
       <section id="page-modes" hidden>
-        <div id="mode-list" class="card list"></div>
+        <div id="mode-cards"></div>
+        <h2 class="group">Or choose for each home</h2>
+        <div id="mode-list"></div>
       </section>
       <section id="page-screens" hidden><div id="screen-list"></div></section>
       <section id="page-health" hidden><div id="health-now" class="now checkup"></div><div id="health-list"></div></section>
 
       <!-- Manager -->
       <section id="page-overview" hidden>
-        <div id="status"></div>
         <div class="column">
           <div class="card"><h2>Needs attention</h2><ul id="attention" class="list"></ul></div>
-          <div class="card"><h2>Rooms against what people prefer</h2><figure id="climate"></figure></div>
-          <div class="card" id="settings" hidden></div>
-          <div class="card" id="rooms"></div>
+          <div class="card scroll-x"><h2>Rooms now</h2><div id="rooms-now"></div></div>
+          <details class="card more" id="day"><summary>The last 24 hours, and how each room compares</summary>
+            <figure id="climate"></figure><div id="rooms"></div></details>
         </div>
         <div class="column">
           <div class="now ask">
-            <h2>Ask about the building</h2>
+            <h2>Ask about this home</h2>
             <form id="ask" class="field">
               <label class="sr" for="question">Your question</label>
               <input id="question" maxlength="500" autocomplete="off" placeholder="How is the living room?">
@@ -82,17 +83,13 @@
         <div id="alert-list" class="column"></div>
         <div id="event-list" hidden></div>
       </section>
-      <section id="page-measure" hidden>
-        <h2 class="group">What the sensors can tell you</h2><div id="can" class="card list"></div>
-        <h2 class="group">What they cannot tell you</h2><div id="cannot" class="card list"></div>
-      </section>
 
       <!-- Engineer -->
-      <section id="page-signals" hidden>
-        <div id="readings"></div>
-      </section>
       <section id="page-sensors" hidden>
-        <div id="check" class="now checkup"></div><div id="sensor-list"></div><p id="session-facts" class="quiet"></p>
+        <div id="check" class="now checkup"></div>
+        <div id="readings"></div>
+        <details class="card more"><summary>What the sensors of this home cannot tell</summary><div id="cannot" class="list"></div></details>
+        <p id="session-facts" class="quiet"></p>
       </section>
       <section id="page-answers" hidden>
         <div id="log" class="card list"></div>

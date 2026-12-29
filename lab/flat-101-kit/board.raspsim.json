@@ -22,12 +22,24 @@
    "groupId": null
   },
   {
+   "id": "board",
+   "typeId": "breadboard-half",
+   "typeVersion": 1,
+   "label": "Breadboard",
+   "x": 46,
+   "y": 8,
+   "rotation": 0,
+   "props": {},
+   "feed": {},
+   "groupId": null
+  },
+  {
    "id": "climate-1",
    "typeId": "dht22",
    "typeVersion": 1,
    "label": "Living room: DHT11 (a DHT22 stands in)",
-   "x": 40,
-   "y": 0,
+   "x": 48,
+   "y": -12,
    "rotation": 0,
    "props": {},
    "feed": {
@@ -45,12 +57,12 @@
    "groupId": null
   },
   {
-   "id": "climate-1-r",
+   "id": "pull",
    "typeId": "resistor",
    "typeVersion": 1,
-   "label": "10k pull-up",
-   "x": 46,
-   "y": 4,
+   "label": "10k. The real DHT11 board has it built in",
+   "x": 48,
+   "y": 13,
    "rotation": 0,
    "props": {
     "ohms": 10000
@@ -59,12 +71,12 @@
    "groupId": null
   },
   {
-   "id": "gas-1",
+   "id": "mq",
    "typeId": "mq2",
    "typeVersion": 1,
    "label": "Living room: MQ-2",
-   "x": 40,
-   "y": 16,
+   "x": 64,
+   "y": -12,
    "rotation": 0,
    "props": {
     "thresholdV": 1.5
@@ -80,12 +92,12 @@
    "groupId": null
   },
   {
-   "id": "gas-1-r1",
+   "id": "r1",
    "typeId": "resistor",
    "typeVersion": 1,
    "label": "10k",
-   "x": 50,
-   "y": 16,
+   "x": 66,
+   "y": 12,
    "rotation": 0,
    "props": {
     "ohms": 10000
@@ -94,16 +106,61 @@
    "groupId": null
   },
   {
-   "id": "gas-1-r2",
+   "id": "r2",
    "typeId": "resistor",
    "typeVersion": 1,
-   "label": "20k",
-   "x": 50,
-   "y": 20,
+   "label": "10k",
+   "x": 69,
+   "y": 13,
    "rotation": 0,
    "props": {
-    "ohms": 20000
+    "ohms": 10000
    },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "r3",
+   "typeId": "resistor",
+   "typeVersion": 1,
+   "label": "10k",
+   "x": 72,
+   "y": 14,
+   "rotation": 0,
+   "props": {
+    "ohms": 10000
+   },
+   "feed": {},
+   "groupId": null
+  },
+  {
+   "id": "ear",
+   "typeId": "sound-sensor",
+   "typeVersion": 1,
+   "label": "Living room: Sound sensor module",
+   "x": 92,
+   "y": -9,
+   "rotation": 0,
+   "props": {},
+   "feed": {
+    "fields": {
+     "soundDb": {
+      "source": "manual",
+      "value": 45
+     }
+    }
+   },
+   "groupId": null
+  },
+  {
+   "id": "screen",
+   "typeId": "lcd1602",
+   "typeVersion": 1,
+   "label": "Stands in for our 7 inch screen",
+   "x": 0,
+   "y": 30,
+   "rotation": 0,
+   "props": {},
    "feed": {},
    "groupId": null
   }
@@ -111,86 +168,622 @@
  "wires": [
   {
    "id": "w1",
-   "fromRef": "pi:P1",
-   "toRef": "climate-1:VCC",
-   "color": "wire-red",
+   "fromRef": "board:top-24",
+   "toRef": "board:a29",
+   "color": "wire-white",
    "path": []
   },
   {
    "id": "w2",
-   "fromRef": "pi:P39",
-   "toRef": "climate-1:GND",
-   "color": "wire-black",
-   "path": []
+   "fromRef": "board:top+3",
+   "toRef": "board:a2",
+   "color": "wire-red",
+   "path": [
+    [
+     50.0,
+     10.625
+    ],
+    [
+     49.5,
+     11.0
+    ]
+   ]
   },
   {
    "id": "w3",
-   "fromRef": "pi:P7",
-   "toRef": "climate-1:DATA",
-   "color": "wire-yellow",
+   "fromRef": "board:top-5",
+   "toRef": "climate-1:GND",
+   "color": "wire-white",
    "path": []
   },
   {
    "id": "w4",
-   "fromRef": "climate-1:VCC",
-   "toRef": "climate-1-r:1",
+   "fromRef": "board:top+2",
+   "toRef": "climate-1:VCC",
    "color": "wire-red",
    "path": []
   },
   {
    "id": "w5",
    "fromRef": "climate-1:DATA",
-   "toRef": "climate-1-r:2",
+   "toRef": "board:a5",
    "color": "wire-yellow",
-   "path": []
+   "path": [
+    [
+     50.0,
+     -2.0
+    ],
+    [
+     50.375,
+     -1.5
+    ],
+    [
+     50.625,
+     -1.5
+    ],
+    [
+     51.0,
+     -1.0
+    ]
+   ]
   },
   {
    "id": "w6",
-   "fromRef": "pi:P2",
-   "toRef": "gas-1:VCC",
-   "color": "wire-red",
-   "path": []
+   "fromRef": "board:top-20",
+   "toRef": "mq:GND",
+   "color": "wire-white",
+   "path": [
+    [
+     70.0,
+     -3.5
+    ],
+    [
+     70.5,
+     -4.0
+    ],
+    [
+     78.5,
+     -4.0
+    ],
+    [
+     79.0,
+     -4.5
+    ],
+    [
+     79.0,
+     -8.5
+    ],
+    [
+     78.5,
+     -9.0
+    ]
+   ]
   },
   {
    "id": "w7",
-   "fromRef": "pi:P39",
-   "toRef": "gas-1:GND",
-   "color": "wire-black",
-   "path": []
+   "fromRef": "mq:DO",
+   "toRef": "board:a20",
+   "color": "wire-orange",
+   "path": [
+    [
+     76.625,
+     -8.0
+    ],
+    [
+     77.0,
+     -7.5
+    ],
+    [
+     77.0,
+     6.0
+    ],
+    [
+     76.5,
+     6.5
+    ],
+    [
+     66.5,
+     6.5
+    ],
+    [
+     66.0,
+     7.0
+    ]
+   ]
   },
   {
    "id": "w8",
-   "fromRef": "gas-1:DO",
-   "toRef": "gas-1-r1:1",
-   "color": "wire-orange",
-   "path": []
+   "fromRef": "board:top+25",
+   "toRef": "ear:+",
+   "color": "wire-red",
+   "path": [
+    [
+     88.5,
+     10.0
+    ],
+    [
+     89.0,
+     9.5
+    ],
+    [
+     89.0,
+     -6.5
+    ],
+    [
+     89.5,
+     -7.0
+    ]
+   ]
   },
   {
    "id": "w9",
-   "fromRef": "pi:P12",
-   "toRef": "gas-1-r1:2",
-   "color": "wire-orange",
-   "path": []
+   "fromRef": "board:top-25",
+   "toRef": "ear:GND",
+   "color": "wire-white",
+   "path": [
+    [
+     76.0,
+     8.625
+    ],
+    [
+     76.5,
+     8.5
+    ],
+    [
+     87.0,
+     8.5
+    ],
+    [
+     87.5,
+     8.0
+    ],
+    [
+     87.5,
+     -7.5
+    ],
+    [
+     88.0,
+     -8.0
+    ]
+   ]
   },
   {
    "id": "w10",
-   "fromRef": "pi:P12",
-   "toRef": "gas-1-r2:1",
-   "color": "wire-orange",
-   "path": []
+   "fromRef": "pi:P3",
+   "toRef": "screen:SDA",
+   "color": "wire-blue",
+   "path": [
+    [
+     3.625,
+     1.0
+    ],
+    [
+     3.5,
+     0.5
+    ],
+    [
+     3.5,
+     -2.0
+    ],
+    [
+     3.0,
+     -2.5
+    ],
+    [
+     -2.5,
+     -2.5
+    ],
+    [
+     -3.0,
+     -2.0
+    ],
+    [
+     -3.0,
+     36.5
+    ],
+    [
+     -2.5,
+     37.0
+    ]
+   ]
   },
   {
    "id": "w11",
-   "fromRef": "gas-1:GND",
-   "toRef": "gas-1-r2:2",
-   "color": "wire-black",
-   "path": []
+   "fromRef": "pi:P4",
+   "toRef": "screen:VCC",
+   "color": "wire-red",
+   "path": [
+    [
+     4.0,
+     -3.5
+    ],
+    [
+     3.5,
+     -4.0
+    ],
+    [
+     -0.5,
+     -4.0
+    ],
+    [
+     -1.0,
+     -3.5
+    ],
+    [
+     -1.0,
+     35.5
+    ],
+    [
+     -0.625,
+     36.0
+    ]
+   ]
+  },
+  {
+   "id": "w12",
+   "fromRef": "pi:P9",
+   "toRef": "screen:GND",
+   "color": "wire-white",
+   "path": [
+    [
+     6.625,
+     1.0
+    ],
+    [
+     6.5,
+     0.5
+    ],
+    [
+     6.5,
+     -5.0
+    ],
+    [
+     6.0,
+     -5.5
+    ],
+    [
+     -4.0,
+     -5.5
+    ],
+    [
+     -4.5,
+     -5.0
+    ],
+    [
+     -4.5,
+     34.5
+    ],
+    [
+     -4.0,
+     35.0
+    ]
+   ]
+  },
+  {
+   "id": "w13",
+   "fromRef": "pi:P5",
+   "toRef": "screen:SCL",
+   "color": "wire-green",
+   "path": [
+    [
+     4.625,
+     1.0
+    ],
+    [
+     4.5,
+     0.5
+    ],
+    [
+     4.5,
+     -0.5
+    ],
+    [
+     4.875,
+     -1.0
+    ],
+    [
+     5.125,
+     -1.0
+    ],
+    [
+     5.5,
+     -1.5
+    ],
+    [
+     5.5,
+     -6.5
+    ],
+    [
+     5.0,
+     -7.0
+    ],
+    [
+     -5.5,
+     -7.0
+    ],
+    [
+     -6.0,
+     -6.5
+    ],
+    [
+     -6.0,
+     37.5
+    ],
+    [
+     -5.5,
+     38.0
+    ]
+   ]
+  },
+  {
+   "id": "w14",
+   "fromRef": "pi:P7",
+   "toRef": "climate-1:DATA",
+   "color": "wire-yellow",
+   "path": [
+    [
+     5.625,
+     1.0
+    ],
+    [
+     5.5,
+     0.5
+    ],
+    [
+     5.5,
+     -0.5
+    ],
+    [
+     6.0,
+     -1.0
+    ],
+    [
+     47.0,
+     -1.0
+    ],
+    [
+     47.5,
+     -1.375
+    ],
+    [
+     47.5,
+     -1.625
+    ],
+    [
+     48.0,
+     -2.0
+    ],
+    [
+     49.5,
+     -2.0
+    ],
+    [
+     50.0,
+     -2.375
+    ]
+   ]
+  },
+  {
+   "id": "w15",
+   "fromRef": "pi:P6",
+   "toRef": "board:top-1",
+   "color": "wire-white",
+   "path": [
+    [
+     5.0,
+     -1.5
+    ],
+    [
+     4.875,
+     -2.0
+    ],
+    [
+     4.625,
+     -2.0
+    ],
+    [
+     4.5,
+     -2.125
+    ],
+    [
+     4.5,
+     -2.375
+    ],
+    [
+     5.0,
+     -2.5
+    ],
+    [
+     44.5,
+     -2.5
+    ],
+    [
+     45.0,
+     -2.0
+    ],
+    [
+     45.0,
+     8.5
+    ],
+    [
+     45.5,
+     9.0
+    ]
+   ]
+  },
+  {
+   "id": "w16",
+   "fromRef": "pi:P1",
+   "toRef": "board:top+1",
+   "color": "wire-red",
+   "path": [
+    [
+     2.625,
+     1.0
+    ],
+    [
+     2.5,
+     0.5
+    ],
+    [
+     2.5,
+     -0.5
+    ],
+    [
+     2.0,
+     -1.0
+    ],
+    [
+     -1.5,
+     -1.0
+    ],
+    [
+     -2.0,
+     -0.5
+    ],
+    [
+     -2.0,
+     21.5
+    ],
+    [
+     -1.5,
+     22.0
+    ],
+    [
+     44.5,
+     22.0
+    ],
+    [
+     45.0,
+     21.5
+    ],
+    [
+     45.0,
+     10.5
+    ],
+    [
+     45.5,
+     10.0
+    ]
+   ]
+  },
+  {
+   "id": "w17",
+   "fromRef": "pi:P12",
+   "toRef": "board:a23",
+   "color": "wire-orange",
+   "path": [
+    [
+     8.0,
+     -12.5
+    ],
+    [
+     8.5,
+     -13.0
+    ],
+    [
+     62.5,
+     -13.0
+    ],
+    [
+     63.0,
+     -12.5
+    ],
+    [
+     63.0,
+     4.5
+    ],
+    [
+     63.5,
+     5.0
+    ],
+    [
+     68.5,
+     5.0
+    ],
+    [
+     69.0,
+     5.5
+    ]
+   ]
+  },
+  {
+   "id": "w18",
+   "fromRef": "pi:P2",
+   "toRef": "mq:VCC",
+   "color": "wire-red",
+   "path": [
+    [
+     3.0,
+     -14.0
+    ],
+    [
+     3.5,
+     -14.5
+    ],
+    [
+     76.5,
+     -14.5
+    ],
+    [
+     77.0,
+     -14.0
+    ],
+    [
+     77.0,
+     -10.5
+    ],
+    [
+     76.625,
+     -10.0
+    ]
+   ]
+  },
+  {
+   "id": "w19",
+   "fromRef": "pi:P16",
+   "toRef": "ear:DO",
+   "color": "wire-green",
+   "path": [
+    [
+     10.0,
+     -15.5
+    ],
+    [
+     10.5,
+     -16.0
+    ],
+    [
+     100.5,
+     -16.0
+    ],
+    [
+     101.0,
+     -15.5
+    ],
+    [
+     101.0,
+     -5.5
+    ],
+    [
+     100.5,
+     -5.0
+    ],
+    [
+     92.5,
+     -5.0
+    ],
+    [
+     92.0,
+     -5.375
+    ]
+   ]
   }
  ],
  "files": [
   {
    "path": "main.py",
-   "content": "# Made by lab/build.py from config/. Change it there, not here.\nimport json\nCONFIG = json.loads('''{\"label\": \"Flat 101\", \"mode\": \"Virtual kit\", \"broker\": \"broker.emqx.io\", \"topic\": \"avexa-copilot/flat-101/kit\", \"devices\": [{\"bus\": {\"type\": \"dht\", \"pin\": 4}, \"channels\": [{\"id\": \"living.temp\", \"step\": 1.0}, {\"id\": \"living.rh\", \"step\": 1.0}]}, {\"bus\": {\"type\": \"gas\", \"pin\": 18}, \"channels\": [{\"id\": \"living.gas\", \"step\": 1.0}]}], \"relays\": {}, \"buzzer\": null, \"button\": null, \"screen\": false}''')\n\n# The program on every virtual board. lab/build.py puts CONFIG at the top and writes it to lab/<home>-<kind>/main.py.\n# It runs on a simulated Raspberry Pi 4 at pyrasp.com, with the same libraries as a real one. It reads the parts, sends\n# their values to the app, and does what the app says: switch the relays for the air conditioner and the fans.\n#\n# The buzzer never waits for the app: it follows the gas sensors here, also without internet.\nimport json\nimport time\nimport uuid\n\nimport paho.mqtt.client as mqtt\nfrom adafruit_dht import DHT22\nfrom gpiozero import MCP3008, Button, Buzzer, DigitalInputDevice, OutputDevice\n\nBOARD = uuid.uuid4().hex[:8]     # new at every start\nSEND_S, SHOW_S = 2, 1\nSETTLE_S = 22                    # the MQ-2 has to warm up first. Until then its value is not known\n\n# ------------------------------------------------------------------ the parts\n\nsensors, gases, relays = [], {}, {}\n\n\ndef dht_reader(bus, channels):\n    sensor = DHT22(bus[\"pin\"])\n\n    def read():\n        try:\n            pair = sensor.temperature, sensor.humidity\n        except RuntimeError:         # about one read in twenty fails, as on a real Pi. Ask once more\n            time.sleep(0.1)\n            pair = sensor.temperature, sensor.humidity\n        return {c[\"id\"]: round(round(v / c[\"step\"]) * c[\"step\"], 1) for c, v in zip(channels, pair)}\n    return read\n\n\ndef knob_reader(bus, channels):\n    \"\"\"A knob in place of a sensor the simulator does not have. The Pi cannot read a knob itself, the MCP3008 can.\"\"\"\n    knob, step = MCP3008(channel=bus[\"adc\"]), channels[0][\"step\"]\n    return lambda: {channels[0][\"id\"]: round((bus[\"from\"] + knob.value * (bus[\"to\"] - bus[\"from\"])) / step) * step}\n\n\nREADERS = {\"dht\": dht_reader, \"knob\": knob_reader}\n\nfor device in CONFIG[\"devices\"]:\n    kind, channels = device[\"bus\"][\"type\"], device[\"channels\"]\n    if kind == \"gas\":                # DO goes low above the level set on the part, as on the real module\n        gases[channels[0][\"id\"]] = DigitalInputDevice(device[\"bus\"][\"pin\"], pull_up=None, active_state=True)\n    else:\n        sensors.append((channels, READERS[kind](device[\"bus\"], channels)))\nfor name, pin in CONFIG[\"relays\"].items():\n    relays[name] = OutputDevice(pin)\nbuzzer = Buzzer(CONFIG[\"buzzer\"]) if CONFIG[\"buzzer\"] else None\nbutton = Button(CONFIG[\"button\"]) if CONFIG[\"button\"] else None\nscreen = None\nif CONFIG[\"screen\"]:\n    from RPLCD.i2c import CharLCD\n    screen = CharLCD(\"PCF8574\", 0x27, cols=16, rows=2)\n\n# ------------------------------------------------------------------ the app\n\nnamed = shown = replaced = False\n\n\ndef connected(client, userdata, flags, reason, properties):\n    client.subscribe(CONFIG[\"topic\"] + \"/orders\")\n    print(\"Sending to the app. To change a value: click a sensor, then move its slider.\")\n\n\ndef ordered(client, userdata, message):\n    global named, shown, replaced\n    order = json.loads(message.payload)\n    if order[\"board\"] != BOARD:\n        replaced = replaced or named    # before our first message arrives, orders still name the board before us\n        return\n    if not named or shown != order[\"shown\"]:\n        print(\"The app hears this Raspberry Pi.\" if order[\"shown\"] else\n              f\"The app hears this Raspberry Pi. To see it, choose {CONFIG['mode']} for {CONFIG['label']} on the dashboard.\")\n    named, shown = True, order[\"shown\"]\n    for name, on in order[\"do\"].items():\n        if on is not None and name in relays and relays[name].value != on:      # null: leave it as it is\n            relays[name].value = on\n            print(name, \"on\" if on else \"off\")\n\n\ndef connect():\n    c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=\"avexa-\" + BOARD)\n    c.on_connect, c.on_message = connected, ordered\n    c.connect(CONFIG[\"broker\"], 1883, keepalive=60)\n    c.loop_start()\n    return c\n\n\n# ------------------------------------------------------------------ the work\n\ngas_now, quiet, sounding = {}, False, False\n\n\ndef listen_to_gas():\n    \"\"\"True when something changed. The buzzer sounds until the gas is gone, or until the button is pressed.\"\"\"\n    global quiet, sounding\n    warm = time.monotonic() - started > SETTLE_S\n    now = {cid: (0 if part.value else 1) if warm else None for cid, part in gases.items()}\n    changed = now != gas_now\n    if changed:\n        quiet = False\n        gas_now.update(now)\n        print(\"Gas or smoke:\", \", \".join(f\"{c} {'warming up' if v is None else 'HIGH' if v else 'low'}\" for c, v in now.items()))\n    if button and button.is_pressed:\n        quiet = True\n    loud = any(now.values()) and not quiet\n    if buzzer and loud != sounding:\n        sounding = loud\n        buzzer.beep(0.3, 0.3) if loud else buzzer.off()\n    return changed\n\n\ndef read_all():\n    values = dict(gas_now)\n    for channels, read in sensors:\n        try:\n            values.update(read())\n        except Exception as e:           # one part that fails must not hide the others\n            print(channels[0][\"id\"], \"failed:\", e)\n            values.update({c[\"id\"]: None for c in channels})\n    return values\n\n\ndef draw(values):\n    if not screen:\n        return\n    t, h = (values.get(c[\"id\"]) for c in CONFIG[\"devices\"][0][\"channels\"])\n    on = sum(bool(r.value) for r in relays.values())\n    for row, text in enumerate((f\"{t}C {h}%\", \"GAS OR SMOKE!\" if any(gas_now.values()) else f\"{on} switched on\")):\n        screen.cursor_pos = (row, 0)\n        screen.write_string(text[:16].ljust(16))\n\n\ndef main():\n    client, sent, drawn, values = None, -SEND_S, 0, {}\n    print(f\"{CONFIG['label']}, {CONFIG['mode']}. Raspberry Pi {BOARD}\")\n    while True:\n        changed, now = listen_to_gas(), time.monotonic()\n        if replaced and client:\n            print(\"Somebody started a newer copy of this board, so this one stops sending. Press Run again to take over.\")\n            client.loop_stop()\n            client.disconnect()\n            client = None\n        try:\n            if client is None and not replaced:\n                client = connect()\n            if client and (changed or now - sent >= SEND_S):\n                values = values | gas_now if changed and values else read_all()       # gas does not wait for the rest\n                client.publish(CONFIG[\"topic\"] + \"/readings\", json.dumps({\"board\": BOARD, \"readings\": values}))\n                sent = now\n            if now - drawn >= SHOW_S:\n                draw(values)\n                drawn = now\n        except PermissionError:\n            print(\"Press Allow, so that this Raspberry Pi can reach the app. Then press Run again. The buzzer works without it.\")\n            globals()[\"replaced\"] = True\n        except (OSError, RuntimeError) as e:\n            print(\"No connection:\", e, \"- trying again\")\n            client = None\n            time.sleep(3)\n        time.sleep(0.05)\n\n\nstarted = time.monotonic()\nmain()\n",
+   "content": "# Made by lab/build.py from config/. Change it there, not here.\nimport json\nCONFIG = json.loads('''{\"label\": \"Flat 101\", \"mode\": \"Virtual kit\", \"broker\": \"broker.emqx.io\", \"topic\": \"avexa-copilot/flat-101/kit\", \"devices\": [{\"bus\": {\"type\": \"dht\", \"pin\": 4}, \"channels\": [{\"id\": \"living.temp\", \"step\": 1.0}, {\"id\": \"living.rh\", \"step\": 1.0}]}, {\"bus\": {\"type\": \"gas\", \"pin\": 18}, \"channels\": [{\"id\": \"living.gas\", \"step\": 1.0}]}, {\"bus\": {\"type\": \"sound\", \"pin\": 23}, \"channels\": [{\"id\": \"living.sound\", \"step\": 1.0}]}], \"relays\": {}, \"buzzer\": null, \"button\": null, \"screen\": true}''')\n\n# The program on every virtual board. lab/build.py puts CONFIG at the top and writes it to lab/<home>-<kind>/main.py.\n# It runs on a simulated Raspberry Pi 4 at pyrasp.com, with the same libraries as a real one. It reads the parts, sends\n# their values to the app, and does what the app says: switch the relays for the air conditioner and the fans.\n#\n# The buzzer never waits for the app: it follows the gas sensors here, also without internet.\nimport json\nimport time\nimport uuid\n\nimport paho.mqtt.client as mqtt\nfrom adafruit_dht import DHT22\nfrom gpiozero import MCP3008, Button, Buzzer, DigitalInputDevice, OutputDevice\n\nBOARD = uuid.uuid4().hex[:8]     # new at every start\nSEND_S, SHOW_S = 2, 1\nSETTLE_S = 22                    # the MQ-2 has to warm up first. Until then its value is not known\n\n# ------------------------------------------------------------------ the parts\n\nsensors, gases, relays = [], {}, {}\n\n\ndef dht_reader(bus, channels):\n    sensor = DHT22(bus[\"pin\"])\n\n    def read():\n        try:\n            pair = sensor.temperature, sensor.humidity\n        except RuntimeError:         # about one read in twenty fails, as on a real Pi. Ask once more\n            time.sleep(0.1)\n            pair = sensor.temperature, sensor.humidity\n        return {c[\"id\"]: round(round(v / c[\"step\"]) * c[\"step\"], 1) for c, v in zip(channels, pair)}\n    return read\n\n\ndef knob_reader(bus, channels):\n    \"\"\"A knob in place of a sensor the simulator does not have. The Pi cannot read a knob itself, the MCP3008 can.\"\"\"\n    knob, step = MCP3008(channel=bus[\"adc\"]), channels[0][\"step\"]\n    return lambda: {channels[0][\"id\"]: round((bus[\"from\"] + knob.value * (bus[\"to\"] - bus[\"from\"])) / step) * step}\n\n\ndef sound_reader(bus, channels):\n    \"\"\"Loud or quiet, at any moment since the last look. The module has a level of its own, and no sound is kept.\"\"\"\n    part, heard = DigitalInputDevice(bus[\"pin\"], pull_up=None, active_state=True), [False]\n    part.when_activated = lambda: heard.__setitem__(0, True)\n\n    def read():\n        loud, heard[0] = heard[0] or bool(part.value), False\n        return {channels[0][\"id\"]: int(loud)}\n    return read\n\n\nREADERS = {\"dht\": dht_reader, \"knob\": knob_reader, \"sound\": sound_reader}\n\nfor device in CONFIG[\"devices\"]:\n    kind, channels = device[\"bus\"][\"type\"], device[\"channels\"]\n    if kind == \"gas\":                # DO goes low above the level set on the part, as on the real module\n        gases[channels[0][\"id\"]] = DigitalInputDevice(device[\"bus\"][\"pin\"], pull_up=None, active_state=True)\n    else:\n        sensors.append((channels, READERS[kind](device[\"bus\"], channels)))\nfor name, pin in CONFIG[\"relays\"].items():\n    relays[name] = OutputDevice(pin)\nbuzzer = Buzzer(CONFIG[\"buzzer\"]) if CONFIG[\"buzzer\"] else None\nbutton = Button(CONFIG[\"button\"]) if CONFIG[\"button\"] else None\nscreen = None\nif CONFIG[\"screen\"]:\n    from RPLCD.i2c import CharLCD\n    screen = CharLCD(\"PCF8574\", 0x27, cols=16, rows=2)\n\n# ------------------------------------------------------------------ the app\n\nnamed = shown = replaced = False\n\n\ndef connected(client, userdata, flags, reason, properties):\n    client.subscribe(CONFIG[\"topic\"] + \"/orders\")\n    print(\"Sending to the app. To change a value: click a sensor, then move its slider.\")\n\n\ndef ordered(client, userdata, message):\n    global named, shown, replaced\n    order = json.loads(message.payload)\n    if order[\"board\"] != BOARD:\n        replaced = replaced or named    # before our first message arrives, orders still name the board before us\n        return\n    if not named or shown != order[\"shown\"]:\n        print(\"The app hears this Raspberry Pi.\" if order[\"shown\"] else\n              f\"The app hears this Raspberry Pi. To see it, choose {CONFIG['mode']} for {CONFIG['label']} on the dashboard.\")\n    named, shown = True, order[\"shown\"]\n    for name, on in order[\"do\"].items():\n        if on is not None and name in relays and relays[name].value != on:      # null: leave it as it is\n            relays[name].value = on\n            print(name, \"on\" if on else \"off\")\n\n\ndef connect():\n    c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=\"avexa-\" + BOARD)\n    c.on_connect, c.on_message = connected, ordered\n    c.connect(CONFIG[\"broker\"], 1883, keepalive=60)\n    c.loop_start()\n    return c\n\n\n# ------------------------------------------------------------------ the work\n\ngas_now, quiet, sounding = {}, False, False\n\n\ndef listen_to_gas():\n    \"\"\"True when something changed. The buzzer sounds until the gas is gone, or until the button is pressed.\"\"\"\n    global quiet, sounding\n    warm = time.monotonic() - started > SETTLE_S\n    now = {cid: (0 if part.value else 1) if warm else None for cid, part in gases.items()}\n    changed = now != gas_now\n    if changed:\n        quiet = False\n        gas_now.update(now)\n        print(\"Gas or smoke:\", \", \".join(f\"{c} {'warming up' if v is None else 'HIGH' if v else 'low'}\" for c, v in now.items()))\n    if button and button.is_pressed:\n        quiet = True\n    loud = any(now.values()) and not quiet\n    if buzzer and loud != sounding:\n        sounding = loud\n        buzzer.beep(0.3, 0.3) if loud else buzzer.off()\n    return changed\n\n\ndef read_all():\n    values = dict(gas_now)\n    for channels, read in sensors:\n        try:\n            values.update(read())\n        except Exception as e:           # one part that fails must not hide the others\n            print(channels[0][\"id\"], \"failed:\", e)\n            values.update({c[\"id\"]: None for c in channels})\n    return values\n\n\ndef draw(values):\n    if not screen:\n        return\n    t, h = (values.get(c[\"id\"]) for c in CONFIG[\"devices\"][0][\"channels\"])\n    loud = next((values.get(c[\"id\"]) for d in CONFIG[\"devices\"] if d[\"bus\"][\"type\"] == \"sound\" for c in d[\"channels\"]), None)\n    calm = f\"{sum(bool(r.value) for r in relays.values())} switched on\" if relays else \"It is loud\" if loud else \"It is quiet\"\n    for row, text in enumerate((f\"{t}C {h}%\", \"GAS OR SMOKE!\" if any(gas_now.values()) else calm)):\n        screen.cursor_pos = (row, 0)\n        screen.write_string(text[:16].ljust(16))\n\n\ndef main():\n    client, sent, drawn, values = None, -SEND_S, 0, {}\n    print(f\"{CONFIG['label']}, {CONFIG['mode']}. Raspberry Pi {BOARD}\")\n    while True:\n        changed, now = listen_to_gas(), time.monotonic()\n        if replaced and client:\n            print(\"Somebody started a newer copy of this board, so this one stops sending. Press Run again to take over.\")\n            client.loop_stop()\n            client.disconnect()\n            client = None\n        try:\n            if client is None and not replaced:\n                client = connect()\n            if client and (changed or now - sent >= SEND_S):\n                values = values | gas_now if changed and values else read_all()       # gas does not wait for the rest\n                client.publish(CONFIG[\"topic\"] + \"/readings\", json.dumps({\"board\": BOARD, \"readings\": values}))\n                sent = now\n            if now - drawn >= SHOW_S:\n                draw(values)\n                drawn = now\n        except PermissionError:\n            print(\"Press Allow, so that this Raspberry Pi can reach the app. Then press Run again. The buzzer works without it.\")\n            globals()[\"replaced\"] = True\n        except (OSError, RuntimeError) as e:\n            print(\"No connection:\", e, \"- trying again\")\n            client = None\n            time.sleep(3)\n        time.sleep(0.05)\n\n\nstarted = time.monotonic()\nmain()\n",
    "language": "python"
   }
  ],

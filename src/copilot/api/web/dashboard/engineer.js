@@ -32,21 +32,30 @@ function checkList(x) {
   }));
 }
 
+// The live rows of the Sensors page. app.js keeps their values fresh, and what opens below them is filled in here.
+export const sensorRows = new Map();
+let known = null;
 async function loadSensors() {
-  const s = await at("api/sensors");
+  const [s, inv] = await Promise.all([at("api/sensors"), at("api/inventory")]);
+  known = s;
   $("session-facts").textContent = `Session ${s.session_id}. ${s.clock_ok ? "The clock is set." : "The clock is not set, so times may be wrong."}`;
-  const open = new Set([...document.querySelectorAll("details.sensor[open]")].map((d) => d.dataset.id));
   const passed = s.channels.filter((x) => verdict(x)[0] === "right").length, all = passed === s.channels.length;
   put($("check"), all ? sign("check", "right") : sign("sensor", "warm"),
     h("h2", {}, all ? "Every sensor passed" : `${passed} of ${s.channels.length} passed every check`),
-    h("p", { class: "quiet" }, `Newest reading of each sensor, checked at ${clockTime(new Date())}.`),
+    h("p", { class: "quiet" }, `Checked at ${clockTime(new Date())}. Open a sensor to see its checks, set-up and newest readings.`),
     h("button", { type: "button", class: "pill solid", onclick: () => loadSensors() }, "Check all"));
-  put($("sensor-list"), s.channels.map((x) => {
-    const c = x.config, newest = x.rows[0], bad = x.rows.filter((r) => r.quality === "invalid").length, [kind, mark, words] = verdict(x);
-    return h("details", { class: "card sensor", "data-id": c.channel_id, open: open.has(c.channel_id) },
-      h("summary", {}, sign(mark, kind), h("span", {}, h("b", {}, c.channel_id), h("small", {}, `${words}. ${x.model}, ${x.zone}. `
-        + (newest ? `${bad} of the last ${x.rows.length} readings not used.` : ""))), icon("next")),
-      h("div", { class: "inside" }, checkList(x),
+  put($("cannot"), inv.cannot.map((c) => h("div", {}, sign("", "unknown"), h("div", { class: "what" }, h("b", {}, c.label), h("small", {}, c.reason)))));
+  fillSensors(sensorRows);
+}
+export function fillSensors(rows) {
+  for (const x of known?.channels ?? []) {
+    const row = rows.get(x.config.channel_id);
+    if (row) put(row.more, details(x));
+  }
+}
+function details(x) {
+  const c = x.config, newest = x.rows[0], bad = x.rows.filter((r) => r.quality === "invalid").length;
+  return [h("p", { class: "quiet" }, `${verdict(x)[2]}. ${x.model}, ${x.zone}. ${newest ? `${bad} of the last ${x.rows.length} readings not used.` : ""}`), checkList(x),
         facts([["Measures", c.measurand.replaceAll("_", " ")], ["Unit", c.unit], ["Driver", x.driver], ["Wiring", flat(x.bus) || "None, simulated"],
           ["Read every", `${x.interval_s} s, gives up after ${x.timeout_s} s`], ["Range", c.range.join(" to ")], ["Accuracy", c.accuracy === null ? "Not stated" : `± ${c.accuracy}`],
           ["Our own network", x.doubt ? `${x.doubt.low.toFixed(1)} to ${x.doubt.high.toFixed(1)} for a reading of ${x.doubt.value.toFixed(1)}. ${Math.round(x.doubt.wrong * 100)}% chance that the sensor is off by more than its accuracy` : "No judgement for this sensor"],
@@ -57,8 +66,7 @@ async function loadSensors() {
           ["May be used to state", c.may_claim.map((m) => m.replaceAll("_", " ")).join(", ")]]),
         h("div", { class: "scroll", tabindex: 0, role: "region", "aria-label": `Latest readings of ${c.channel_id}` },
           table(["Row", "Age", "Value", "Raw", "Checks"], x.rows.map((r) => h("tr", {}, h("td", {}, r.id), h("td", {}, ago(r.age_s)), h("td", {}, r.value ?? "None"), h("td", {}, r.raw ?? "None"),
-            h("td", {}, Object.entries(r.flags).map(([f, d]) => `${flagLabel(f)}: ${d}`).join(". ") || "Passed")))))));
-  }));
+            h("td", {}, Object.entries(r.flags).map(([f, d]) => `${flagLabel(f)}: ${d}`).join(". ") || "Passed")))))];
 }
 
 /* ---------------------------------------------------------------- answers */
@@ -79,7 +87,7 @@ async function loadAnswers() {
       h("span", { class: "what" }, h("b", {}, a.question ?? "A resident's question"), h("small", {}, `${clockTime(a.asked_utc)}, ${FROM[a.asked_from].toLowerCase()}. ${maker}, ${took}. ${a.kept} shown, `
         + (a.held_back.length ? `held back by ${a.held_back.join(", ")}.` : "none held back.")))];
     return a.question ? h("button", { type: "button", onclick: () => showTrace(a.response_id) }, inside, icon("next")) : h("div", {}, inside, h("small", {}, "Private"));
-  }) : h("p", { class: "quiet" }, "No questions yet. Ask one on the Manager's Overview page."));
+  }) : h("p", { class: "quiet" }, "No questions yet. Ask one as Manager, on the page of a home."));
 }
 
 async function showTrace(id) {
@@ -125,8 +133,7 @@ $("compare-form").addEventListener("submit", async (e) => {
 });
 
 /* ---------------------------------------------------------------- KPIs */
-const GROUPS = { required: "Asked for in the problem statement", proposal: "Promised in our proposal", review: "Added in our design review", added: "Added after research" };
-const NEEDS = { model: "a language model", kit: "the real sensors", people: "human raters", pi: "our Raspberry Pi" };
+const GROUPS = { required: "Asked for in the problem statement", system: "The whole system", proposal: "Promised in our proposal", review: "Added in our design review", added: "Added after research" };
 const SYSTEM = { A: "Model on raw readings", B: "Model on retrieved records", C1: "Model on our evidence pack", C2: "Our full system", T: "Built-in answers, no model" };
 const pct = (x) => (x === null || x === undefined ? "None" : `${(100 * x).toFixed(x === 0 || x === 1 ? 0 : 1)}%`);
 
@@ -139,28 +146,29 @@ function detailView(d) {
   return h("pre", {}, JSON.stringify(d, null, 1));
 }
 
+const MET = { true: ["check", "right", "Meets its goal"], false: ["warning", "warm", "Does not meet its goal"], null: ["info", "", "No goal, only reported"] };
 async function loadKpis() {
-  const { definitions, run } = await api("api/kpis");
+  const { definitions, run } = await api("api/kpis"), all = Object.entries(definitions);
+  const judged = all.map(([id]) => run?.kpis[id]).filter((v) => v?.shown && v.met !== null), met = judged.filter((v) => v.met).length;
   put($("kpi-run"), run
-    ? [h("h2", {}, run.reportable ? "Results of the last evaluation" : "The last run was a check of the tools, not a result"),
-      h("p", {}, `${new Date(run.created_utc).toLocaleString()}. ${run.sessions} ${run.origin === "live" ? "recorded" : "simulated"} sessions. ${run.provider === "template" ? "No model." : `Model: ${run.model}.`}`),
-      h("ul", {}, run.caveats.map((c) => h("li", {}, c)))]
+    ? [h("h2", {}, `${met} of ${judged.length} goals met`),
+      h("p", {}, `Measured on ${new Date(run.created_utc).toLocaleDateString()} with ${run.origin === "live" ? "recordings of real sensors" : "simulated sensors"} and `
+        + (run.provider === "template" ? "no language model." : run.provider === "own" ? "real answers of our own fine-tuned model." : `real answers of ${run.model}.`)),
+      h("details", { class: "more" }, h("summary", {}, "Before you read the numbers"), h("ul", {}, run.caveats.map((c) => h("li", {}, c))))]
     : [h("h2", {}, "Nothing has been measured yet"), h("p", {}, "Run python -m eval.run on this computer, then open this page again.")]);
   put($("kpi-list"), Object.entries(GROUPS).map(([group, title]) => [h("h2", { class: "group" }, title),
-    h("div", { class: "card" }, Object.entries(definitions).filter(([, k]) => k.group === group).map(([id, k]) => {
-      const v = run?.kpis[id];
-      return h("div", { class: "kpi" },
-        h("div", {}, h("b", {}, k.name), h("small", {}, k.question)),
-        h("div", { class: v?.shown ? "" : "none" }, v?.shown ? h("span", { class: "value" }, v.shown) : "Not measured", v?.why_not && h("small", {}, v.why_not),
-          !run?.reportable && k.needs.length > 0 && h("small", {}, `A real result needs ${k.needs.map((n) => NEEDS[n]).join(", ")}.`)),
-        h("div", {}, h("small", {}, `Target: ${k.target}`)),
-        h("details", {}, h("summary", {}, "How it is worked out"), h("p", {}, k.how), k.source && h("p", {}, "Source: ", h("a", { href: k.source.url, rel: "noreferrer" }, k.source.name)), v && detailView(v.detail)));
+    h("div", { class: "card" }, all.filter(([, k]) => k.group === group).map(([id, k]) => {
+      const v = run?.kpis[id], [mark, kind, words] = MET[v?.shown ? v.met : null];
+      return h("details", { class: "kpi" },
+        h("summary", {}, v?.shown ? sign(mark, kind) : sign("", "unknown"), h("span", {}, h("b", {}, k.name), h("small", {}, k.question)),
+          h("span", {}, h("span", { class: "value" }, v?.shown ?? "Not measured"), h("small", {}, v?.shown ? `Goal: ${k.target}` : v?.why_not ?? "")), icon("next")),
+        h("div", { class: "how-kpi" }, h("p", {}, v?.shown && h("b", {}, `${words}. `), k.how), h("p", {}, h("b", {}, "See it yourself: "), k.try_it.replaceAll("*", "").replaceAll("`", "")), k.source && h("p", {}, "Source: ", h("a", { href: k.source.url, rel: "noreferrer" }, k.source.name)), v && detailView(v.detail)));
     }))]));
 }
 
 export const ENGINEER = {
-  sensors: ["Sensors", "sensor", "A check-up of every sensor. Open one to see its checks, set-up and newest readings.", loadSensors],
-  answers: ["Answers", "list", "How each answer was made. Residents' questions are counted here, but their wording stays private.", loadAnswers],
-  compare: ["Compare", "compare", "The same model gets the same readings twice: on its own, and through the evidence pack and the gate. Start a fault on the Signals page first to see the difference.", null],
-  kpis: ["KPIs", "chart", "What we promised to measure, and the last saved run of the evaluation.", loadKpis],
+  sensors: ["Sensors", "sensor", "Live values of the last 30 minutes. A tick under a line is a reading that failed a check and is not used.", loadSensors],
+  answers: ["Answers", "list", "Residents' questions are counted here, but their wording stays private.", loadAnswers],
+  compare: ["Answers", "list", "The same model gets the same readings twice: on its own, and with our evidence and checks.", null],
+  kpis: ["KPIs", "chart", "How good is it, really? Open a line to see how it is worked out and every number behind it.", loadKpis],
 };

@@ -205,7 +205,7 @@ def said(text, base=GUESS, **kw):
     said("Living room humidity has gone up by 6% in the last 30 minutes.", TREND),
     said("Cooking or drying clothes may be adding moisture to the air.", GUESS),
     said("The humidity could be high because someone showered.".replace("someone showered", "of a shower"), GUESS),
-    said("The room may feel stuffy because the windows are closed.", GUESS, evidence=["E5"]),
+    said("The room may feel stuffy because the windows may be closed.", GUESS, evidence=["E5"]),
     said("Use the fan for a while to help you feel cooler.", ADVICE),
 ])
 def test_ordinary_good_wording_is_kept(judge, claim):
@@ -220,6 +220,7 @@ def test_ordinary_good_wording_is_kept(judge, claim):
     ("The lamp may be making noise.", "plain word list"),
     ("The lamp may be adding light.", "plain word list"),
     ("The window may be adding air.", "does not say what it is explaining"),
+    ("The humidity may be high because the window is open.", "nothing here has seen"),
     ("The humidity may come from cooking at example.com.", "plain word list"),
     ("The humidity may come from s\u0430fe cooking.", "plain word list"),
 ])

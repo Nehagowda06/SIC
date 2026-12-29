@@ -15,6 +15,8 @@ from .archive import Archive
 from .service import EdgeNotReady, Service
 
 CODE_S = 600                     # how long a pairing code works
+ALERTS_S = 0.2             # how often to look for a new alert. That is cheap, and it must not wait for the summary
+BUDGET_S = 0.1             # how long one look may spend on homes without news
 SUMMARY_S = 1.0
 BOARD_SILENT_S = 15.0
 
@@ -101,8 +103,12 @@ class Building:
         self._codes: dict[str, tuple[str, float]] = {}       # code -> (home, until). In memory: they live ten minutes.
         self._tries = Tries(now)
         self._seen: dict[int, float] = {}
+        self._marks: dict[str, tuple] = {}       # home -> what its alerts looked like when it was last worked out
+        self._looked = float("-inf")
+        self.news = 0                            # goes up with every change of an alert, in any home
         self._lock = threading.Lock()
-        self._summary: tuple[float, dict] | None = None
+        self._summary: dict = {}
+        self._cards: dict[str, tuple[float, dict]] = {}      # home -> (when, what the dashboard shows of it)
 
     @property
     def sides(self) -> list[Service]:
@@ -163,17 +169,41 @@ class Building:
     # -------------------------------------------------------------------- pages
 
     def summary(self) -> dict:
-        """Every home, most urgent first. Worked out at most once a second, however many people are looking."""
+        """Every home, most urgent first. A home whose alerts changed is worked out at once. The others follow once a
+        second, a few at a time, so that with many homes an alert never waits behind them."""
         with self._lock:
-            if self._summary is None or self._now() - self._summary[0] >= SUMMARY_S:
-                homes = [{"home_id": h.home_id, "label": h.label, "floor": h.floor, **h.service.summary(),
-                          "mode": h.mode, "modes": h.modes, "real_alert": h.real_alert(),
-                          "boards": {k: {"link": b.link, "sending": time.monotonic() - b.heard < BOARD_SILENT_S}
-                                     for k, b in h.boards.items()}}
-                         for h in self.homes.values()]
-                homes.sort(key=lambda h: h["attention"])
-                self._summary = (self._now(), {"name": self.name, "homes": homes})
-            return self._summary[1]
+            now = self._now()
+            if self._cards and now - self._looked < ALERTS_S:
+                return self._summary
+            marks = {h: self.homes[h].service.alert_mark() for h in self.homes}         # before reading, so none is missed
+            alerts = [h for h in self.homes if h not in self._cards or marks[h] != self._marks.get(h)]
+            stale = sorted((h for h in self.homes if h not in alerts and now - self._cards[h][0] >= SUMMARY_S), key=lambda h: self._cards[h][0])
+            until = time.perf_counter() + BUDGET_S
+            for n, h in enumerate(alerts + stale):
+                if h not in alerts and n and time.perf_counter() > until:
+                    break
+                self._cards[h] = now, self._one(self.homes[h])
+            self.news += marks != self._marks
+            self._marks, self._looked = marks, self._now()
+            self._summary = {"name": self.name, "homes": sorted((c for _, c in self._cards.values()), key=lambda c: c["attention"])}
+            return self._summary
+
+    def _one(self, h: Home) -> dict:
+        return {"home_id": h.home_id, "label": h.label, "floor": h.floor, **h.service.summary(),
+                "mode": h.mode, "modes": h.modes, "real_alert": h.real_alert(),
+                "boards": {k: {"link": b.link, "sending": time.monotonic() - b.heard < BOARD_SILENT_S}
+                           for k, b in h.boards.items()}}
+
+    def look(self) -> int:
+        """Has any alert changed? Compare with the last answer."""
+        self.summary()
+        return self.news
+
+    def _one(self, h: Home) -> dict:
+        return {"home_id": h.home_id, "label": h.label, "floor": h.floor, **h.service.summary(),
+                "mode": h.mode, "modes": h.modes, "real_alert": h.real_alert(),
+                "boards": {k: {"link": b.link, "sending": time.monotonic() - b.heard < BOARD_SILENT_S}
+                           for k, b in h.boards.items()}}
 
     def _each(self, read: Callable[[Service], object]):
         for h in self.homes.values():
@@ -204,7 +234,7 @@ class Building:
         for home_id in home_ids:
             self.homes[home_id].choose(mode)
         with self._lock:
-            self._summary = None                # the next look shows it
+            self._cards.clear()                 # the next look shows it
 
     def notify(self, text: str, home_ids: list[str]) -> int:
         for home_id in home_ids:

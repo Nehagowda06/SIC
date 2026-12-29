@@ -42,7 +42,7 @@ export function doing(room, live) {
   const name = c.label[0].toUpperCase() + c.label.slice(1);
   if (!live || c.doing === "unknown") return `I cannot tell what the ${c.label} is doing.`;
   if (wish.has(room.zone_id)) return `Telling the ${c.label}.`;
-  const why = c.auto && c.reason ? ` ${c.reason}` : "";
+  const why = c.reason && (c.auto || c.helps === false) ? ` ${c.reason}` : "";
   return { cooling: `${name} is cooling.${why}`, heating: `${name} is heating.${why}`, off: why ? c.reason : c.auto ? `Auto: ${c.label} is off, nothing is needed.` : `${name} is off.`, held: c.reason,
     idle: c.reason ?? `${name} is on, and resting.`, failed: `${name} does not answer. I keep trying.`, changing: `Telling the ${c.label}.` }[c.doing];
 }

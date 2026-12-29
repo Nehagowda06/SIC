@@ -25,6 +25,7 @@ export function problems(home) {
   const lost = home.sensors.total - home.sensors.answering;
   if (lost) out.push(["", "unknown", `${lost} of ${plural(home.sensors.total, "sensor")} not answering`]);
   for (const r of home.rooms) if (r.climate?.doing === "failed") out.push(["air", "warm", `${r.label}: the ${r.climate.label} does not answer`]);
+  for (const r of home.rooms) if (r.climate?.helps === false) out.push(["tool", "warm", `${r.label}: the ${r.climate.label} runs, but does not help`]);
   if (home.messages.new) out.push(["mail", "blue", plural(home.messages.new, "new message")]);
   for (const r of home.rooms) if (r.conditions.length) out.push(["temperature", "warm", `${r.label}: ${r.summary[0].toLowerCase()}${r.summary.slice(1).replace("your ", "the ")}`]);
   return out;
@@ -35,9 +36,22 @@ const FILTERS = [["all", "All homes", () => true], ["attention", "Needs attentio
 let filter = "all", wanted = "";
 const rows = new Map();
 
+const CONDITION = { too_warm: "warmer than people prefer", too_cold: "colder than people prefer", too_humid: "more humid than people prefer", too_dry: "drier than people prefer", high_co2: "high in CO₂", hot_and_humid: "hot and humid" };
+// The same trouble in several homes at once has its cause outside them, more often than not.
+function sharedCause() {
+  const where = new Map();
+  for (const home of building.homes) for (const c of new Set(home.rooms.flatMap((r) => r.conditions))) where.set(c, [...(where.get(c) ?? []), home.label]);
+  const [worst] = [...where].filter(([, homes]) => homes.length > 1).sort((a, b) => b[1].length - a[1].length);
+  $("shared-cause").hidden = !worst;
+  if (worst) put($("shared-cause"), h("div", { class: "card shared" }, sign("building", "warm"), h("span", { class: "what" },
+    h("b", {}, `${worst[1].length} homes at once: ${CONDITION[worst[0]] ?? worst[0].replaceAll("_", " ")}`),
+    h("small", {}, `${worst[1].join(", ")}. The cause may be outside the homes, such as the weather or something they share.`))));
+}
+
 export function drawHomes(data) {
   building = data;
   if ($("page-homes").hidden) return;
+  sharedCause();
   put($("home-tabs"), FILTERS.map(([id, label, test]) => h("button", { type: "button", "aria-pressed": String(id === filter),
     onclick: () => { filter = id; drawHomes(building); } }, `${label} (${building.homes.filter(test).length})`)));
   const test = FILTERS.find(([id]) => id === filter)[2];
@@ -49,7 +63,7 @@ export function drawHomes(data) {
     if (key === row.key) continue;
     row.key = key;
     put(row.el, wrong.length ? sign(wrong[0][0], wrong[0][1]) : sign("check", "right"),
-      h("span", { class: "what" }, h("b", {}, home.label), h("small", {}, [home.modes.length > 1 && SOURCES[home.mode][0], home.floor].filter(Boolean).join(", "))),
+      h("span", { class: "what" }, h("b", {}, home.label), h("small", {}, home.floor ?? ""), modePill(home)),
       h("span", { class: "wrong" }, wrong.length ? wrong.slice(0, 3).map(([, , text]) => h("span", {}, text)) : h("span", { class: "quiet" }, "Nothing needs attention"),
         wrong.length > 3 && h("small", {}, `and ${wrong.length - 3} more`)),
       h("span", { class: "chips" }, home.rooms.map(chip)), icon("next"));
@@ -68,44 +82,61 @@ function chip(r) {
 $("home-search").addEventListener("input", (e) => { wanted = e.target.value.trim().toLowerCase(); if (building) drawHomes(building); });
 $("home-search-icon").append(icon("search"));
 
-/* ---------------------------------------------------------------- Where the readings come from */
-// Where a home's readings come from. Everything but "live" is simulated.
+/* ---------------------------------------------------------------- modes: where the readings come from */
+// [name, icon, what it is, what to do with it]. Everything but "live" is simulated.
 export const SOURCES = {
-  demo: ["On-screen demo", "values that are changed on the tenant's own screen"],
-  kit: ["Virtual kit", "a virtual board with only the parts we own"],
-  full: ["Virtual full scale", "a virtual board of the best version we would build"],
-  live: ["Real sensors", "real parts only"] };
-// For one home or several. `null` means they differ, so none is pressed.
-export const modeSwitch = (mode, pick, modes) => h("div", { class: `segments ${modes.length > 3 ? "pairs" : ""}`, role: "group", "aria-label": "Where the readings come from" },
-  (modes.length > 1 ? modes : ["demo", "live"]).map((id) => [id, SOURCES[id][0]]).map(([id, label]) => h("button", { type: "button", disabled: modes.length < 2, "aria-pressed": String(id === mode), onclick: () => pick(id) }, label)));
-export const commonMode = (homes) => (new Set(homes.map((x) => x.mode)).size === 1 ? homes[0].mode : null);
-export const setMode = (mode, homes) => api("api/building/mode", { method: "PUT", json: { mode, homes } })
-  .then(() => toast(`${homes.length === 1 ? building.homes.find((x) => x.home_id === homes[0]).label : "Every home"} now uses: ${SOURCES[mode][0]}. It shows ${SOURCES[mode][1]}.`)).catch(fail);
+  demo: ["On-screen demo", "home", "Simulated sensors. Nothing to set up.", "Press + and − on the tenant's own screen."],
+  kit: ["Virtual kit", "sensor", "A simulated Raspberry Pi with only the parts we own.", "Open the board in your browser and move its sensors."],
+  full: ["Virtual full scale", "building", "A simulated Raspberry Pi with the best set of parts we would build.", "Open the board in your browser and move its sensors."],
+  live: ["Real sensors", "plug", "A real Raspberry Pi with real parts.", "Wire it once. It then sends its readings here."] };
+const GUIDE = "https://github.com/Nehagowda06/SIC/blob/feat/m0-foundation/deploy/README.md";
+export const modePill = (x) => h("span", { class: `mode ${x.mode}` }, SOURCES[x.mode][0]);
+const has = (x, mode) => x.mode === mode || x.modes.includes(mode);
+const setMode = (mode, homes) => api("api/building/mode", { method: "PUT", json: { mode, homes } })
+  .then(() => toast(`${homes.length === 1 ? building.homes.find((x) => x.home_id === homes[0]).label : "Every home"} now uses: ${SOURCES[mode][0]}.`)).catch(fail);
 const byLabel = (homes) => [...homes].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
 // The screen's own address. Without --demo it opens for signed-in staff only, and only on Demo.
 const address = (x) => new URL(`../tenant/${x.home_id}/`, location.href).href;
-const says = (x) => (x.real_alert ? "The real gas sensor is reacting, so it stays on real sensors"
-  : x.mode === "demo" ? "Simulated sensors. The tenant can change them on their own screen"
-    : x.mode in x.boards ? (x.boards[x.mode].sending ? "The virtual board is sending. Its sliders change this home"
-      : "The virtual board is not sending. Open it, press Fork to edit, then Run, then Allow. Keep its window visible")
-    : x.edge === "never_started" || !x.sensors.answering ? "Real sensors. None is answering: is the Raspberry Pi on and sending?"
-      : `Real sensors. ${x.sensors.answering} of ${x.sensors.total} answering`);
-const boardLinks = (x) => Object.entries(x.boards).some(([, b]) => b.link) && h("div", { class: "boards" }, h("small", {}, "Virtual boards:"),
-  Object.entries(x.boards).map(([kind, b]) => b.link && h("a", { class: "pill", href: b.link, target: "_blank", rel: "noopener" }, icon("sensor"), `Open ${SOURCES[kind][0]}`, b.sending && h("b", {}, "sending"))));
-let modesKey = "";
+const link = (href, name, text, kind = "") => h("a", { class: `pill ${kind}`, href, target: "_blank", rel: "noopener" }, icon(name), text);
+const steps = (list) => h("ol", { class: "steps" }, list.map((x) => h("li", {}, x)));
 
+// What to do next in the mode a home is in.
+function nextStep(x) {
+  const screen = link(address(x), "compare", "Open the tenant's screen", x.mode === "demo" ? "solid" : "");
+  if (x.real_alert) return [h("p", { class: "status bad" }, "The real gas sensor is reacting, so this home stays on real sensors until the alert ends."), screen];
+  if (x.mode === "demo") return [h("p", { class: "status good" }, "Ready."), steps(["Open the tenant's screen.", "Under Try it, change the temperature or start a gas alert.", "Watch this dashboard follow."]), screen];
+  if (x.mode in x.boards) {
+    const b = x.boards[x.mode];
+    return [h("p", { class: `status ${b.sending ? "good" : "wait"}` }, b.sending ? "The board is connected. Its sensors change this home." : "Waiting for the board. It is not running yet."),
+      !b.sending && steps(["Open the board (on a computer, not a phone).", "Press Fork to edit, then Run.", "Press Allow, so that it may reach this app.", "Click a sensor and move its slider."]),
+      b.link && link(b.link, "sensor", `Open the ${SOURCES[x.mode][0].toLowerCase()} board`, "solid"), screen];
+  }
+  const on = x.edge !== "never_started" && x.sensors.answering;
+  return [h("p", { class: `status ${on ? "good" : "wait"}` }, on ? `Connected. ${x.sensors.answering} of ${x.sensors.total} real sensors answer.` : "Waiting for a Raspberry Pi. No real sensor answers yet."),
+    !on && steps(["Wire the sensors to the Raspberry Pi.", "Run the set-up on it.", "Give it this website's address and its token. Then it connects by itself."]),
+    !on && link(GUIDE, "tool", "Open the step-by-step guide", "solid"), screen];
+}
+
+let modesKey = "";
 async function loadModes() { modesKey = ""; if (building) drawModes(building); }
 export function drawModes(data) {
   building = data;
   if ($("page-modes").hidden) return;
-  const homes = byLabel(building.homes), key = JSON.stringify(homes.map((x) => [x.home_id, x.mode, says(x), x.boards]));
+  const homes = byLabel(building.homes), key = JSON.stringify(homes.map((x) => [x.home_id, x.mode, x.modes, x.boards, x.edge, x.sensors, x.real_alert]));
   if (key === modesKey) return;
   modesKey = key;
-  put($("mode-list"), homes.map((x) => h("div", {}, h("span", { class: "what" }, h("b", {}, x.label), h("small", {}, says(x))),
-    h("a", { class: "pill", href: address(x), target: "_blank", rel: "noopener" }, icon("compare"), "Tenant's screen"),
-    h("button", { type: "button", class: "pill", onclick: () => navigator.clipboard.writeText(address(x)).then(() => toast("Copied. Open it on any other device."), () => toast(address(x), true)) }, "Copy link"),
-    modeSwitch(x.mode, (mode) => setMode(mode, [x.home_id]), x.modes),
-    boardLinks(x))));
+  put($("mode-cards"), Object.entries(SOURCES).map(([id, [name, mark, what, how]]) => {
+    const can = homes.filter((x) => has(x, id)), now = homes.filter((x) => x.mode === id), all = now.length === homes.length;
+    return h("div", { class: `card mode-card ${now.length ? "on" : ""}` }, sign(mark, now.length ? "blue" : ""), h("h2", {}, name), h("p", {}, what), h("p", { class: "quiet" }, how),
+      h("p", { class: "in-use" }, now.length ? `In use: ${all ? "every home" : now.map((x) => x.label).join(", ")}` : "Not in use"),
+      h("button", { type: "button", class: `pill ${all ? "" : "solid"}`, disabled: all || !can.length, onclick: () => setMode(id, can.map((x) => x.home_id)) },
+        !can.length ? "Not switched on here" : all ? "In use" : can.length === homes.length ? "Use for every home" : `Use for ${plural(can.length, "home")}`),
+      !can.length && h("small", { class: "quiet" }, id === "live" ? "Add live: to a home in config/homes.yaml." : "Start the app with --boards."));
+  }));
+  put($("mode-list"), homes.map((x) => h("div", { class: "card" },
+    h("div", { class: "row" }, h("h2", {}, x.label), h("div", { class: "segments", role: "group", "aria-label": `Mode of ${x.label}` },
+      Object.entries(SOURCES).map(([id, [name]]) => h("button", { type: "button", disabled: !has(x, id), "aria-pressed": String(x.mode === id), onclick: () => x.mode !== id && setMode(id, [x.home_id]) }, name)))),
+    h("div", { class: "next-step" }, nextStep(x)))));
 }
 
 /* ---------------------------------------------------------------- messages */
@@ -190,11 +221,16 @@ function drawNoticeForm() {
 }
 
 /* ---------------------------------------------------------------- screens and tenants */
+function tenantLinks(x) {
+  const home = building?.homes.find((y) => y.home_id === x.home_id);
+  return home && [link(address(home), "compare", "Open"), h("button", { type: "button", class: "pill", onclick: () => navigator.clipboard.writeText(address(home))
+    .then(() => toast("Copied. Open it on any other device."), () => toast(address(home), true)) }, "Copy link")];
+}
 async function loadScreens() {
   const { needs_pairing, homes } = await api("api/building/monitors");
   put($("screen-list"), !needs_pairing && h("p", { class: "card quiet" }, "There is one home here, so any screen on this network shows it. With several homes in config/homes.yaml, each screen is connected with a code."),
     homes.map((x) => h("div", { class: "card" }, h("div", { class: "row" }, h("h2", {}, x.home),
-      h("div", { class: "buttons" }, needs_pairing && h("button", { type: "button", class: "pill solid", onclick: () => connectScreen(x) }, "Connect a screen"),
+      h("div", { class: "buttons" }, tenantLinks(x), needs_pairing && h("button", { type: "button", class: "pill solid", onclick: () => connectScreen(x) }, "Connect a screen"),
         h("button", { type: "button", class: "pill", onclick: () => newTenant(x) }, "New tenant"))),
     h("div", { class: "list" }, x.monitors.map((m) => h("div", {}, sign("compare"), h("span", { class: "what" }, h("b", {}, m.label), h("small", {}, `Connected ${when(m.paired_utc)}. Last seen ${since(m.seen_utc)}.`)),
       h("button", { type: "button", class: "pill", onclick: () => removeScreen(x, m) }, "Remove"))),
@@ -263,9 +299,9 @@ async function serviceBox(s) {
 }
 
 export const BUILDING = {
-  homes: ["Homes", "building", "Every home, the most urgent first.", async () => { if (building) drawHomes(building); }],
+  homes: ["Homes", "building", "The most urgent first. Open one to see its rooms.", async () => { if (building) drawHomes(building); }],
   messages: ["Messages", "mail", "What tenants wrote to you. Their questions to the assistant stay private and are not here.", loadMessages],
-  modes: ["Where readings come from", "sensor", "Choose where each home gets its readings: an on-screen demo, one of two virtual boards you can touch, or real sensors.", loadModes],
-  screens: ["Screens", "compare", "Which screens show which home, and what to do when a tenant moves.", loadScreens],
+  modes: ["Modes", "sensor", "Four ways to run each home: three to try without any hardware, and one with real sensors.", loadModes],
+  screens: ["Tenants", "compare", "The screens of each home, and what to do when somebody moves.", loadScreens],
 };
-export const HEALTH = ["All sensors", "tool", "Every sensor in every home. The ones to look at come first.", loadHealth];
+export const HEALTH = ["Sensors", "sensor", "Every sensor in every home. The ones to look at come first.", loadHealth];

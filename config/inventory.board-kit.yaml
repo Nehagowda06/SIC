@@ -1,4 +1,5 @@
-# Virtual board "Kit": only the parts we own, wired like the real Raspberry Pi 4 in inventory.yaml.
+# Virtual board "Kit": only the parts we own, wired like the real Raspberry Pi 4 in inventory.yaml. lab/README.md lists
+# every part we own and what it does here. A small display stands in for our 7 inch screen, which PyRasp does not have.
 # A DHT22 stands in for the DHT11, which the simulator (PyRasp) does not have. The program rounds it to whole numbers,
 # as a DHT11 is no better.
 # A person moves the sliders, so the readings are labelled as simulated. lab/build.py makes the board from this file.
@@ -63,3 +64,20 @@ devices:
         warmup_s: 0            # a simulated part needs none. The real one does
         calibration: none
         may_claim: [gas_threshold_output]
+
+  - device_id: sound-1
+    model: Sound sensor module
+    driver: board
+    zone_id: living
+    bus: {type: sound, pin: 23}    # its DO pin: louder or quieter than one level. No sound is recorded
+    interval_s: 1
+    channels:
+      - channel_id: living.sound
+        measurand: sound_relative
+        unit: state
+        range: [0, 1]
+        resolution: 1
+        state_labels: {0: quiet, 1: loud}
+        spike: null
+        calibration: none
+        may_claim: [sound_relative]

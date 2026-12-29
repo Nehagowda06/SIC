@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from pathlib import Path
 
 import uvicorn
 
@@ -56,7 +57,8 @@ def main() -> int:
     app = create_app(where, policy, chain, load_scenarios(args.config_dir),
                      passcode=demo.passcode() if args.demo else os.environ.get("COPILOT_PASSCODE"), demo=args.demo,
                      controls=load_demo(args.config_dir), relay_token=os.environ.get("COPILOT_RELAY_TOKEN"),
-                     kpis=load_kpis(args.config_dir), eval_dir=args.eval_dir, boards=boards)
+                     kpis=load_kpis(args.config_dir), eval_dir=args.eval_dir, published=Path(config_dir(args.config_dir)).parent / "results" / "kpi.json",
+                     boards=boards)
     # Browsers hold the live stream open, so do not wait for them when stopping.
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning", timeout_graceful_shutdown=1)
     return 0

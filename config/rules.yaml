@@ -15,6 +15,8 @@ max_recommendations: 3
 certainty:
   fairly_from: 0.15  # chance of a wrong sensor from which we say "fairly sure"
   unsure_from: 0.4   # ...and "not sure". No advice, no offer and no Auto rests on such a reading
+  try_until: 0.7     # below this chance, Auto acts on the network's best guess, and stops when the room does not follow
+  keep_until: 0.9    # and goes on below this one while the room follows: a sensor that reacts to the cooling works
   wide: 2.5          # also "fairly sure" when the range is this many times wider than the datasheet's own
 
 conditions:

@@ -27,7 +27,7 @@ All of them must be on the **same Wi-Fi**. Many venue networks stop devices from
 - **A screen.** The Pi 4 sends its picture only through micro HDMI, never through USB-C. Without an HDMI cable, use a phone or a laptop as the screen.
 - **A buzzer** on a small board with 3 pins (3 more female to female wires). Without one, plug a small speaker into the Pi's headphone jack. With neither, a gas alert shows on the web pages but makes no sound, so it then depends on the web server.
 
-A board with a small silver can and the pins `AO DO GND VCC` is a **sound sensor**. It listens and cannot make a sound, so it is not a buzzer.
+A board with a small silver can and the pins `AO DO GND VCC` is a **sound sensor**. It listens and cannot make a sound, so it is not a buzzer. It can be added as a sensor, see below.
 
 ## Wiring
 
@@ -51,6 +51,7 @@ To print it, use [wiring.pdf](wiring.pdf). **Unplug the Pi first.** Pin 1 is at 
 | Buzzer `VCC` or `+` | Pin 17 (3.3 V) |
 | Buzzer `GND` or `-` | Pin 25 (ground) |
 
+- **Optional: the sound sensor** (the board with the silver can). `VCC` or `+` to pin 17 (3.3 V, **never 5 V**), `GND` to pin 20, `DO` to pin 16 (GPIO 23). Then remove the `#` before `sound-1` and the lines below it in `config/inventory.yaml`. It only tells loud from quiet, and records nothing. We have not tried it.
 - **Never connect the MQ-2's `DO` straight to the Pi.** It can carry 5 V, and more than 3.3 V damages the Pi. With three equal 10 kΩ resistors as shown, the Pi gets at most about 3.4 V. Check that all three have the same colour bands (brown, black, orange; or brown, black, black, red, brown). If you have a multimeter, check that the point between the resistors reads between 2 and 3.4 V in clean air before you connect it to pin 12.
 - The labels and their order differ between boards. Go by the labels, not the position.
 - A bare buzzer with two legs may draw more current than a Pi pin can give. Take one on a board.
@@ -115,8 +116,8 @@ If most readings fail, use shorter wires, seat the plugs firmly, and power the m
 ## Connect the screens
 
 1. On the laptop, open `http://<the Pi's address>:8000/dashboard/`. The passcode is in `.env` on the Pi. `hostname -I` on the Pi prints its address.
-2. Choose **Manager**, **Where readings come from**, and choose **Real sensors** for **Flat 101**. Every home starts on the on-screen demo.
-3. Choose **Screens**, and make a code for each flat.
+2. Choose **Manager**, **Modes**, and choose **Real sensors** for **Flat 101**. Every home starts on the on-screen demo.
+3. Choose **Tenants**, and make a code for each flat.
 4. Open `http://<the Pi's address>:8000/` on each phone or browser and type the code of its flat. Only Flat 101 has real sensors.
 
 A screen stays connected after a restart.
@@ -134,7 +135,7 @@ Then the online screens of Flat 101 show the real sensors, from anywhere. The Pi
    ```
 
 3. Run `bash deploy/setup.sh 4` again, then `sudo reboot`.
-4. On the online dashboard, open **Where readings come from** and choose **Real sensors** for Flat 101. It takes up to a minute.
+4. On the online dashboard, open **Modes** and choose **Real sensors** for Flat 101. It takes up to a minute.
 
 Two homes on Live need two Pis with their own sensors. On the second Pi, add `--as flat-102` after `--home flat-101` in `deploy/copilot-relay.service` before you run the setup. **Anyone with the online link can see these readings.**
 
