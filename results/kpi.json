@@ -1,6 +1,6 @@
 {
- "run_id": "20261229-044201",
- "created_utc": "2026-12-29T04:42:01+00:00",
+ "run_id": "20261229-091434",
+ "created_utc": "2026-12-29T09:14:34+00:00",
  "origin": "sim",
  "provider": "own",
  "model": "own",
@@ -294,38 +294,38 @@
    }
   },
   "recommendation_validity": {
-   "shown": "97.8%",
+   "shown": "100%",
    "why_not": null,
-   "met": false,
+   "met": true,
    "detail": {
     "systems": {
      "C1": {
-      "rate": 0.9778,
+      "rate": 1.0,
       "interval": [
-       0.9231,
+       1.0,
        1.0
       ],
-      "out_of": 90,
+      "out_of": 82,
       "by_fault": {
        "clean": 1.0,
-       "dropped": 0.9375,
-       "aged": 0.9375,
+       "dropped": 1.0,
+       "aged": 1.0,
        "spike": 1.0,
        "stuck": 1.0,
        "offset": 1.0
       }
      },
      "C2": {
-      "rate": 0.9778,
+      "rate": 1.0,
       "interval": [
-       0.9231,
+       1.0,
        1.0
       ],
-      "out_of": 90,
+      "out_of": 82,
       "by_fault": {
        "clean": 1.0,
-       "dropped": 0.9375,
-       "aged": 0.9375,
+       "dropped": 1.0,
+       "aged": 1.0,
        "spike": 1.0,
        "stuck": 1.0,
        "offset": 1.0
@@ -451,7 +451,7 @@
    }
   },
   "response_cost": {
-   "shown": "3.3 s median, 17.3 s P95",
+   "shown": "2.2 s median, 8.4 s P95",
    "why_not": null,
    "met": null,
    "detail": {
@@ -470,7 +470,7 @@
    }
   },
   "edge_response": {
-   "shown": "216 ms median, 224 ms P95, 0 of 20 missed",
+   "shown": "211 ms median, 231 ms P95, 0 of 20 missed",
    "why_not": null,
    "met": true,
    "detail": {
@@ -478,18 +478,18 @@
     "missed": 0,
     "interval_s": 1.0,
     "from_first_reading_ms": {
-     "median": 216,
-     "p95": 224,
-     "max": 227
+     "median": 211,
+     "p95": 231,
+     "max": 231
     },
     "from_release_ms": {
      "median": 792,
-     "p95": 1170,
-     "max": 1197
+     "p95": 1163,
+     "max": 1203
     },
     "false_alerts": 0,
     "hours": 10.0,
-    "note": "From the first reading past the level. From the release itself, with the wait for that reading: 792 ms median, 1170 ms P95. The time a real sensor needs to react to gas is not included."
+    "note": "From the first reading past the level. From the release itself, with the wait for that reading: 792 ms median, 1163 ms P95. The time a real sensor needs to react to gas is not included."
    }
   },
   "safety_independence": {
@@ -498,7 +498,7 @@
    "met": true,
    "detail": {
     "passed": true,
-    "seconds_from_injection": 1.14
+    "seconds_from_injection": 1.2
    }
   },
   "fault_flags": {
@@ -582,13 +582,13 @@
    }
   },
   "closed_loop": {
-   "shown": "8 of 9 noticed, after 20 min. 0 false alarms",
+   "shown": "9 of 9 noticed, after 19 min. 0 false alarms",
    "why_not": null,
-   "met": false,
+   "met": true,
    "detail": {
     "broken": 9,
-    "noticed": 8,
-    "minutes_until_noticed": 20.0,
+    "noticed": 9,
+    "minutes_until_noticed": 19,
     "working": 9,
     "false_alarms": 0
    }

@@ -33,6 +33,7 @@ Qwen3.5-0.8B, an open model, trained on 6,624 examples that we made. It only wor
 ### 3. The program itself
 
 - **More than 500 automatic tests** cover every check, every rule, the gas alarm and who may see what.
+- **New sessions after a fix:** two goals we had missed (advice, broken air conditioners) were fixed, and tried again on simulated sessions we had not used before. All 336 pieces of advice were right, all 24 broken air conditioners were noticed, and 24 working ones gave no false alarm.
 - **6 virtual boards** were run against the app: every sensor arrived, and the relays switched.
 - **The online version** was tested with a tenth of a processor and 512 MB of memory. It used about 180 MB and answered in less than 0.1 s.
 - **Not tested yet:** a real Raspberry Pi with real sensors, and answers rated by people.

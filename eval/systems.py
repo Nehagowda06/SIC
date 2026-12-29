@@ -37,14 +37,17 @@ def _baseline(world: World, name: str, provider: LLMProvider, request: LLMReques
     """One repair after a badly formed reply, exactly as our own pipeline does."""
     started, claims, tries = time.perf_counter(), None, 0
     while claims is None and tries < 2:
-        text = provider.generate(request).text
+        try:
+            text = provider.generate(request).text
+        except ProviderError:             # the same as for ours: no answer in time is a failed one
+            break
         tries += 1
         try:
             claims = CopilotResponse.model_validate_json(text).claims
         except ValidationError as e:
             request = repair_request(request, text, str(e)[:300])
     said = [_said(world, c, c.text, known) for c in claims or []]
-    return Answer(name, said, tries == 1, claims is not None, (time.perf_counter() - started) * 1000)
+    return Answer(name, said, tries == 1 and claims is not None, claims is not None, (time.perf_counter() - started) * 1000)
 
 
 def _gated(world: World, name: str, result: GateResult, known: dict[str, Cited], **kw) -> Answer:

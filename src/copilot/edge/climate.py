@@ -44,6 +44,22 @@ class Status:
     reason: str | None = None
 
 
+@dataclass
+class _Try:
+    """How long equipment has run, and how far the room moved the right way in that time. Pauses do not count."""
+
+    doing: str
+    at: float               # when it last started, or stopped
+    then: float             # the temperature when it last started
+    on: bool = True
+    now: float = 0.0        # moved since it last started
+    ran: float = 0.0        # the same two, for the times before
+    moved: float = 0.0
+
+    def ran_by(self, now_s: float) -> float:
+        return self.ran + (now_s - self.at if self.on else 0.0)
+
+
 class Thermostat:
     def __init__(self, config: ControlConfig, driver):
         self.config, self.driver = config, driver
@@ -51,7 +67,7 @@ class Thermostat:
         self._sent: Doing | None = None        # None: we have never told it anything
         self._sent_at = self._started_at = float("-inf")
         self._failed_at = float("-inf")
-        self._since: tuple[str, float, float] | None = None     # (doing, when, temperature then)
+        self._try: _Try | None = None
 
     def update(self, target: float | None, temp: float | None, gas: bool, now_s: float, why: str | None = None) -> Status | None:
         """Call about once a second. Returns the new status when it changed, else None. `why` comes from Auto."""
@@ -67,16 +83,25 @@ class Thermostat:
 
     def _helps(self, s: Status, now_s: float) -> bool:
         """Did the room follow? Only the temperature can tell: equipment that hums may still do nothing."""
-        if s.doing not in ("cooling", "heating") or s.temp_c is None or abs(s.temp_c - s.target_c) <= NEAR_C:
-            self._since = None
+        within, t = self.config.helps_within_s, self._try
+        if s.doing not in ("cooling", "heating") or s.temp_c is None:
+            if t and t.on:                      # a pause. Auto makes short ones while it doubts a reading.
+                t.on, t.ran, t.moved, t.at = False, t.ran_by(now_s), t.moved + t.now, now_s
+            elif t and now_s - t.at >= within:
+                self._try = None
             return True
-        if self._since is None or self._since[0] != s.doing:
-            self._since = s.doing, now_s, s.temp_c
-        _, since, then = self._since
-        if (then - s.temp_c if s.doing == "cooling" else s.temp_c - then) >= HELPED_C:
-            self._since = s.doing, now_s, s.temp_c
+        if abs(s.temp_c - s.target_c) <= NEAR_C:
+            self._try = None
             return True
-        return now_s - since < self.config.helps_within_s
+        if t is None or t.doing != s.doing:
+            t = self._try = _Try(s.doing, now_s, s.temp_c)
+        elif not t.on:
+            t.on, t.at, t.then = True, now_s, s.temp_c
+        t.now = t.then - s.temp_c if s.doing == "cooling" else s.temp_c - t.then
+        if t.moved + t.now >= HELPED_C:
+            self._try = _Try(s.doing, now_s, s.temp_c)
+            return True
+        return t.ran_by(now_s) < within
 
     def _decide(self, target: float | None, temp: float | None, gas: bool, now_s: float) -> Status:
         if gas:

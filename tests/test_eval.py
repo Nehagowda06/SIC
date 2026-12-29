@@ -5,6 +5,7 @@ import json
 import pytest
 
 from copilot.llm import RawResult
+from copilot.llm.http import ProviderError
 from eval import more, privacy, standalone, systems
 from eval.run import interval, pct, rate, read
 from eval.scorer import Score, Truth, score
@@ -68,6 +69,15 @@ def test_on_clean_data_every_system_is_right(world, policy):
 
 def test_a_spike_fools_the_model_alone_but_not_the_evidence_pack(world, policy):
     assert rates(world("spike"), policy, "unsupported") == {"A": 1, "B": 1, "C1": 0, "C2": 0}
+
+
+def test_a_model_that_does_not_answer_in_time_has_failed_and_the_run_goes_on(world):
+    class Slow(Naive):
+        def generate(self, request):
+            raise ProviderError("no answer within 120 s")
+    w = world()
+    for a in (*systems.ours(w, Q["ask"], Slow()), systems.direct(w, Q["ask"], Slow()), systems.retrieval(w, Q["ask"], Slow())):
+        assert not a.first_pass_ok and not a.schema_ok
 
 
 def test_a_silent_sensor_must_be_admitted(world, policy):

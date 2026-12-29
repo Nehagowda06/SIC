@@ -13,7 +13,7 @@ Team AVEXA, Samsung SIC hackathon. This file is the source of truth for the proj
 | Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. **Four sources of readings for each home** (section 2) and the **container for the online version** work too. Since 2026-12-27 it is online: https://avexa-copilot.onrender.com. **Virtual Raspberry Pi 4 boards** (`lab/`), offers that the tenant allows, and a week of room history were added after that. All six were opened through their public links on 2026-12-28 and run against the app on a laptop: every sensor arrived, and relays switched after a yes. **Our own network says how sure we are of each reading, and tenants can turn on Auto** (both 2026-12-28). On the same day the dashboard was cut from 12 pages to 7, and 8 KPIs about the whole system were added. |
 | Hardware kit | **Seen in the team's photos, 2026-12-25:** Raspberry Pi 4 Model B (4 GB), DHT11 module on 3 wires, Waveshare 800 × 480 HDMI touchscreen (LCD), 32 GB microSD card. **From the lab's stock list, 2026-12-26, we took one MQ-2 module,** plus resistors, a breadboard and wires. **We have no buzzer and no HDMI cable:** the board we got as a buzzer is a sound sensor. It is on the virtual kit, and not yet on the real one. So the Pi is set up over Wi-Fi, any browser is its screen, and the alarm sound goes to the headphone jack. The list has no ADC or camera. `config/inventory.yaml` and `deploy/README.md` cover the parts. They were rehearsed on a laptop with stand-ins for the wires. Nothing of ours has run on the Pi yet. |
 | LLM | **Our own model is trained and answers in the app on a laptop,** with simulated sensors. On 120 questions about homes it had not seen, every answer had the right format, the gate stopped no statement, and it gave 97% of the facts we wanted (`training/README.md`). Not run on the Pi. No hosted model has been tried. |
-| Results | **25 KPIs, measured on simulated sensors with real answers of our own model** (`KPIS.md`). 17 of 20 goals are met. Not met: numbers when a sensor lies unnoticed (50.5%), advice (97.8%, always when that room's sensor was silent), and one of nine broken air conditioners. Nothing has been measured with real sensors, and nobody has rated an answer. |
+| Results | **25 KPIs, measured on simulated sensors with real answers of our own model** (`KPIS.md`). 19 of 20 goals are met. Not met: numbers when a sensor lies unnoticed (50.5%). Advice and broken air conditioners were fixed on 2026-12-29, and then also held on 12 new simulated sessions (336 pieces of advice, 24 broken air conditioners). Nothing has been measured with real sensors, and nobody has rated an answer. |
 
 Known weaknesses, found by our own tests:
 
@@ -88,7 +88,7 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 - **Messages are not questions.** A tenant sends one on purpose, and it carries the readings of that moment. Notes between staff never reach the tenant.
 - A gas alert or a reported smell in any home shows on every dashboard page.
 - **The same trouble in two or more homes at once** is said on the Homes page, because its cause is then often outside them.
-- **Equipment that runs without helping** is said to the tenant and the manager (`policy/needs.py`, `NO_HELP`).
+- **Equipment that runs without helping** is said to the tenant and the manager (`policy/needs.py`, `NO_HELP`). Only the time it really ran counts, so Auto's short pauses do not hide it.
 - **New tenant** deletes the last tenant's questions, messages, photos, preferences and set temperatures, and disconnects their screens. The manager types the home's name to confirm.
 - The look follows common smart-home panels. No other company's logo, product name, icon or font is used: we drew the icons.
 - **An alert tells the tenant what to do and the manager what is happening.** The safety steps show in the home only. The dashboard gives the home, the room, the time and what the sensor did (`policy/hazard.py`, `what_happened`).
@@ -475,6 +475,7 @@ A set temperature may only be told as "is set to". "I set it to 24 °C" would cl
 `rules.yaml` decides which actions are allowed in the current state. The LLM picks from that set, orders them for the occupant's profile and words them. It cannot invent an action.
 
 - Each condition also lists what to `avoid`: no fan in a stuffy room that is already too cold.
+- An action can name a quantity that `must_know`: no fan in a room whose temperature is not known, unless the person says they feel hot.
 - How a person feels outranks the range they saved (`outranks_range`). If someone says "too hot" at 20 °C, cooling is allowed.
 
 - "Open a window" always carries the caveat that outdoor conditions are not measured.

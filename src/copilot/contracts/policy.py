@@ -115,6 +115,7 @@ class Action(_Strict):
     text: str
     terms: list[str] = []       # words that name this action's equipment
     requires: str | None = None # equipment the profile must list
+    must_know: str | None = None # not suggested while this is unknown in the room, unless a person says how they feel
     caveat: str | None = None
 
 
