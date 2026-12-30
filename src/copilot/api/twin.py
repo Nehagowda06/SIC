@@ -17,7 +17,8 @@ from .service import EdgeNotReady
 # Every class here exists in Brick 1.4.4 (tests/test_work.py has the list we checked). Brick has no class for a dehumidifier
 # or a fan that brings fresh air in, so those get the nearest broader one. A gas sensor that cannot name a gas is a Gas_Sensor.
 POINT = {"air_temperature": "Air_Temperature_Sensor", "relative_humidity": "Relative_Humidity_Sensor", "co2": "CO2_Level_Sensor",
-         "pm25": "PM2.5_Level_Sensor", "gas_response_ratio": "Gas_Sensor", "gas_threshold_output": "Gas_Sensor"}
+         "pm25": "PM2.5_Level_Sensor", "gas_response_ratio": "Gas_Sensor", "gas_threshold_output": "Gas_Sensor",
+         "electricity_used": "Electrical_Energy_Usage_Sensor"}
 AIR = {"supply": "Supply_Air_Temperature_Sensor", "supply_set": "Supply_Air_Temperature_Setpoint", "outdoor": "Outside_Air_Temperature_Sensor",
        "mixed": "Mixed_Air_Temperature_Sensor", "return": "Return_Air_Temperature_Sensor", "fan": "Fan_On_Off_Status", "cooling": "Valve_Command",
        "heating": "Valve_Command", "damper": "Damper_Position_Command", "occupied": "Occupancy_Status"}
@@ -60,10 +61,11 @@ def brick(building: Building) -> str:
             continue
         for zone_id, z in inv.zones.items():
             thing(f"{home}.{_local(zone_id)}", "Room", z.label, isPartOf=home)
+        meters = {m.channel_id: "Building_Electrical_Meter" if m.shared else "Electrical_Meter" for m in inv.meters}
         air = {channel: (u.unit_id, AIR[point]) for u in inv.air_units for point, channel in u.points.items()}
         for d in inv.devices:
             room = f"{home}.{_local(d.zone_id)}"
-            thing(f"{home}.{_local(d.device_id)}", "Sensor_Equipment", d.model, hasLocation=room)
+            thing(f"{home}.{_local(d.device_id)}", next((meters[c.channel_id] for c in d.channels if c.channel_id in meters), "Sensor_Equipment"), d.model, hasLocation=room)
             for c in d.channels:
                 unit, kind = air.get(c.channel_id, (d.device_id, POINT.get(c.measurand, "Sensor")))
                 thing(f"{home}.{_local(c.channel_id)}", kind, c.channel_id, isPointOf=f"{home}.{_local(unit)}", hasLocation=room)
