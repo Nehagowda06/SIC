@@ -1,0 +1,108 @@
+{
+  "measured_on": "simulated sensors, no language model",
+  "seeds": [
+    100,
+    119
+  ],
+  "runs": 200,
+  "noticed": 0.995,
+  "first_cause_right": 0.975,
+  "before": 0.4,
+  "by_verdict": {
+    "likely": {
+      "right": 175,
+      "of": 179
+    },
+    "possible": {
+      "right": 20,
+      "of": 20
+    }
+  },
+  "orders_in_healthy_homes": 2,
+  "healthy_hours": 20,
+  "cases": {
+    "window open": {
+      "runs": 20,
+      "noticed": 20,
+      "right": 19,
+      "said": {
+        "open_window": 19,
+        "no_effect": 1
+      }
+    },
+    "unit without effect": {
+      "runs": 20,
+      "noticed": 20,
+      "right": 20,
+      "said": {
+        "no_effect": 20
+      }
+    },
+    "thermometer frozen": {
+      "runs": 20,
+      "noticed": 20,
+      "right": 20,
+      "said": {
+        "hangs": 20
+      }
+    },
+    "whole flat heats up": {
+      "runs": 20,
+      "noticed": 19,
+      "right": 19,
+      "said": {
+        "heat_outside": 19
+      }
+    },
+    "loose wire": {
+      "runs": 20,
+      "noticed": 20,
+      "right": 20,
+      "said": {
+        "loose_wire": 20
+      }
+    },
+    "shared supply gone": {
+      "runs": 20,
+      "noticed": 20,
+      "right": 20,
+      "said": {
+        "no_power": 20
+      }
+    },
+    "sensor broken": {
+      "runs": 20,
+      "noticed": 20,
+      "right": 20,
+      "said": {
+        "broken": 20
+      }
+    },
+    "wrong pin": {
+      "runs": 20,
+      "noticed": 20,
+      "right": 20,
+      "said": {
+        "wrong_setup": 20
+      }
+    },
+    "sensor hangs": {
+      "runs": 20,
+      "noticed": 20,
+      "right": 20,
+      "said": {
+        "hangs": 20
+      }
+    },
+    "steady room": {
+      "runs": 20,
+      "noticed": 20,
+      "right": 17,
+      "said": {
+        "steady_room": 17,
+        "hangs": 3
+      }
+    }
+  },
+  "date": "2026-12-30"
+}
