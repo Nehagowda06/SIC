@@ -46,6 +46,7 @@ class Lexicon(_Strict):
     trend_terms: list[str] = []
     follow_up_terms: list[str] = []              # "and", "what about": the question leans on the one before
     advice_terms: list[str] = []
+    manual_terms: list[str] = []                 # "How do I clean the filter?" is for a manual, not for a sensor
     people: list[str] = []                       # "Is my baby okay?" is no question about readings
     rooms: list[list[str]] = []                  # names of rooms a home may have. Each list is one kind of room.
     outside_terms: list[str] = []
