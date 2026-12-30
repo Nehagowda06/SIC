@@ -119,10 +119,10 @@ def _mix(x: Step, d: AirUnitDesign, r: AirUnitRules) -> set[str]:
             out.add("too_little_outdoor_air")
         elif x["damper"] <= d.damper_min + r.valve and share > x["damper"] + r.air_share:
             out.add("too_much_outdoor_air")
-    helps = _helps(x, d, t)
-    if helps is False and x["damper"] > d.damper_min + 0.1:
+    # Not by the limit in the unit's papers: real units in our test did not keep to it.
+    if outdoor > back + t and x["cooling"] > r.valve and x["damper"] > d.damper_min + 0.1:
         out.add("damper_open_in_vain")
-    if helps and x["damper"] <= d.damper_min + r.valve and x["cooling"] > r.valve:
+    if _helps(x, d, t) and x["damper"] <= d.damper_min + r.valve and x["cooling"] > r.valve:
         out.add("damper_not_used")
     return out
 
