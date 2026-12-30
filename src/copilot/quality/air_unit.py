@@ -156,6 +156,11 @@ def _held(stretch: list[Step], test: Callable[[int], bool], r: AirUnitRules) -> 
     return best if len(best) * r.step_min >= r.hold_min else []
 
 
+def judged(found: list[Step], r: AirUnitRules) -> bool:
+    """Did the unit run steadily for long enough that a rule could have been broken?"""
+    return any(len(s) * r.step_min >= r.hold_min for s in _running(found, r))
+
+
 def check(found: list[Step], d: AirUnitDesign, r: AirUnitRules) -> list[Broken]:
     """All signs in this time, the longest first. An empty list means that no rule was broken, not that the unit is fine."""
     longest: dict[str, list[Step]] = {}
@@ -173,7 +178,7 @@ def check(found: list[Step], d: AirUnitDesign, r: AirUnitRules) -> list[Broken]:
             longest["no_heating_coil"] = held
     return sorted((Broken(sign, h[0]["at"], h[-1]["at"] + r.step_min,
                           {k: sum(x[k] for x in h if k in x) / n for k in h[0] if (n := sum(k in x for x in h))})
-                   for sign, h in longest.items()), key=lambda b: b.since - b.until)
+                   for sign, h in longest.items()), key=lambda b: (b.since - b.until, b.sign))
 
 
 def learn(good: Iterable[list[Step]], d: AirUnitDesign, r: AirUnitRules) -> dict[str, Normal | list[Share]]:
@@ -207,4 +212,4 @@ def _usual(values: list[float]) -> tuple[float, float]:
     return usual, sorted(abs(v - usual) for v in values)[int(0.99 * (len(values) - 1))]
 
 
-__all__ = ["Broken", "Step", "check", "learn", "steps"]
+__all__ = ["Broken", "Step", "check", "judged", "learn", "steps"]
