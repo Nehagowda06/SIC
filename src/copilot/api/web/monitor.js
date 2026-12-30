@@ -4,6 +4,7 @@ import { AIR, HomeScene, airOf } from "./home3d.js";
 import { setRows, switchRows } from "./climate.js";
 import { managerPage } from "./messages.js";
 import { OffScreen } from "./offscreen.js";
+import { voice } from "./shared/voice.js";
 import { demoControls } from "./demo.js";
 import { electricity } from "./shared/electricity.js";
 
@@ -360,6 +361,7 @@ function drawWatch() {
     : "The sensors have stopped. Nothing is being measured, and gas is not being watched.";
   if ($("lost").textContent !== text) $("lost").textContent = text;
   $("photo").hidden = health.photos === "off";
+  $("speak").hidden = health.voice !== "on";
   $("online").hidden = !health.hosted;
 }
 
@@ -552,7 +554,9 @@ $("questions").replaceChildren(...ASK.map((q) => h("button", { type: "button", c
 $("photo").append(icon("camera"));
 $("send").append(icon("send"));
 $("smell").append(icon("warning"), "I smell gas or smoke");
-$("smell").addEventListener("click", () => ask("I smell gas or smoke"));
+const talk = voice({ button: $("speak"), note: $("speak-note"), path: () => "api/home/voice", ask: (q) => ask(q),
+  check: (q) => { $("question").value = q; $("question").focus(); } });
+$("smell").addEventListener("click", () => { talk.cancel(); ask("I smell gas or smoke"); });
 $("ask").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("question").value.trim();
