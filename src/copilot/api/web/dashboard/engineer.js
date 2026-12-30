@@ -3,6 +3,7 @@ import { ago, api, clockTime, h, put } from "../shared/dom.js";
 import { at } from "./here.js";
 import { icon, popup, sign } from "../shared/ui.js";
 import { flagLabel } from "./answers.js";
+import { drawAi } from "./upkeep.js";
 
 const $ = (id) => document.getElementById(id);
 const table = (heads, body) => h("table", {}, h("thead", {}, h("tr", {}, heads.map((t) => h("th", { scope: "col" }, t)))), h("tbody", {}, body));
@@ -79,6 +80,7 @@ const RULE = {
 const FROM = { monitor: "Resident", dashboard: "Dashboard", event: "Noticed by itself" };
 
 async function loadAnswers() {
+  await drawAi(RULE);
   const list = await at("api/answers");
   put($("log"), list.length ? list.map((a) => {
     const took = a.latency_ms < 1000 ? `${Math.round(a.latency_ms)} ms` : `${(a.latency_ms / 1000).toFixed(1)} s`;
@@ -132,43 +134,8 @@ $("compare-form").addEventListener("submit", async (e) => {
   } finally { button.disabled = false; }
 });
 
-/* ---------------------------------------------------------------- KPIs */
-const GROUPS = { required: "Asked for in the problem statement", system: "The whole system", proposal: "Promised in our proposal", review: "Added in our design review", added: "Added after research" };
-const SYSTEM = { A: "Model on raw readings", B: "Model on retrieved records", C1: "Model on our evidence pack", C2: "Our full system", T: "Built-in answers, no model" };
-const pct = (x) => (x === null || x === undefined ? "None" : `${(100 * x).toFixed(x === 0 || x === 1 ? 0 : 1)}%`);
-
-function detailView(d) {
-  if (d.systems) {
-    const faults = ["clean", "dropped", "aged", "spike", "stuck", "offset"];
-    return h("div", { class: "scroll" }, table(["System", "Overall", "95% interval", "Out of", ...faults], Object.entries(d.systems).map(([s, v]) => h("tr", {},
-      h("th", { scope: "row" }, SYSTEM[s]), h("td", {}, pct(v.rate)), h("td", {}, v.interval ? v.interval.map(pct).join(" to ") : "None"), h("td", {}, v.out_of), faults.map((f) => h("td", {}, pct(v.by_fault[f])))))));
-  }
-  return h("pre", {}, JSON.stringify(d, null, 1));
-}
-
-const MET = { true: ["check", "right", "Meets its goal"], false: ["warning", "warm", "Does not meet its goal"], null: ["info", "", "No goal, only reported"] };
-async function loadKpis() {
-  const { definitions, run } = await api("api/kpis"), all = Object.entries(definitions);
-  const judged = all.map(([id]) => run?.kpis[id]).filter((v) => v?.shown && v.met !== null), met = judged.filter((v) => v.met).length;
-  put($("kpi-run"), run
-    ? [h("h2", {}, `${met} of ${judged.length} goals met`),
-      h("p", {}, `Measured on ${new Date(run.created_utc).toLocaleDateString()} with ${run.origin === "live" ? "recordings of real sensors" : "simulated sensors"} and `
-        + (run.provider === "template" ? "no language model." : run.provider === "own" ? "real answers of our own fine-tuned model." : `real answers of ${run.model}.`)),
-      h("details", { class: "more" }, h("summary", {}, "Before you read the numbers"), h("ul", {}, run.caveats.map((c) => h("li", {}, c))))]
-    : [h("h2", {}, "Nothing has been measured yet"), h("p", {}, "Run python -m eval.run on this computer, then open this page again.")]);
-  put($("kpi-list"), Object.entries(GROUPS).map(([group, title]) => [h("h2", { class: "group" }, title),
-    h("div", { class: "card" }, all.filter(([, k]) => k.group === group).map(([id, k]) => {
-      const v = run?.kpis[id], [mark, kind, words] = MET[v?.shown ? v.met : null];
-      return h("details", { class: "kpi" },
-        h("summary", {}, v?.shown ? sign(mark, kind) : sign("", "unknown"), h("span", {}, h("b", {}, k.name), h("small", {}, k.question)),
-          h("span", {}, h("span", { class: "value" }, v?.shown ?? "Not measured"), h("small", {}, v?.shown ? `Goal: ${k.target}` : v?.why_not ?? "")), icon("next")),
-        h("div", { class: "how-kpi" }, h("p", {}, v?.shown && h("b", {}, `${words}. `), k.how), h("p", {}, h("b", {}, "See it yourself: "), k.try_it.replaceAll("*", "").replaceAll("`", "")), k.source && h("p", {}, "Source: ", h("a", { href: k.source.url, rel: "noreferrer" }, k.source.name)), v && detailView(v.detail)));
-    }))]));
-}
-
 export const ENGINEER = {
   sensors: ["Sensors", "sensor", "Live values of the last 30 minutes. A tick under a line is a reading that failed a check and is not used.", loadSensors],
-  answers: ["Answers", "list", "Residents' questions are counted here, but their wording stays private.", loadAnswers],
-  compare: ["Answers", "list", "The same model gets the same readings twice: on its own, and with our evidence and checks.", null],
-  kpis: ["KPIs", "chart", "How good is it, really? Open a line to see how it is worked out and every number behind it.", loadKpis],
+  answers: ["AI", "ask", "Residents' questions are counted here, but their wording stays private.", loadAnswers],
+  compare: ["AI", "ask", "The same model gets the same readings twice: on its own, and with our evidence and checks.", null],
 };

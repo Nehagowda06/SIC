@@ -69,7 +69,7 @@ def tries(policy: Policy, folder: Path) -> dict:
         rooms = lambda c, home: [r["label"] for r in c.get(f"/api/home?home={home}").json()["rooms"]]  # noqa: E731
         check("A screen asks for another home", rooms(tenant, b) == rooms(tenant, a) != rooms(other, b))
         for method, path in routes(app):
-            if path.startswith(("/api/building", "/api/overview", "/api/state", "/api/answers", "/api/sensors", "/api/alerts", "/api/kpis", "/api/pairing", "/api/new-tenant")):
+            if path.startswith(("/api/building", "/api/overview", "/api/state", "/api/answers", "/api/ai", "/api/sensors", "/api/alerts", "/api/pairing", "/api/new-tenant")):
                 check(f"A tenant's screen: {method} {path}", tenant.request(method, path, json={}).status_code in (401, 403))
 
         asked = tenant.post("/api/home/ask", json={"question": f"How warm is it near the {SECRET}?"}).json()["ask_id"]

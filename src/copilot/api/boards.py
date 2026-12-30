@@ -63,6 +63,10 @@ class Boards:
         self._lost_at: float | None = None      # since when there is no connection
         self._own, self._said_at, self._heard_self = "", float("-inf"), self._now()
 
+    @property
+    def connected(self) -> bool:
+        return self._client is not None and self._lost_at is None
+
     # ------------------------------------------------------------- messages
 
     def received(self, topic: str, payload: bytes) -> bool:

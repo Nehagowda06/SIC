@@ -1,0 +1,106 @@
+# What can be wrong with the system, for the Engineer pages. The app finds the faults, and this file says how serious each
+# kind is, what usually causes it and what to check, in order.
+#   level 1: people are less protected    2: something does not work    3: a value is in doubt    4: to do when there is time
+# `about: board` replaces the causes for a virtual board, which has no wires.
+edge_stopped:
+  level: 1
+  title: The edge process is not running
+  means: Nothing in this home is measured and its gas alarm cannot sound. The pages show the last thing they heard.
+  causes: [The device has no power, The process stopped or was never started]
+  steps: ["Look at the device: is its power light on?", "On a Raspberry Pi: sudo systemctl status copilot-edge@flat-101 (or another home)", "Read the newest lines: journalctl -u copilot-edge@flat-101 -n 50", "Start it again and wait until this fault goes away"]
+gas_blind:
+  level: 1
+  title: Gas is not being watched
+  means: The gas sensor gives no usable reading, so an alarm may not sound. This says nothing about whether there is gas.
+  causes: [A loose or broken wire, The sensor has no 5 V supply, It is still warming up]
+  steps: [Tell the people in this home that their gas alarm does not work, Check the supply and the signal wire, "Wait for the warm-up, then see that readings arrive on the page Sensors", Note what you did in the service log]
+  board:
+    causes: [The board's page was closed or stopped, The public server between the board and the app is down]
+    steps: [Open the virtual board and press Run, "If it runs, look at the link to the boards on the page System", Or choose another mode for this home]
+burn_in:
+  level: 1
+  title: The gas sensor has not had its first long warm-up
+  means: Until it has been powered for its first 48 hours or so and somebody recorded it, its readings are not used and no gas alert can sound.
+  causes: [The sensor is new, The warm-up was done but not recorded]
+  steps: [Leave the sensor powered for the time in its datasheet, "Record it: python -m copilot.edge burn-in-done"]
+board_silent:
+  level: 2
+  title: The virtual board is not sending
+  means: This home runs on a virtual board, and nothing arrives from it. All its sensors are silent for this one reason.
+  causes: [The board's page was never started or was closed, The public server between the board and the app is down]
+  steps: [Open the virtual board and press Run, "If it runs, look at the link to the boards on the page System", Or choose another mode for this home]
+sensor_silent:
+  level: 2
+  title: A sensor does not answer
+  means: No reading is arriving. Pages and answers say "not known" and never fill the gap.
+  causes: [A loose wire, The sensor has no power, The wrong pin in the inventory file, The sensor is broken]
+  steps: [See on the page Trends when it stopped, "Compare its wiring with the pin under Sensors", Check its supply voltage, Replace the sensor, Note what you did in the service log]
+  board:
+    causes: [The part was switched off or changed on the board]
+    steps: [Look at the part on the virtual board, Stop the board and press Run again]
+out_of_range:
+  level: 2
+  title: Readings outside what the sensor can measure
+  means: The value is impossible for this part, so it is not used.
+  causes: [A wrong or loose wire, The wrong part or range in the inventory file, The sensor is broken]
+  steps: ["Compare the part's marking with its model under Sensors", Check the wiring, Replace the sensor]
+equipment_failed:
+  level: 2
+  title: Equipment does not answer
+  means: The edge process sent a command and it failed. The room is not being cooled, heated or aired.
+  causes: [The equipment has no power, The relay or its wire is loose]
+  steps: [Check that the equipment has power, Check the relay and its wire, Read its history on the page Equipment]
+equipment_no_help:
+  level: 2
+  title: Equipment runs, but the room does not change
+  means: It has run long enough, and the temperature did not follow.
+  causes: [A window or door is open, A dirty filter or too little refrigerant, The temperature sensor is in the wrong place, It is too small for this room]
+  steps: [Ask the tenant about open windows, See on the page Trends whether the temperature moves at all while it runs, Clean the filter, Call the service for the equipment]
+sensor_unsure:
+  level: 3
+  title: Our network doubts a sensor
+  means: The reading does not fit its own past, the other rooms or the equipment. It is still shown, with "not sure", and no advice rests on it.
+  causes: [The sensor is off, Something warm or wet is close to it, The room really did change quickly]
+  steps: [Wait a few minutes if something just changed, "Hold a second thermometer next to it and compare", Move it away from heat and sun, Replace it if it stays wrong]
+stuck:
+  level: 3
+  title: A sensor keeps giving the same value
+  means: The value has not changed for longer than is normal for this part.
+  causes: [The sensor hangs, The room really is that steady]
+  steps: [Breathe on the sensor and see if the value moves, Take its power away for ten seconds, Replace the sensor]
+drift:
+  level: 3
+  title: A sensor may be drifting
+  means: Its values moved slowly away from what they were. One sensor alone cannot tell that from a real slow change.
+  causes: [The sensor is ageing, The room really changed]
+  steps: [Compare it with a second instrument, See on the page Trends when it began, Calibrate or replace the sensor]
+spike:
+  level: 3
+  title: A reading jumped
+  means: The newest reading is far from those before it and is not used. A gas sensor's jump still counts for the alarm.
+  causes: [A loose wire, Electrical noise from a motor or relay]
+  steps: ["Look under Sensors how often it happens", Check the wire, Keep the wire away from motors and relays]
+warming_up:
+  level: 3
+  title: A sensor is warming up
+  means: It was switched on a short time ago. Its readings are not used yet.
+  causes: [The device was just started]
+  steps: [Wait until the warm-up is over]
+clock_wrong:
+  level: 3
+  title: The clock is not set
+  means: Durations are right, but dates and times may be wrong.
+  causes: [The device started without the internet and has no clock of its own]
+  steps: [Connect the device to the internet for a minute, Or add a clock module]
+model_failing:
+  level: 3
+  title: The language model often gives nothing we can show
+  means: Tenants get the built-in answers instead. The gas alarm does not need a model.
+  causes: [The model server is not running, The device has too little memory or is too slow]
+  steps: ["Open an answer on the page AI and read what went wrong", Start llama-server again]
+not_calibrated:
+  level: 4
+  title: A sensor has no calibration
+  means: It works, but only changes can be told from it, not exact amounts.
+  causes: [It was never calibrated]
+  steps: ["Record its value in clean air: python -m copilot.edge calibrate"]

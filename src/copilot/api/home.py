@@ -27,6 +27,9 @@ def _room(zone_id: str, cfg, channels: list[ChannelNow], policy: Policy, profile
     if all(q in values for q in CLIMATE):
         values["heat_index"] = heat_index_c(*(values[q] for q in CLIMATE))
     active = active_conditions(policy.rules, values, profile)
+    # What would be wrong here if the readings we doubt were right.
+    maybe = [x for x in active_conditions(policy.rules, zone_values(channels, zone_id, doubted=True), profile)
+             if x not in active]
     readings = [_reading(c, policy) for c in channels if not c.channel.hazard]
     gas = [c for c in channels if c.channel.hazard]
     open_kinds = {a.kind for a in alerts if a.zone_id == zone_id and a.state == "active"}
@@ -35,7 +38,7 @@ def _room(zone_id: str, cfg, channels: list[ChannelNow], policy: Policy, profile
         "plan": cfg.plan.model_dump() if cfg.plan else None,
         "readings": readings,
         "summary": _summary(values, active, readings, policy),
-        "conditions": active,
+        "conditions": active, "maybe": maybe,
         "gas": ("none" if not gas else "elevated" if "GAS_RESPONSE_ELEVATED" in open_kinds
                 else "unavailable" if "GAS_MONITORING_UNAVAILABLE" in open_kinds else "watching"),
     }
@@ -64,7 +67,11 @@ def _summary(values: dict, active: list[str], readings: list[dict], policy: Poli
         return f"I am not sure about the {' and the '.join(doubted)} here." if doubted else "I cannot tell how this room is right now."
     if "hot_and_humid" in active:
         active = ["hot_and_humid"]          # says both at once
-    parts = [policy.rules.conditions[c].label for c in active] or ["Within your preferred range"]
+    # With a reading missing or in doubt, only the other one may be called within the range.
+    fine = "Within your preferred range"
+    if doubted or unknown:
+        fine = f"The {next(r['label'].lower() for r in readings if r['quantity'] == known[0])} is within your preferred range"
+    parts = [policy.rules.conditions[c].label for c in active] or [fine]
     text = parts[0] + "".join(f", and {p[0].lower()}{p[1:]}" for p in parts[1:]) + "."
     if doubted:
         return f"{text} I am not sure about the {doubted[0]}."

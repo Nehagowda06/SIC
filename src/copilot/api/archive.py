@@ -66,6 +66,11 @@ class Archive:
             log.warning("the history database did not answer (%s)", problem)
             raise Unavailable
 
+    @property
+    def answering(self) -> bool:
+        """Whether the last try worked."""
+        return self._db is not None and time.monotonic() >= self._down_until
+
     def _close(self) -> None:
         if self._db is not None:
             self._db.close()

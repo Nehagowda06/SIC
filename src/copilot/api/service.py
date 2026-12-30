@@ -25,7 +25,7 @@ from copilot.llm.baseline import direct_request
 from copilot.llm.prompt import build_request
 from copilot.policy import Policy
 from copilot.policy.needs import NO_HELP
-from copilot.policy.hazard import reported_smell_text, unwell_text, what_happened
+from copilot.policy.hazard import fire_text, reported_smell_text, unwell_text, what_happened
 from copilot.policy.text import unit_label
 from copilot.store import ApiStore, Clock, utc_now
 
@@ -449,7 +449,7 @@ class Service:
                 "smell": {"id": smell["id"], "ts_utc": smell["ts_utc"]} if smell else None,
                 "sensors": {"total": len(channels), "answering": answering},
                 "rooms": [{"label": r["label"], "zone_id": r["zone_id"], "summary": r["summary"],
-                           "conditions": r["conditions"], "climate": r["climate"],
+                           "conditions": r["conditions"], "maybe": r["maybe"], "climate": r["climate"],
                            "readings": [x for x in r["readings"] if x["quantity"] in home.CLIMATE]} for r in rooms],
                 # Lower comes first. Gas, then blindness, then broken sensors, then people, then comfort.
                 "attention": (0 if gas == "elevated" or smell or waiting else 1 if gas == "unavailable" or not e.running
@@ -681,7 +681,7 @@ class Service:
         return gate(raw.text, r["pack"], self.edge(s).inventory, self.policy)
 
     def _urgent(self, s: ApiStore, pack: EvidencePack) -> str | None:
-        text = reported_smell_text if pack.smell_reported else unwell_text if pack.unwell_reported else None
+        text = fire_text if pack.fire_reported else reported_smell_text if pack.smell_reported else unwell_text if pack.unwell_reported else None
         return text(self.edge(s).inventory.emergency_number) if text else None
 
     def resident_answer(self, ask_id: int) -> dict | None:

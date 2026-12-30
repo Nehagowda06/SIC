@@ -1,9 +1,10 @@
 import { ago, api, clockTime, h, put, withUnit } from "../shared/dom.js";
 import { barButtons, closePopups, icon, sign, toast } from "../shared/ui.js";
-import { climatePlot, shortUnit, sparkline, zoneColour } from "./charts.js";
+import { climatePlot, lineChart, runChart, shortUnit, sparkline, zoneColour } from "./charts.js";
 import { answerView, flagLabel } from "./answers.js";
 import { ENGINEER, fillSensors, sensorRows } from "./engineer.js";
-import { BUILDING, HEALTH, drawHomes, drawModes, messagesChanged, modePill, setUp } from "./building.js";
+import { BUILDING, drawHomes, drawModes, messagesChanged, modePill, setUp } from "./building.js";
+import { UPKEEP, setUpkeep } from "./upkeep.js";
 import { at, choose, homeId, withHome } from "./here.js";
 
 const $ = (id) => document.getElementById(id);
@@ -56,11 +57,14 @@ const PAGES = {
   messages: page(BUILDING.messages, "manager", "messages"),
   modes: page(BUILDING.modes, "manager", "modes"),
   screens: page(BUILDING.screens, "manager", "screens"),
-  health: page(HEALTH, "engineer", "health"),
+  faults: page(UPKEEP.faults, "engineer", "faults"),
+  health: page(UPKEEP.health, "engineer", "health"),
   sensors: page(ENGINEER.sensors, "engineer", "health", ""),
+  trends: page(["Trends", "chart", "Every sensor of this home over time, and when its equipment ran. Point at a graph to read it.", loadGraphs], "engineer", "trends", ""),
+  equipment: page(UPKEEP.equipment, "engineer", "equipment"),
   answers: page(ENGINEER.answers, "engineer", "answers", "How answers were made"),
   compare: page(ENGINEER.compare, "engineer", "answers", "With and without our checks"),
-  kpis: page(ENGINEER.kpis, "engineer", "kpis"),
+  system: page(UPKEEP.system, "engineer", "system"),
 };
 const ROLES = { manager: "Manager", engineer: "Engineer" };
 // With a single home the page about every home would only repeat it.
@@ -78,10 +82,13 @@ function openHome(id, page = "overview") {
 function forget() {
   state = health = null;
   series = {}; lastEventAsk = null; attentionKey = roomsKey = "";
+  graphsAt = 0;
+  put($("graph-list"));
   rows.clear();
   put($("answers"));
 }
 setUp({ openHome, fail: (e) => showError(e) });
+setUpkeep({ openHome, fail: (e) => showError(e) });
 
 function drawSide(id) {
   const menu = menuOf(PAGES[id].role);
@@ -100,7 +107,7 @@ function drawPath() {
   const key = JSON.stringify([id, home.home_id, home.mode]);
   if ($("path").dataset.key === key && $("path").childElementCount) return;
   $("path").dataset.key = key;
-  put($("path"), several() && p.menu !== id && h("a", { class: "pill", href: `#${p.menu}` }, icon("back"), p.menu === "homes" ? "All homes" : "All sensors"),
+  put($("path"), several() && p.menu !== id && ["homes", "health"].includes(p.menu) && h("a", { class: "pill", href: `#${p.menu}` }, icon("back"), p.menu === "homes" ? "All homes" : "All sensors"),
     several() && h("label", { class: "which" }, h("span", { class: "sr" }, "Home"), h("select", { onchange: (e) => openHome(e.target.value, id) },
       byName().map((x) => h("option", { value: x.home_id, selected: x.home_id === home.home_id }, x.label)))),
     home.modes.length > 1 && h("a", { class: "mode-link", href: "#modes", title: "Change the mode" }, modePill(home), "Change"));
@@ -197,6 +204,7 @@ function draw() {
     if (!several()) notice("There is no sensor data yet. Start the edge process, then this page fills in by itself.", true);
     return;
   }
+  if (!$("page-trends").hidden && $("graph-list").dataset.key?.split(" ")[0] !== homeId() && !graphsAt) loadGraphs().catch(showError);
   if (!$("page-sensors").hidden) drawReadings();
   if (!$("page-overview").hidden) {
     drawAttention();
@@ -369,6 +377,30 @@ function drawSparks() {
     row.spark = next;
   }
 }
+// Large graphs, one for each quantity, with every room of the home in it.
+const SPANS = [[600, "10 minutes"], [3600, "1 hour"], [21600, "6 hours"]];
+let span = 600, graphsAt = 0;
+async function loadGraphs() {
+  put($("graph-tabs"), SPANS.map(([s, label]) => h("button", { type: "button", "aria-pressed": String(s === span), onclick: () => { span = s; loadGraphs().catch(showError); } }, label)));
+  if (!state) return;
+  const home = homeId(), asked = span, channels = state.channels;
+  graphsAt = Date.now();
+  const [ran, ...data] = await Promise.all([api("api/building/equipment"), ...channels.map((c) => at(`api/series?window_s=${asked}&channel_id=${encodeURIComponent(c.channel_id)}`))]);
+  const units = ran.find((x) => x.home_id === home)?.equipment ?? [];
+  if (home !== homeId() || asked !== span || $("graph-list").matches(":hover, :focus-within") && $("graph-list").dataset.key === `${home} ${asked}`) return;
+  $("graph-list").dataset.key = `${home} ${asked}`;
+  const zones = state.zones.map((z) => z.zone_id);
+  put($("graph-list"), [...new Set(channels.map((c) => c.quantity))].map((quantity) => {
+    const lines = channels.map((c, i) => ({ label: c.zone_label, channel: c, colour: zoneColour(zones.indexOf(c.zone_id)), data: data[i] })).filter((l) => l.channel.quantity === quantity);
+    const c = lines[0].channel, failed = lines.reduce((n, l) => n + l.data.points.filter((p) => p.v === null || p.q === "invalid").length, 0);
+    const band = profile && { air_temperature: [profile.temp_min_c, profile.temp_max_c], relative_humidity: [profile.rh_min_pct, profile.rh_max_pct] }[quantity];
+    return h("div", { class: "card" }, h("h2", {}, c.label, c.unit && h("small", {}, `, ${c.unit}`)),
+      h("ul", { class: "legend" }, lines.map(({ label, channel, colour }) => h("li", {}, h("i", { style: `background:${colour}` }), label, h("b", {}, channel.value === null ? "Not known" : channel.state_label ?? withUnit(channel.value, channel.decimals, shortUnit(channel)))))),
+      lineChart(lines, asked, band),
+      h("p", { class: "quiet" }, [band && "Green: the range the tenant likes.", c.alarm && `Dashed red line: a gas alert starts ${c.alarm.direction} ${c.alarm.trigger}.`,
+        failed ? `${failed} ${failed === 1 ? "reading" : "readings"} failed a check and ${failed === 1 ? "is" : "are"} not used: the ticks at the bottom.` : "No reading failed a check."].filter(Boolean).join(" ")));
+  }), units.length > 0 && h("div", { class: "card" }, h("h2", {}, "When the equipment ran"), runChart(units.map((q) => ({ label: `${q.zone_label}, ${q.label}`, colour: zoneColour(zones.indexOf(q.zone_id)), runs: q.runs })), asked)));
+}
 async function refresh() {
   if (!state || document.hidden || $("app").hidden) return;
   if (!$("page-overview").hidden) loadOverview().catch(showError);
@@ -426,3 +458,13 @@ async function loadAlerts() {
 /* ---------------------------------------------------------------- start */
 start().catch((e) => { $("signin").hidden = false; $("signin-error").textContent = e.message; });
 setInterval(() => refresh().catch(() => {}), 10000);
+let turns = 0;
+setInterval(() => {        // the lists of the Engineer keep up by themselves, but never under somebody's hand
+  turns += 1;
+  const id = building && !document.hidden && !$("app").hidden && current();
+  if (id === "health" && turns % 4) return;       // counting an hour of readings is the most work: once a minute
+  if (id in UPKEEP && !document.querySelector("dialog[open]") && !$(`page-${id}`).matches(":focus-within")) PAGES[id].load().catch(() => {});
+}, 15000);
+setInterval(() => {        // 10 minutes: new lines every 6 s. 1 hour: every 36 s
+  if (state && !document.hidden && !$("app").hidden && !$("page-trends").hidden && Date.now() - graphsAt >= span * 10) loadGraphs().catch(() => {});
+}, 2000);

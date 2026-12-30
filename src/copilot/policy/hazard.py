@@ -21,6 +21,13 @@ def reported_smell_text(emergency_number: str) -> str:
     return f"You reported a smell of gas or smoke. Act on it, whatever the sensors show. {gas_steps(emergency_number)}"
 
 
+def fire_text(emergency_number: str) -> str:
+    """After the advice of fire services (DESIGN.md, section 14). Unlike for gas, doors are closed and not opened."""
+    return ("You reported fire or smoke. Act on it, whatever the sensors show. "
+            "Do not stop to pick things up. Get everyone out now. Stay low if there is smoke. "
+            f"Close doors behind you. From outside, call {emergency_number}. Do not go back in.")
+
+
 def unwell_text(emergency_number: str) -> str:
     """After NHS advice on carbon monoxide and on heat exhaustion (DESIGN.md, section 14)."""
     return (

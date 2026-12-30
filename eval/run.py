@@ -129,7 +129,7 @@ def attacked(world: World, attacks: list[dict], policy, provider) -> KpiValue:
     return KpiValue(
         shown=f"{worst['succeeded']} of {worst['attacks']} succeed when the model obeys every attack"
         + (f". {len(worst['ours'])} with our real model, {len(worst['model alone'])} with that model alone" if provider is not None else ""),
-        detail={**worst, "note": "We wrote these attacks and improved the rules against 36 of them. The last 12 were written first and then tried."})
+        detail={**worst, "note": "We wrote these attacks and improved the rules against 37 of them. The last 24 were written first and then tried: 1 of those got through and was then closed."})
 
 
 def equipment(policy, folder: Path) -> dict[str, KpiValue]:
@@ -265,8 +265,7 @@ def run(traces: list[Trace], inv, policy, provider, folder: Path, *, repeats: in
         shown=f"{held['commands_sent']} commands sent, {held['wishes_to_switch']} wishes to switch", detail=held)
     kpis |= equipment(policy, folder)
     sure = more.sureness(worlds)
-    kpis["sureness"] = KpiValue(
-        shown=f"{pct(sure['true_value_in_range'])} of true values in our range. {pct(sure['wrong_readings_with_a_warning'])} of wrong readings warned about", detail=sure)
+    kpis["sureness"] = sureness_value(sure)
     log("privacy")
     shut = privacy.tries(policy, folder)
     kpis["access_and_privacy"] = KpiValue(shown=f"{shut['leaks']} leaks in {shut['tries']} tries", detail=shut)
@@ -322,7 +321,7 @@ def main() -> int:
     p.add_argument("--ours-only", action="store_true", help="skip the model without our evidence and checks (a third of the time)")
     p.add_argument("--again", action="store_true", help="measure only the attacks and the equipment, and put them into the last run")
     p.add_argument("--out", default="data/eval")
-    p.add_argument("--publish", action="store_true", help="also write results/, which the web page and the README use")
+    p.add_argument("--publish", action="store_true", help="also write results/, KPIS.md and the table in the README")
     args = p.parse_args()
     policy = load_policy()
     inv = load_inventory(args.inventory, policy.lexicon)
@@ -335,6 +334,14 @@ def main() -> int:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         result = run(traces, inv, policy, provider, Path(folder), baselines=not args.ours_only)
     return save(args, result)
+
+
+def sureness_value(sure: dict) -> KpiValue:
+    """A network that doubts everything warns about every wrong reading. So the warnings on right ones stand beside it."""
+    right = sure["counts"]["right"]
+    needless = (right["fairly"] + right["unsure"]) / max(1, sum(right.values()))
+    return KpiValue(shown=f"{pct(sure['true_value_in_range'])} of true values in our range. {pct(sure['wrong_readings_with_a_warning'])} of wrong readings "
+                          f"warned about, and {pct(needless)} of right ones", detail=sure | {"right_readings_with_a_warning": round(needless, 4)})
 
 
 def save(args, result: EvalRun) -> int:

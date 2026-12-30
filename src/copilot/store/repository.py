@@ -244,6 +244,25 @@ class Store:
     def climate_log(self, limit: int = 50) -> list[dict]:
         return [dict(r) for r in self.db.execute("SELECT * FROM climate_log ORDER BY id DESC LIMIT ?", (limit,))]
 
+    def equipment_log(self, table: str, id_: str, since_utc: str) -> list[dict]:
+        """What a room's control (`climate_log`) or a switch (`switch_log`) did since a moment, oldest first, and the last thing before it."""
+        column = {"climate_log": "zone_id", "switch_log": "switch_id"}[table]
+        return [dict(r) for r in self.db.execute(
+            f"SELECT * FROM {table} WHERE {column} = ? AND id >= COALESCE((SELECT MAX(id) FROM {table} WHERE {column} = ? AND ts_utc < ?), 0)"
+            " ORDER BY id", (id_, id_, since_utc))]
+
+    def flag_counts(self, channel_id: str, boot_id: str, since_ns: int) -> dict[str, int]:
+        """Which checks this channel's readings failed since a moment, and how often. Only failures that make a reading unusable."""
+        bad = ",".join(f"'{f.value}'" for f in INVALIDATING)
+        return dict(self.db.execute(
+            "SELECT f.flag, COUNT(*) FROM observations o JOIN quality_flags f ON f.observation_id = o.id"
+            f" WHERE o.channel_id = ? AND o.boot_id = ? AND o.mono_ns >= ? AND f.flag IN ({bad}) GROUP BY f.flag ORDER BY 2 DESC",
+            (channel_id, boot_id, since_ns)).fetchall())
+
+    def newest_observation(self) -> int:
+        """Rows are never deleted, so this is also how many there are."""
+        return self.db.execute("SELECT COALESCE(MAX(id), 0) FROM observations").fetchone()[0]
+
     def switch_wishes(self) -> dict[str, bool]:
         """Switch -> on or off, as a person asked. One nobody has touched is not in it."""
         return {r["switch_id"]: bool(r["on_"]) for r in self.db.execute(

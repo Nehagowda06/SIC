@@ -273,3 +273,44 @@ def test_the_next_question_is_not_bent_by_one_we_could_not_take(build, history):
     history.rooms()
     pack = build("And the bedroom?", earlier=build("Tell me a joke"))
     assert "off_topic" not in pack.must_abstain_on and any(i.quantity == "air_temperature" for i in pack.items)
+
+
+def test_a_leap_in_the_last_minute_is_not_told_as_the_opposite_trend():
+    from copilot.evidence.derive import Window, trend
+
+    old, low, high = 3260.0, 700.0, 3270.0
+    points = [(t, old if t < 600 else low if t < 1770 else high) for t in range(0, 1800, 5)]
+    assert trend(Window(points=points), 50)[1] == "no_clear_trend"
+    settled = [(t, old if t < 600 else low) for t in range(0, 1800, 5)]
+    assert trend(Window(points=settled), 50)[1] == "falling"
+
+
+def test_every_known_emergency_gets_its_fixed_steps_and_ordinary_questions_do_not(inv, policy):
+    from pathlib import Path
+
+    import yaml
+
+    from copilot.evidence.router import route
+    cases = yaml.safe_load((Path(__file__).parent / "fixtures" / "emergencies.yaml").read_text(encoding="utf-8"))
+    wrong = []
+    for kind, questions in cases.items():
+        for q in questions:
+            urgent = {policy.lexicon.occupant_reports[x].urgent for x in route(q, inv, policy.lexicon).reports} - {None}
+            if (kind not in urgent) if kind != "neither" else urgent:
+                wrong.append((kind, q))
+    assert wrong == []
+
+
+def test_a_fire_gets_other_steps_than_a_smell_of_gas(build, history):
+    from copilot.policy.hazard import fire_text, reported_smell_text
+    history.rooms()
+    pack = build("The curtain is on fire")
+    assert pack.fire_reported and pack.smell_reported and pack.fixed_steps and pack.allowed_actions == []
+    assert "Close doors" in fire_text("112") and "Open doors" in reported_smell_text("112")
+
+
+@pytest.mark.parametrize("question", ["Is my baby okay?", "Tell me a joke", "அம்மா எங்கே"])
+def test_what_we_do_not_understand_is_answered_with_the_number_to_call(build, history, inv, question):
+    history.rooms()
+    pack = build(question)
+    assert [i.quantity for i in pack.items] == ["off_topic"] and f"call {inv.emergency_number}" in pack.items[0].reason

@@ -25,7 +25,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from copilot.contracts import (
-    BuildingConfig, DemoConfig, EvalRun, KpiDefinition, MessageState, Mode, Profile, RemoteReading, Scenario,
+    BuildingConfig, DemoConfig, MessageState, Mode, Profile, RemoteReading, Scenario,
 )
 from copilot.llm import LLMProvider
 from copilot.llm.http import ProviderError
@@ -34,6 +34,7 @@ from copilot.store import home_db
 
 from .access import COOKIE, MONITOR_COOKIE, MONITOR_S, SESSION_S, Access, NoPasscode, TooManyTries
 from .archive import Archive, Unavailable
+from . import engineer
 from .building import Board, Building, Home, RealAlert
 from .demo import TenantAddresses
 from .photos import MAX_BYTES, BadPhoto
@@ -140,7 +141,6 @@ def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMP
 
 def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
                scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
-               kpis: dict[str, KpiDefinition] | None = None, eval_dir: str | Path = "data/eval", published: str | Path | None = None,
                demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None,
                boards=None) -> FastAPI:
     """`where` is a building, or the database file of a single home. `demo` opens every home to everyone (demo.py)."""
@@ -450,7 +450,20 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
 
     @staff.get("/building/sensors")
     def all_sensors():
-        return building.sensors()
+        return building.each("sensors", engineer.points)
+
+    @staff.get("/building/faults")
+    def all_faults():
+        return [{"home_id": h.home_id, "home": h.label, "mode": h.mode, "board": h.boards[h.mode].link if h.mode in h.boards else None,
+                 "faults": engineer.faults(h)} for h in building.homes.values()]
+
+    @staff.get("/building/equipment")
+    def all_equipment():
+        return building.each("equipment", engineer.equipment)
+
+    @staff.get("/building/system")
+    def whole_system():
+        return engineer.system(building, boards, demo)
 
     @staff.get("/building/monitors")
     def all_monitors():
@@ -575,14 +588,9 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     def acknowledge(service: Chosen, alert_id: int):
         return {"acknowledged": _found(service.acknowledge(alert_id, "staff"))}
 
-    @staff.get("/kpis")
-    def list_kpis():
-        """What each KPI means, and the last saved run of eval/. Nothing is worked out here."""
-        latest = Path(eval_dir) / "latest.json"           # a run on this computer, else the one that came with the project
-        if not latest.exists() and published:
-            latest = Path(published)
-        return {"definitions": kpis or {},
-                "run": EvalRun.model_validate_json(latest.read_text(encoding="utf-8")) if latest.exists() else None}
+    @staff.get("/ai")
+    def ai(service: Chosen):
+        return engineer.ai(service)
 
     @staff.post("/compare")
     def compare(service: Chosen, q: Question):

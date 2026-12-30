@@ -219,8 +219,9 @@ class Building:
         return sorted(sorted(found, key=lambda m: m["ts_utc"], reverse=True),
                       key=lambda m: (m["state"] == "done", not (m["urgent"] and m["state"] != "done")))
 
-    def sensors(self) -> list[dict]:
-        return [{"home_id": h.home_id, "home": h.label, "sensors": rows} for h, rows in self._each(Service.checkup)]
+    def each(self, name: str, read: Callable[[Service], object]) -> list[dict]:
+        """The same question to every home. None from a home that was never started."""
+        return [{"home_id": h.home_id, "home": h.label, name: found} for h, found in self._each(read)]
 
     def monitors(self) -> list[dict]:
         out = []

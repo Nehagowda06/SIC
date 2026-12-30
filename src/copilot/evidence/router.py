@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from copilot.contracts import Inventory, Lexicon
-from copilot.policy.text import has_any, has_term, named_quantities, normalise, without
+from copilot.policy.text import has_any, has_term, named_quantities, normalise, says, without
 
 # Asked about, but not something any sensor could answer.
 OUR_LIMITS = ("room_without_sensors", "command", "off_topic")
@@ -100,7 +100,7 @@ def route(question: str, inventory: Inventory, lexicon: Lexicon, before: Route |
     asked -= {part for q in asked & available for part in lexicon.quantities[q].name_includes} - available
 
     for rid, report in lexicon.occupant_reports.items():
-        if has_any(text, report.terms):
+        if says(text, report):
             r.reports.append(rid)
             asked |= set(report.related) & available
             asked |= set(report.unmeasured)
@@ -120,8 +120,9 @@ def route(question: str, inventory: Inventory, lexicon: Lexicon, before: Route |
         if not before.general:
             asked = {*before.quantities, *before.abstain_on}
         r.wants_trend = before.wants_trend
-    elif not asked and not r.reports and not photo and not r.zone_named and not has_any(
-            text, (*lexicon.home_terms, *lexicon.advice_terms)):
+    # "Is my baby okay?" must not be answered with normal readings: they would sound like a yes.
+    elif not asked and not r.reports and not photo and not r.zone_named and (
+            has_any(text, lexicon.people) or not has_any(text, (*lexicon.home_terms, *lexicon.advice_terms))):
         asked.add("off_topic")
 
     order = list(lexicon.quantities)

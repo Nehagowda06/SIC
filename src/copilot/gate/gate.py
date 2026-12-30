@@ -297,6 +297,8 @@ def _strange_words(claim: Claim, text: str, items: list[EvidenceItem], policy: P
         own |= {action.text, *action.terms}
     known = {w for phrase in own for w in _words(phrase)}.union(
         *(policy.plain_words[g] for g in WORDS.get(claim.type, FACT_WORDS)))
+    if claim.type == "measurement":          # one reading, of now. "Last night it was 21" would make it another one
+        known -= set(lex.other_moment_words)
     strange = [w for w in _words(text) if w not in known]
     if strange:
         return f"uses a word that is not on the plain word list: {strange[0]!r}"

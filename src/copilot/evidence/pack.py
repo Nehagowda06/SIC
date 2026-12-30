@@ -200,7 +200,8 @@ class PackBuilder:
 
         alerts = self.store.open_alerts()
         urgent = {self.lex.occupant_reports[x].urgent for x in r.reports}
-        smell, unwell = "gas" in urgent, "unwell" in urgent
+        fire, unwell = "fire" in urgent, "unwell" in urgent
+        smell = fire or "gas" in urgent
         gas = any(a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in alerts)
         # An answer with no reading in it still comes from a real or a simulated home.
         origins = {c.origin for c in channels or [
@@ -220,7 +221,7 @@ class PackBuilder:
             allowed_actions=[] if gas or smell or unwell else list(reasons),
             action_reasons={} if gas or smell or unwell else reasons,
             active_conditions=sorted({c for ids in conditions.values() for c in ids}),
-            gas_alert_active=gas, smell_reported=smell, unwell_reported=unwell,
+            gas_alert_active=gas, smell_reported=smell, fire_reported=fire, unwell_reported=unwell,
             gas_monitoring_unavailable=any(
                 a.kind == "GAS_MONITORING_UNAVAILABLE" and a.state == "active" for a in alerts),
         )
@@ -356,7 +357,8 @@ class PackBuilder:
             return "I set or switch something only when you say yes. " + (
                 "You can also do it yourself, on the page of each room." if self.inv.controls or self.inv.switches
                 else "Nothing in this home can be set from here.")
-        return f"I can only answer questions about this home. I have sensors in: {listed}."
+        return (f"I can only answer questions about this home, in English. I have sensors in: {listed}. "
+                f"If you need help now, call {self.inv.emergency_number}.")
 
     def _actions(self, r: Route, conditions: dict[str, list[str]], perhaps: set[str], known: set[str]) -> dict[str, str]:
         """Which actions are allowed right now, and the condition that allows each."""

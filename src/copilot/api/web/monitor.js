@@ -145,9 +145,10 @@ const CONDITION = { too_warm: ["hot", "warm"], hot_and_humid: ["hot", "warm"], t
 
 function drawNow() {
   const troubled = home.rooms.filter((r) => r.conditions.length), unknown = home.rooms.filter((r) => r.readings.some((x) => x.value === null));
+  const doubted = home.rooms.filter((r) => unsure(r).length);
   if (!troubled.length) noticed = null;          // it has passed
   const said = noticed && [noticed.ask_id, noticed.pending];
-  const what = !live() ? "off" : JSON.stringify([home.notice, home.unread, said, troubled.map((r) => [r.zone_id, r.conditions]), unknown.map((r) => r.zone_id)]);
+  const what = !live() ? "off" : JSON.stringify([home.notice, home.unread, said, troubled.map((r) => [r.zone_id, r.conditions]), unknown.map((r) => r.zone_id), doubted.map((r) => [r.zone_id, r.maybe])]);
   redraw("now", [what, what === dismissed], () => {
     if (what === "off") return null;
     if (what === dismissed) return null;
@@ -179,12 +180,19 @@ function drawNow() {
     if (unknown.length) {
       return card(sign("", "unknown"), "Some readings are missing", unknown.map((r) => `${r.label}: ${lower(missing(r))}`).join(" "));
     }
-    return card(sign("check", "right"), "Within your preferred range", "This is about temperature and humidity only.",
+    const matters = doubted.filter((r) => r.maybe.length);
+    if (matters.length) {
+      return card(sign("", "unknown"), "I am not sure right now", matters.map((r) => `${r.label}: the ${unsure(r).join(" and the ")} may be wrong.`).join(" "),
+        button("How is my home?", () => ask("How is my home?")));
+    }
+    return card(sign("check", "right"), "Within your preferred range",
+      `This is about temperature and humidity only.${doubted.length ? " I am not sure about every reading." : ""}`,
       button("How is my home?", () => ask("How is my home?")));
   });
 }
 const stop = (text) => (/[.?!]$/.test(text) ? text : `${text}.`);
 const lower = (text) => text[0].toLowerCase() + text.slice(1);
+const unsure = (r) => r.readings.filter((x) => x.certainty === "unsure" && x.value !== null).map((x) => x.label.toLowerCase());
 const missing = (r) => `No reading for ${r.readings.filter((x) => x.value === null).map((x) => x.label.toLowerCase()).join(" or ")}.`;
 
 /* ------------------------------------------------------------------ room cards */
