@@ -39,6 +39,7 @@ const ICONS = {
   info: "M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17z M12 11v5 M12 8h.01",
   sensor: "M7 7h10v10H7z M10 3.500V7 M14 3.500V7 M10 17v3.500 M14 17v3.500 M3.500 10H7 M3.500 14H7 M17 10h3.500 M17 14h3.500",
   list: "M5 4h14v16H5z M8.500 9h7 M8.500 13h7 M8.500 17h4",
+  book: "M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500z M12 6.500V20",
   compare: "M4 5h6.500v14H4z M13.500 5H20v14h-6.500z",
   chart: "M5 20V11 M12 20V4 M19 20v-6",
   play: "M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17z M10.300 8.800v6.400l5-3.200z",
@@ -57,7 +58,7 @@ export function icon(name, attrs = {}) {
 
 export const sign = (name, kind = "") => h("span", { class: `sign ${kind}` }, kind === "unknown" ? null : icon(name));
 // How each kind of statement is marked in an answer.
-export const CLAIM_SIGN = { measurement: ["reading"], derived: ["reading"], trend: ["chart"], unavailable: ["", "unknown"], visual: ["eye"],
+export const CLAIM_SIGN = { measurement: ["reading"], derived: ["reading"], trend: ["chart"], unavailable: ["", "unknown"], visual: ["eye"], document: ["book"],
   hypothesis: ["question", "maybe"], recommendation: ["idea", "blue"] };
 
 // An alert must never sit behind a small window.
