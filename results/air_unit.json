@@ -127,5 +127,224 @@
       }
     },
     "rules": "345afd5"
+  },
+  "new": {
+    "date": "2026-12-30",
+    "days": 5205,
+    "not_judged": 884,
+    "app": {
+      "faulty_found": 2320,
+      "faulty_missed": 1798,
+      "healthy_alarmed": 0,
+      "healthy_quiet": 203,
+      "precision": 1.0,
+      "recall": 0.563,
+      "f1": 0.721,
+      "false_alarm_rate": 0.0
+    },
+    "before": {
+      "faulty_found": 1429,
+      "faulty_missed": 2689,
+      "healthy_alarmed": 0,
+      "healthy_quiet": 203,
+      "precision": 1.0,
+      "recall": 0.347,
+      "f1": 0.515,
+      "false_alarm_rate": 0.0
+    },
+    "part_right": {
+      "right": 1894,
+      "of": 2320
+    },
+    "cases": {
+      "SDAHU AHU_annual": {
+        "days": 203,
+        "alarmed": 0,
+        "alarmed_before": 0,
+        "said": {
+          "nothing": 203
+        },
+        "first_alarm_after_days": null
+      },
+      "SDAHU coi_bias_-2_annual": {
+        "days": 303,
+        "alarmed": 152,
+        "alarmed_before": 129,
+        "said": {
+          "supply_sensor": 151,
+          "nothing": 151,
+          "cooling_valve": 1
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU coi_bias_-4_annual": {
+        "days": 303,
+        "alarmed": 152,
+        "alarmed_before": 149,
+        "said": {
+          "supply_sensor": 151,
+          "nothing": 151,
+          "cooling_valve": 1
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU coi_bias_2_annual": {
+        "days": 303,
+        "alarmed": 131,
+        "alarmed_before": 114,
+        "said": {
+          "supply_sensor": 131,
+          "nothing": 172
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU coi_bias_4_annual": {
+        "days": 303,
+        "alarmed": 137,
+        "alarmed_before": 131,
+        "said": {
+          "supply_sensor": 131,
+          "nothing": 166,
+          "cooling_valve": 6
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU coi_leakage_010_annual": {
+        "days": 303,
+        "alarmed": 39,
+        "alarmed_before": 0,
+        "said": {
+          "supply_sensor": 37,
+          "nothing": 264,
+          "cooling_valve": 2
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU coi_stuck_010_annual": {
+        "days": 303,
+        "alarmed": 254,
+        "alarmed_before": 239,
+        "said": {
+          "cooling_valve": 253,
+          "nothing": 49,
+          "supply_sensor": 1
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU coi_stuck_025_annual": {
+        "days": 303,
+        "alarmed": 302,
+        "alarmed_before": 239,
+        "said": {
+          "cooling_valve": 251,
+          "supply_sensor": 51,
+          "nothing": 1
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU coi_stuck_050_annual": {
+        "days": 303,
+        "alarmed": 162,
+        "alarmed_before": 14,
+        "said": {
+          "supply_sensor": 110,
+          "nothing": 141,
+          "cooling_valve": 52
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU coi_stuck_075_annual": {
+        "days": 303,
+        "alarmed": 303,
+        "alarmed_before": 295,
+        "said": {
+          "cooling_valve": 258,
+          "supply_sensor": 45
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU damper_stuck_010_annual": {
+        "days": 303,
+        "alarmed": 156,
+        "alarmed_before": 0,
+        "said": {
+          "damper": 156,
+          "nothing": 147
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU damper_stuck_025_annual": {
+        "days": 303,
+        "alarmed": 155,
+        "alarmed_before": 0,
+        "said": {
+          "damper": 155,
+          "nothing": 148
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU damper_stuck_075_annual": {
+        "days": 303,
+        "alarmed": 247,
+        "alarmed_before": 100,
+        "said": {
+          "supply_sensor": 112,
+          "damper": 135,
+          "nothing": 56
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU damper_stuck_100_annual_short": {
+        "days": 179,
+        "alarmed": 119,
+        "alarmed_before": 19,
+        "said": {
+          "supply_sensor": 51,
+          "nothing": 60,
+          "damper": 68
+        },
+        "first_alarm_after_days": 1
+      },
+      "SDAHU oa_bias_-2_annual": {
+        "days": 303,
+        "alarmed": 11,
+        "alarmed_before": 0,
+        "said": {
+          "nothing": 292,
+          "supply_sensor": 10,
+          "cooling_valve": 1
+        },
+        "first_alarm_after_days": 44
+      }
+    },
+    "rules": "b763ca0",
+    "with_copies": {
+      "days": 7395,
+      "not_judged": 1256,
+      "app": {
+        "faulty_found": 2470,
+        "faulty_missed": 3466,
+        "healthy_alarmed": 0,
+        "healthy_quiet": 203,
+        "precision": 1.0,
+        "recall": 0.416,
+        "f1": 0.588,
+        "false_alarm_rate": 0.0
+      },
+      "before": {
+        "faulty_found": 1429,
+        "faulty_missed": 4507,
+        "healthy_alarmed": 0,
+        "healthy_quiet": 203,
+        "precision": 1.0,
+        "recall": 0.241,
+        "f1": 0.388,
+        "false_alarm_rate": 0.0
+      },
+      "part_right": {
+        "right": 1900,
+        "of": 2470
+      }
+    }
   }
 }
