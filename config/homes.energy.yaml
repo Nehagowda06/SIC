@@ -1,0 +1,8 @@
+# Two simulated flats and two electricity meters from recordings, to try the pages about electricity:
+#   $env:COPILOT_HOMES_FILE = "homes.energy.yaml"; python -m copilot.dev up --homes
+# Flat 102 has its own meter: only its own screen shows the numbers. The meter of the building is for the engineer.
+name: Our building
+homes:
+  flat-101: {label: Flat 101, floor: First floor, inventory: inventory.sim-flat.yaml}
+  flat-102: {label: Flat 102, floor: First floor, inventory: inventory.energy-studio.yaml}
+  main-meter: {label: Main meter, floor: Cellar, inventory: inventory.energy-building.yaml}
