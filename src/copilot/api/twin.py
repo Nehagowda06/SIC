@@ -18,6 +18,9 @@ from .service import EdgeNotReady
 # or a fan that brings fresh air in, so those get the nearest broader one. A gas sensor that cannot name a gas is a Gas_Sensor.
 POINT = {"air_temperature": "Air_Temperature_Sensor", "relative_humidity": "Relative_Humidity_Sensor", "co2": "CO2_Level_Sensor",
          "pm25": "PM2.5_Level_Sensor", "gas_response_ratio": "Gas_Sensor", "gas_threshold_output": "Gas_Sensor"}
+AIR = {"supply": "Supply_Air_Temperature_Sensor", "supply_set": "Supply_Air_Temperature_Setpoint", "outdoor": "Outside_Air_Temperature_Sensor",
+       "mixed": "Mixed_Air_Temperature_Sensor", "return": "Return_Air_Temperature_Sensor", "fan": "Fan_On_Off_Status", "cooling": "Valve_Command",
+       "heating": "Valve_Command", "damper": "Damper_Position_Command", "occupied": "Occupancy_Status"}
 UNIT = {"air conditioner": "Wall_Air_Conditioner", "fan": "Fan", "exhaust_fan": "Exhaust_Fan", "fresh_air_fan": "Fan", "humidifier": "Humidifier"}
 
 
@@ -57,14 +60,17 @@ def brick(building: Building) -> str:
             continue
         for zone_id, z in inv.zones.items():
             thing(f"{home}.{_local(zone_id)}", "Room", z.label, isPartOf=home)
+        air = {channel: (u.unit_id, AIR[point]) for u in inv.air_units for point, channel in u.points.items()}
         for d in inv.devices:
             room = f"{home}.{_local(d.zone_id)}"
             thing(f"{home}.{_local(d.device_id)}", "Sensor_Equipment", d.model, hasLocation=room)
             for c in d.channels:
-                thing(f"{home}.{_local(c.channel_id)}", POINT.get(c.measurand, "Sensor"), c.channel_id,
-                      isPointOf=f"{home}.{_local(d.device_id)}", hasLocation=room)
+                unit, kind = air.get(c.channel_id, (d.device_id, POINT.get(c.measurand, "Sensor")))
+                thing(f"{home}.{_local(c.channel_id)}", kind, c.channel_id, isPointOf=f"{home}.{_local(unit)}", hasLocation=room)
         for c in inv.controls:
             thing(f"{home}.{_local(c.control_id)}", UNIT.get(c.label, "HVAC_Equipment"), c.label, feeds=f"{home}.{_local(c.zone_id)}")
+        for u in inv.air_units:
+            thing(f"{home}.{_local(u.unit_id)}", "Air_Handling_Unit", u.label, hasLocation=f"{home}.{_local(u.zone_id)}")
         for w in inv.switches:
             thing(f"{home}.{_local(w.switch_id)}", UNIT.get(w.kind, "HVAC_Equipment"), w.label, feeds=f"{home}.{_local(w.zone_id)}")
     # A name with a dot is legal in Turtle as long as the dot is not the last character.
