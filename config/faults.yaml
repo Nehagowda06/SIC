@@ -56,6 +56,12 @@ equipment_no_help:
   means: It has run long enough, and the temperature did not follow.
   causes: [A window or door is open, A dirty filter or too little refrigerant, The temperature sensor is in the wrong place, It is too small for this room]
   steps: [Ask the tenant about open windows, See on the page Trends whether the temperature moves at all while it runs, Clean the filter, Call the service for the equipment]
+air_unit_wrong:
+  level: 2
+  title: The central air unit does not behave as it should
+  means: Its temperatures do not fit its valves and dampers. The rooms may still be comfortable while it wastes energy.
+  causes: [A valve leaks or is stuck, The outdoor air damper is stuck, A temperature sensor in the unit is off]
+  steps: ["Open the work order: it names the rule that was broken and the likely part", See on the page Trends how the points of the unit moved, Compare the position of the part with its signal]
 sensor_unsure:
   level: 3
   title: Our network doubts a sensor
