@@ -5,6 +5,7 @@ import { setRows, switchRows } from "./climate.js";
 import { managerPage } from "./messages.js";
 import { OffScreen } from "./offscreen.js";
 import { demoControls } from "./demo.js";
+import { electricity } from "./shared/electricity.js";
 
 const $ = (id) => document.getElementById(id);
 const IDLE_MS = 120000;        // then the screen goes dark and back to the start, so the next person does not see your question
@@ -677,7 +678,7 @@ const equipmentName = (e) => NAMES[e] ?? e[0].toUpperCase() + e.slice(1).replace
 let toWrite = {};
 function toManager(start = {}) { toWrite = start; page = "manager"; if (tab === "menu") drawMenu(); else open("menu"); }
 const writePage = () => { const start = toWrite; toWrite = {}; return managerPage({ rooms: home?.rooms ?? [], start }); };
-const PAGES = { manager: ["mail", "Tell the manager", writePage], range: ["range", "The range I like", rangePage], auto: ["power", "Ask me, or Auto", autoPage], have: ["plug", "What I have at home", havePage],
+const PAGES = { manager: ["mail", "Tell the manager", writePage], range: ["range", "The range I like", rangePage], auto: ["power", "Ask me, or Auto", autoPage], have: ["plug", "What I have at home", havePage], electricity: ["chart", "Electricity", electricityPage],
   limits: ["question", "What cannot be known", limitsPage], about: ["info", "About this screen", aboutPage] };
 
 async function drawMenu() {
@@ -687,9 +688,9 @@ async function drawMenu() {
       const { profile: p, auto } = await api("api/profile");
       const now = { manager: home?.unread ? "There is something new to read" : "Ask for help, or report a problem", range: `${p.temp_min_c}° to ${p.temp_max_c}°, ${p.rh_min_pct}% to ${p.rh_max_pct}% humidity`,
         auto: auto ? "Auto is on. I keep each room in your range" : "I ask you each time",
-        have: p.equipment.map(equipmentName).join(", ") || "Nothing chosen", limits: "What no sensor here can measure", about: "What this screen does and does not do" };
+        have: p.equipment.map(equipmentName).join(", ") || "Nothing chosen", electricity: "What you used, what is likely next, and what stays on", limits: "What no sensor here can measure", about: "What this screen does and does not do" };
       if (tab !== "menu" || page) return;
-      put(box, h("div", { class: "card list" }, Object.entries(PAGES).map(([id, [name, title]]) =>
+      put(box, h("div", { class: "card list" }, Object.entries(PAGES).filter(([id]) => id !== "electricity" || home?.electricity).map(([id, [name, title]]) =>
         h("button", { type: "button", onclick: () => { page = id; drawMenu(); } }, sign(name), h("span", { class: "what" }, h("b", {}, title), h("small", {}, now[id])), icon("next")))));
       return;
     }
@@ -755,6 +756,11 @@ async function autoPage() {
       h("li", {}, "It switches nothing while gas or smoke is suspected."),
       h("li", {}, "You can turn it off here at any time."))),
   ];
+}
+async function electricityPage() {
+  const { meters } = await api("api/home/electricity");
+  return [meters.map((m) => h("div", { class: "card" }, electricity(m))),
+    h("p", { class: "quiet" }, "Only this screen shows these numbers, because they tell when somebody is at home. The manager sees no more than that the meter works.")];
 }
 async function havePage() {
   const { profile: p, equipment_choices } = await api("api/profile");
