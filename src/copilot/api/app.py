@@ -38,6 +38,8 @@ from . import air_units, engineer, meters
 from .building import Board, Building, Home, RealAlert
 from .demo import TenantAddresses
 from .library import ManualInfo, Library
+from .voice import LONGEST_S, BadSound, Busy, Ears
+from .voice import MAX_BYTES as MAX_SOUND
 from .pdf_text import BadPdf
 from .pdf_text import MAX_BYTES as MAX_PDF
 from .photos import MAX_BYTES, BadPhoto
@@ -143,23 +145,24 @@ def _found(value):
 
 
 def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMProvider],
-                    data_dir: str | None = None, clock=None, boards: bool = False, archive: Archive | None = None, library: Library | None = None) -> Building:
+                    data_dir: str | None = None, clock=None, boards: bool = False, archive: Archive | None = None, library: Library | None = None,
+                    ears: Ears | None = None) -> Building:
     """`boards` adds the virtual boards of each home. `archive` keeps the history of the rooms elsewhere."""
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
     side = lambda name: Service(home_db(name, data_dir), policy, providers, clock, pool, name, archive)  # noqa: E731
     return Building(config.name, [
         Home(home_id, h.label, h.floor, side(home_id), side(f"{home_id}.live") if h.live else None,
              {k: Board(side(f"{home_id}.{k}"), b.link) for k, b in h.boards.items()} if boards else {}, fed=h.live_from == "pi")
-        for home_id, h in config.homes.items()], pool=pool, archive=archive, library=library)
+        for home_id, h in config.homes.items()], pool=pool, archive=archive, library=library, ears=ears)
 
 
 def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
                scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
                demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None,
-               boards=None, library: Library | None = None) -> FastAPI:
+               boards=None, library: Library | None = None, ears: Ears | None = None) -> FastAPI:
     """`where` is a building, or the database file of a single home. `demo` opens every home to everyone (demo.py)."""
     building = where if isinstance(where, Building) else Building(
-        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))], library=library)
+        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))], library=library, ears=ears)
     access = Access(passcode)
     scenarios = scenarios or {}
     tick_s = 2 if demo else 1            # the online demo runs on a tenth of a processor
@@ -185,6 +188,8 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
             building.archive.start(building.sides)
         if building.library:                 # reading a long document takes a while, and nothing waits for it
             threading.Thread(target=building.library.load_shipped, name="library", daemon=True).start()
+        if building.ears:                    # so the first question does not wait for the model
+            threading.Thread(target=building.ears.load, name="ears", daemon=True).start()
         caretaker.start()
         yield
         caretaker.stop()
@@ -334,6 +339,30 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     @resident.post("/home/ask")
     def home_ask(service: Own, q: Question):
         return service.resident_answer(_ask(service, q, "monitor"))
+
+    async def listen(service: Service, request: Request) -> dict:
+        if service.ears is None:
+            raise HTTPException(409, "This system cannot listen. Please type your question.")
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_SOUND:
+                raise HTTPException(413, f"Please ask in less than {LONGEST_S} seconds.")
+        try:
+            return await run_in_threadpool(service.listen, bytes(data))
+        except BadSound as e:
+            raise HTTPException(415, str(e)) from None
+        except Busy as e:
+            raise HTTPException(503, str(e)) from None
+
+    @resident.post("/home/voice")
+    async def home_voice(service: Own, request: Request):
+        """The body is the recording. Back comes its text, which the screen then asks like a typed question."""
+        return await listen(service, request)
+
+    @staff.post("/voice")
+    async def staff_voice(service: Chosen, request: Request):
+        return await listen(service, request)
 
     @resident.get("/home/ask/{ask_id}")
     def home_answer(service: Own, ask_id: int):
