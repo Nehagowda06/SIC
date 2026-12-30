@@ -298,6 +298,10 @@ def _read(path: str, kinds: RoomKinds, blind: bool = False) -> BuildingPlan:
             floors[up.GlobalId].openings.append(PlanOpening(kind="door" if e.is_a("IfcDoor") else "window", line=tuple(round(v, 2) for v in line)))
     all_floors = [f for f in (*floors.values(), loose) if f.rooms or f.things]
     plan = BuildingPlan(source="ifc", made_with=made[0][:120] if made and made[0] else None, floors=all_floors)
+    number = {x.GlobalId: " ".join((x.Name or "").split()) for x in spaces}
+    for r in (r for f in all_floors for r in f.rooms):          # "Living Room, B102": two flats can have the same names
+        if (extra := number[r.room_id]) and extra.lower() not in r.name.lower():
+            r.name = f"{r.name}, {extra}"[:120] if r.name else extra[:120]
     plan.notes = check(plan)
     if left_out:
         plan.notes.append(f"{left_out} more pieces of equipment were left out: the app keeps {MOST_THINGS}.")
