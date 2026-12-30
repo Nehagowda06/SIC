@@ -555,10 +555,11 @@ $("photo").append(icon("camera"));
 $("send").append(icon("send"));
 $("smell").append(icon("warning"), "I smell gas or smoke");
 const talk = voice({ button: $("speak"), note: $("speak-note"), path: () => "api/home/voice", ask: (q) => ask(q),
-  check: (q) => { $("question").value = q; $("question").focus(); } });
+  check: (q) => { $("question").value = q; $("question").focus(); $("question").setSelectionRange(0, 0); } });
 $("smell").addEventListener("click", () => { talk.cancel(); ask("I smell gas or smoke"); });
 $("ask").addEventListener("submit", (e) => {
   e.preventDefault();
+  talk.cancel();
   const q = $("question").value.trim();
   if (q) { $("question").value = ""; ask(q); }
 });
