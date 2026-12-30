@@ -149,3 +149,6 @@ dialog.wide { width: min(100% - 1.4rem, 60rem); }
 .week { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .4rem 0; }
 .week dt { color: var(--ink-2); font-size: .87rem; }
 .week dd { margin: 0; font-weight: 640; }
+
+/* The microphone is on. */
+.circle.listening, .field .circle.listening { background: #c62828; color: #fff; }
