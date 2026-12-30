@@ -34,7 +34,7 @@ from copilot.store import home_db
 
 from .access import COOKIE, MONITOR_COOKIE, MONITOR_S, SESSION_S, Access, NoPasscode, TooManyTries
 from .archive import Archive, Unavailable
-from . import air_units, engineer
+from . import air_units, engineer, meters
 from .building import Board, Building, Home, RealAlert
 from .demo import TenantAddresses
 from .photos import MAX_BYTES, BadPhoto
@@ -316,6 +316,12 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     def home_history(service: Own, window_s: int = Query(default=HOUR_S, ge=600, le=WEEK_S)):
         return service.home_history(window_s, step_s=window_s // 60)
 
+    @resident.get("/home/electricity")
+    def own_electricity(service: Own):
+        """While gas is suspected nobody gets a hint to look for something to switch off (rule 9)."""
+        found, hold = meters.overview(service, staff=False), service.switching_held()
+        return {"meters": [m | {"extra": None} if hold else m for m in found]}
+
     @resident.get("/home/limits")
     def limits(service: Own):
         return service.limits()
@@ -479,6 +485,10 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     @staff.get("/building/air-units")
     def all_air_units():
         return building.each("units", air_units.overview)
+
+    @staff.get("/building/electricity")
+    def all_meters():
+        return building.each("meters", lambda service: meters.overview(service, staff=True))
 
     @staff.get("/building/system")
     def whole_system():
