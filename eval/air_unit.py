@@ -6,6 +6,8 @@ The data are the public fault sets of Lawrence Berkeley National Laboratory (doi
   new    a simulated unit with 20 faults and one healthy year, each a year long. First opened when the rules were finished.
 One day of one unit is one case, as in the data. A day counts as found when any rule is broken. The first cause is scored too.
 "Before" is the plain alarm most buildings have: supply air more than 2 degC off its target for an hour while the unit runs.
+In "new" four files are the same recording under four names, twice, so each recording counts once. We noticed that only
+after the first run, which counted the copies: its score is kept in results/air_unit.json as `with_copies`.
 Days on which the unit never ran long enough to judge are counted on their own.
 """
 
@@ -106,7 +108,7 @@ def _value(name: str, text: str) -> float | None:
 def judge(day: list[air_unit.Step], design: AirUnitDesign, policy: Policy) -> dict | None:
     """What the app says about one day. None when the unit never ran steadily for long enough."""
     r = policy.air_unit
-    if max((len(s) for s in air_unit._running(day, r)), default=0) * r.step_min < r.hold_min:
+    if not air_unit.judged(day, r):
         return None
     signs = [b.sign for b in air_unit.check(day, design, r)]
     first = rank(policy.causes.faults["air_unit_wrong"], [Finding(by="air", sign=s, text="") for s in signs], {}, policy.causes.findings)
@@ -130,7 +132,11 @@ def cases(which: str, policy: Policy) -> Iterator[dict]:
             with z.open(healthy) as f:
                 good = [found for _, (_, found, _) in zip(range(LEARN_DAYS), _read(io.TextIOWrapper(f, encoding="utf-8-sig"), SHORT, minutes))]
             design = commissioned(good, NEW_UNIT, policy)
+            seen: set[int] = set()
             for name in sorted(n for n in z.namelist() if n.endswith(".csv")):
+                if z.getinfo(name).CRC in seen:          # the published set has four copies of one leak and of one outdoor sensor fault
+                    continue
+                seen.add(z.getinfo(name).CRC)
                 part = next((p for k, p in {"coi_bias": "supply_sensor", "coi_": "cooling_valve", "damper": "damper", "oa_bias": "outdoor_sensor", "sa_bias": "supply_sensor"}.items()      # the document calls coi_bias sa_bias
                              if Path(name).name.lower().startswith(k)), None)
                 with z.open(name) as f:
@@ -197,6 +203,7 @@ def main() -> None:
     print(json.dumps(result, indent=1))
     if args.publish and args.set != "dev":
         old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+        result |= {k: v for k, v in old.get(args.set, {}).items() if k in ("rules", "with_copies")}
         OUT.write_text(json.dumps(old | {args.set: result}, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
