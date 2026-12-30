@@ -6,17 +6,17 @@ Team **AVEXA** · Samsung Innovation Campus Hackathon · *GenAI-Powered Multimod
 
 ## Watch it work
 
-[![The virtual full-scale board beside the tenant's screen. Click to watch.](docs/demo.jpg)](docs/demo-part-2.mp4)
+[![The virtual full-scale board beside the tenant's screen. Click to watch.](docs/demo.jpg)](https://cdn.jsdelivr.net/gh/Nehagowda06/SIC@952f6a53c962d8e09dccd407f725dbd5c243f6ce/docs/demo-part-2.mp4)
 
 The whole app, with subtitles and without sound. All readings are simulated, and long waits are cut out.
 
 | Watch | Length | What you see |
 |---|---|---|
-| ▶ **[Part 1: tenants and manager](docs/demo-part-1.mp4)** | 6 min | 0:06 tenant's screen · 0:52 change the home, get advice · 1:54 honest answers · 2:47 gas alert · 3:24 messages · 3:58 Auto and the dark screen · 4:29 three tenants · 4:48 manager's dashboard · 5:25 the four modes |
-| ▶ **[Part 2: virtual Raspberry Pi labs](docs/demo-part-2.mp4)** | 6 min | 0:00 virtual kit: move a sensor and see it on both screens · 2:47 virtual full scale: CO₂, advice, and a relay that switches after a yes |
-| ▶ **[Part 3: engineer and KPIs](docs/demo-part-3.mp4)** | 3 min | 0:00 real sensors, waiting for a Raspberry Pi · 0:21 engineer's dashboard · 2:46 KPIs |
+| ▶ **[Part 1: tenants and manager](https://cdn.jsdelivr.net/gh/Nehagowda06/SIC@952f6a53c962d8e09dccd407f725dbd5c243f6ce/docs/demo-part-1.mp4)** | 6 min | 0:06 tenant's screen · 0:52 change the home, get advice · 1:54 honest answers · 2:47 gas alert · 3:24 messages · 3:58 Auto and the dark screen · 4:29 three tenants · 4:48 manager's dashboard · 5:25 the four modes |
+| ▶ **[Part 2: virtual Raspberry Pi labs](https://cdn.jsdelivr.net/gh/Nehagowda06/SIC@952f6a53c962d8e09dccd407f725dbd5c243f6ce/docs/demo-part-2.mp4)** | 6 min | 0:00 virtual kit: move a sensor and see it on both screens · 2:47 virtual full scale: CO₂, advice, and a relay that switches after a yes |
+| ▶ **[Part 3: engineer and KPIs](https://cdn.jsdelivr.net/gh/Nehagowda06/SIC@952f6a53c962d8e09dccd407f725dbd5c243f6ce/docs/demo-part-3.mp4)** | 3 min | 0:00 real sensors, waiting for a Raspberry Pi · 0:21 engineer's dashboard · 2:46 KPIs |
 
-[Download everything as one video](https://github.com/Nehagowda06/SIC/raw/feat/m0-foundation/docs/demo.mp4) (15 minutes, 27 MB).
+The parts play in your browser. They are also in [docs](docs), and there is [one video to download](https://github.com/Nehagowda06/SIC/raw/feat/m0-foundation/docs/demo.mp4) (15 minutes, 27 MB).
 
 ## Open everything from here
 
