@@ -129,3 +129,23 @@ dialog.wide { width: min(100% - 1.4rem, 60rem); }
 .popup-top .circle { background: var(--inset); box-shadow: none; }
 
 .segments button:disabled { opacity: .45; }
+
+/* Electricity, on the home's own screen and on the page Equipment */
+.hours { margin-top: .8rem; touch-action: pan-y; }
+.hours svg { display: block; width: 100%; height: 7rem; }
+.hours rect.was { fill: var(--blue-bright); }
+.hours rect.next { fill: color-mix(in srgb, var(--blue-bright) 14%, transparent); stroke: var(--blue-bright); vector-effect: non-scaling-stroke; }
+.hours line.now { stroke: var(--ink-2); vector-effect: non-scaling-stroke; }
+.hours .ends { display: flex; justify-content: space-between; font-size: .84rem; color: var(--ink-2); margin-top: .2rem; }
+.hours .key { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .87rem; margin-top: .3rem; }
+.hours .key span::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; border-radius: 2px; background: var(--blue-bright); }
+.hours .key span.next::before { background: color-mix(in srgb, var(--blue-bright) 14%, transparent); box-shadow: inset 0 0 0 1px var(--blue-bright); }
+.amounts { display: flex; flex-wrap: wrap; gap: .8rem 2rem; margin-top: .8rem; }
+.amounts > div { display: grid; gap: .1rem; }
+.amounts b { font-size: 1.4rem; }
+.amounts small, .amounts span { color: var(--ink-2); }
+.extra { display: flex; gap: .7rem; margin: 1rem 0; }
+.extra p { margin: .2rem 0 0; }
+.week { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .4rem 0; }
+.week dt { color: var(--ink-2); font-size: .87rem; }
+.week dd { margin: 0; font-weight: 640; }
