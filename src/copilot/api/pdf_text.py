@@ -22,7 +22,7 @@ class BadPdf(ValueError):
 
 def tidy(text: str) -> list[str]:
     """Lines as a person reads them: words that were cut at the end of a line are joined, and a sentence stays in one piece."""
-    lines = [re.sub(r"\s+", " ", x.replace("\x00", "").replace("\u00ad", "")).strip() for x in text.splitlines()]
+    lines = [re.sub(r"\s+", " ", re.sub(r"[.…_]{5,}(\s*\d{1,3}$)?", " ", x.replace("\x00", "").replace("\u00ad", ""))).strip() for x in text.splitlines()]
     out: list[str] = []
     for line in lines:
         if not line:
@@ -41,8 +41,12 @@ def _read(path: str) -> dict:
     from pypdf import PdfReader          # only here: nothing else needs it
 
     reader = PdfReader(path)
-    if reader.is_encrypted and not reader.decrypt(""):
-        return {"error": "This PDF is locked with a password."}
+    try:
+        locked = reader.is_encrypted and not reader.decrypt("")
+    except Exception:                    # a kind of lock that needs one more library
+        locked = True
+    if locked:
+        return {"error": "This PDF is locked. Save an unlocked copy and add that."}
     if len(reader.pages) > MAX_PAGES:
         return {"error": f"This PDF has more than {MAX_PAGES} pages."}
     pages = []
@@ -67,7 +71,7 @@ def read_pdf(path: Path) -> list[list[str]]:
         raise BadPdf(UNREADABLE) from None
     if "error" in got:
         raise BadPdf(got["error"])
-    if sum(len(" ".join(p)) for p in got["pages"]) < 200:
+    if sum(len(" ".join(p)) for p in got["pages"]) < 40:
         raise BadPdf("There is no text in this PDF, only pictures of pages. The app cannot read those.")
     return got["pages"]
 
