@@ -96,9 +96,10 @@ class StaysOn:
     usual_kw: float                # what never went off before
     extra_kw: float                # what came on top
     days: int                      # for how many days up to now, at least LOOK
+    limit_kw: float                # a day above this belongs to it
 
 
-def always_on(day: np.ndarray) -> float:
+def always_on(day: np.ndarray | list[float]) -> float:
     """What never goes off, in kW: the average of the three hours of a day with the least use. NaN for a day with a gap."""
     return float(np.sort(day)[:3].mean()) if np.isfinite(day).all() else float("nan")
 
@@ -116,7 +117,22 @@ def stays_on(least: list[float]) -> StaysOn | None:
     if x[-LOOK:].min() <= limit:
         return None
     days = next((n for n, v in enumerate(reversed(x)) if not v > limit), len(x))
-    return StaysOn(float(usual), float(np.median(x[-LOOK:]) - usual), days)
+    return StaysOn(float(usual), float(np.median(x[-LOOK:]) - usual), days, float(limit))
 
 
-__all__ = ["BACK", "DAY", "Forecast", "StaysOn", "always_on", "forecast", "predict", "stays_on", "weights"]
+def still_on(least: list[float]) -> StaysOn | None:
+    """The same, but it lasts until a day is back below the limit. Otherwise the extra use would soon count as usual."""
+    now = None
+    for n in range(USUAL + LOOK, len(least) + 1):
+        kw = least[n - 1]
+        if now and kw > now.limit_kw:
+            recent = [v for v in least[n - LOOK:n] if v == v]
+            now = StaysOn(now.usual_kw, float(np.median(recent)) - now.usual_kw, now.days + 1, now.limit_kw)
+        elif now and kw != kw:                             # a day with a gap proves nothing
+            now = StaysOn(now.usual_kw, now.extra_kw, now.days + 1, now.limit_kw)
+        else:
+            now = stays_on(least[:n])
+    return now
+
+
+__all__ = ["BACK", "DAY", "Forecast", "StaysOn", "always_on", "forecast", "predict", "stays_on", "still_on", "weights"]
