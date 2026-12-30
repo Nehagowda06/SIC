@@ -14,8 +14,8 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 2 | Investigate faults, work orders, memory of repairs, building model in Brick | 3, 7, 9, 10, 11, 12 | **Done 2026-12-30** |
 | 3 | Fault detection for central air handling units, tested on the public LBNL data | 3 | **Done 2026-12-30.** Target not met: see 6. No unit is connected, only a recording |
 | 4 | Energy: meter readings as a quantity, forecast against simple baselines, waste found | 5 | **Done 2026-12-30.** All three goals met on homes never seen. No meter is connected, only recordings, and no saving is measured |
-| 5 | Documents: manuals searched with page numbers as evidence for answers and work orders | 1, 10, 11 | Next |
-| 6 | Voice questions, understood on our own machine | 1, 6 | Open |
+| 5 | Documents: manuals searched with page numbers as evidence for answers and work orders | 1, 10, 11 | **Done 2026-12-30.** 3 of 4 goals met on manuals never seen. The right page comes first in 79.2%, and the goal was 90% |
+| 6 | Voice questions, understood on our own machine | 1, 6 | Next |
 | 7 | Floor plan and IFC import into the building model | 1, 9 | Open |
 | 8 | BACnet and Modbus sensors, reading only | 2 | Open |
 | 9 | Condition of equipment over time: a warning before it fails | 4 | Open. Remaining life stays out until we have failure data |
@@ -27,11 +27,11 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 23 test files.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
-| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people) | Voice, sound, live video, floor plans, BIM/IFC, documents |
+| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents | Voice, sound, live video, floor plans, BIM/IFC, pictures and scans in documents |
 | 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is | Occupancy, whole-building systems, links to a building management system |
 | 3 | Fault detection | Partly | 18 kinds of fault. **New:** 13 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a link to a real air unit (task 8) |
 | 4 | Predictive maintenance | Missing | **New:** work orders with a level and a date | Predictions and remaining life |
@@ -40,8 +40,8 @@ Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries,
 | 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with six specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
 | 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes | Security events, cameras. Not a certified alarm |
 | 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick | Import of real plans |
-| 10 | Building memory | Partly | A week of room history, service log. **New:** every repair with its cause and whether it helped | Manuals, history over years |
-| 11 | Explainability | Mostly | Every statement has its evidence, 13 rules check a model's text. **New:** each finding names its readings | People rating the explanations |
+| 10 | Building memory | Partly | A week of room history, service log. **New:** every repair with its cause and whether it helped, and manuals with their pages | History over years |
+| 11 | Explainability | Mostly | Every statement has its evidence, 14 rules check a model's text. **New:** each finding names its readings, and each quote its document and page | People rating the explanations |
 | 12 | Continuous improvement | Partly | **New:** repairs that worked count for the next fault, and failed ones against it. The Work page says how often the first cause was right | Learning in the network and the language model |
 
 ## 3. What the research says
@@ -62,6 +62,8 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | [BuildingsBench](https://arxiv.org/abs/2307.00142) **A** | 2023 | Load forecasts for over 1,900 real buildings. Models trained on simulated buildings worked well on real commercial ones | Homes are much harder: the repository lists 13.3% error for commercial buildings and 79.3% for homes (**S**) | A fair target. We used London homes instead, because this set is much larger and our case is homes |
 | [Building Data Genome 2](https://arxiv.org/abs/2006.02273) **S** | 2020 | Hourly data of 3,053 meters in 1,636 buildings | No homes. Licence to be read | Not used. The next test for real buildings |
 | [London smart meters](https://data.london.gov.uk/dataset/smartmeter-energy-use-data-in-london-households) (data used) | 2011 to 2014 | A reading each half hour from 5,567 homes, UK Power Networks. CC BY 4.0 | One city, old equipment, much gas heating, no list of what was on | Task 4. We used 70 of its 168 parts |
+| [PM209, questions on product manuals](https://github.com/AIM3-RUC/MPMQA) (data used) | AAAI 2023 | 209 manuals with questions that people wrote while looking at one page | Another page that also answers counts as wrong. English, consumer products | Task 5. We split it by manual: 146 to learn from, 21 to try, 42 sealed |
+| [MMLongBench-Doc](https://arxiv.org/abs/2407.01523) (data used) | 2024 | Questions on long PDFs, some without an answer | CC BY-NC 4.0, so for tests only. We used its guidebooks: 80 questions | Task 5: does it work on real PDF files? |
 | [FDD tools in practice](https://www.energy.gov/node/4317732) **S** | 2020 | Median saving of 9% with fault detection tools, 2 years to pay back | Whole buildings, so other causes count too | The strongest case for tasks 2 and 3 |
 | [BuildingQA](https://eta.lbl.gov/publications/buildingqa-benchmark-natural) **S** | 2025 | 188 questions on Brick graphs of 4 buildings. Best score without training: F1 0.38 | Four buildings | Do not let a model query the graph freely |
 | [BIM questions by exploration](https://arxiv.org/abs/2605.01698) **S** | 2026 | 1,027 questions on 37 IFC models. The quality of the model file mattered more than the language model | Needs a large model | Task 7: check the file first |
@@ -85,6 +87,7 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | No look inside central air units | A trained classifier, a model that writes rules (PILLM), the published rules of NIST | **The rules of NIST,** plus what is usual for this unit on its own good days. They need no faulty examples, and a person can check each one |
 | No forecast of electricity | A large trained model, a neural network, a weighted mix of the same hour in earlier days and weeks | **The weighted mix,** 19 inputs fitted on 1,250 homes. It works on a Pi, needs no weather, and can be read. The simplest rule, the usual hour of four weeks, was already close |
 | Waste was not seen | One limit in watts for all, a trained classifier, compare the quietest hours with the weeks before | **The quietest hours against the weeks before.** Nobody labelled waste in homes, so nothing can be trained on it |
+| Manuals were not read | A language model that summarises, word vectors in a database, plain search, plain search plus a small ranking of our own | **Our own ranking,** 7 numbers for each page, and the passage is quoted word for word. On the 21 manuals for trying, plain search had the right page first in 67.7% and ours in 77.5%. Small ready-made word models gave 77.6% and 78.0%, too little for a new part. Text in a manual never reaches a language model, so it cannot steer one |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -133,7 +136,11 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | Energy saved | Same weeks with and without, corrected for weather | No meter | 10%, below the 13 to 16% of careful field tests | Not measured |
 | Remaining life | Error in days | No failure data | None set. A target without data would be made up | Not measured |
 | Spoken questions | Wrong words, and questions that got the right answer, with our own voices | No such ability | 10% wrong words, 90% right answers | Not measured (task 6) |
-| Answers from documents | Right page cited, questions without an answer refused | No such ability | 90%, 95% | Not measured (task 5) |
+| **Documents:** the right page comes first | 3,925 questions on 42 manuals that nothing was made on, opened once. `python -m eval.manuals new` | Plain search: 68.6% | 90% | **79.2%. Not met** |
+| Documents: the right page is among the three named | The same | Plain search: 87.9% | 90% | **92.2%.** Met |
+| Documents: refuses when the answer is not there | The same questions, asked of another manual | Plain search always gives a page | 95%, while it still answers 75% of the questions that do belong | **96.0% refused, 79.7% answered.** Both met. Of those answers, 86.3% had the right page first |
+| Documents: several manuals at once | The same manuals, 5 or 10 together. Measured afterwards, no goal was set | Not measured | None | Right page first in 80.6% and 75.8% of its answers. Refused 83.3% and **72.3%** when none fits |
+| Documents: real PDF files | 22 guidebooks, 51 questions with an answer in the text and 29 without | Not measured | None | Right page first 74.5%. It answered 51.0%, and refused 79.3% of those without an answer. A later repair for blank pages put one more question right, which we do not count |
 | Assets and plans | Rooms and assets read correctly from a plan | No such ability | 95% | Not measured (task 7) |
 | Pictures and sounds | Labelled staged photos, recorded fans | Never measured | 90% for photos | Not measured (tasks 10 and 11) |
 | Model of the building | Things in the export that differ from the running set-up | No export | 0 | 0 by construction: both come from one file (test) |
@@ -170,5 +177,15 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - The 25 homes of a group do not share a real building. A real one also has lifts, pumps and lights.
 - The weights that speak for a cause of a load that stays on were not tested. The app says itself that it cannot tell "left on" from "new and needed".
 - Residents cannot ask about electricity in words yet. They have a page for it.
+
+**Documents (task 5)**
+- **It reads text only.** Scans, pictures and drawings are not understood. 3 of 25 guidebooks could not be read: a scan, one that was too large and one that was locked. The app says which it is.
+- **With several documents it is wrong more often:** see the table. So it always names the document and the page, and says that it may not be about your equipment.
+- It quotes one passage and explains nothing. The right page can still hold a passage that does not answer the question. We measured pages, not passages, and nobody has rated if the quotes help.
+- It is careful. "How often should I change the filter?" is answered on page 6 of our guide, but it is not sure enough. Then it only names the page that comes closest.
+- **Only one document comes with the app:** a general guide of the US EPA from 2009. We have no manual of real building equipment. Staff can add PDFs, except in the open demo, where anybody could.
+- Which pages are named in a work order was tried with a small manual that we made, and not measured. They never change the order of the causes.
+- English only. The questions were about consumer products, not about buildings.
+- Staff decide if tenants may see a document. A repair manual that is shared by mistake would be quoted to them.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.
