@@ -16,8 +16,8 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 4 | Energy: meter readings as a quantity, forecast against simple baselines, waste found | 5 | **Done 2026-12-30.** All three goals met on homes never seen. No meter is connected, only recordings, and no saving is measured |
 | 5 | Documents: manuals searched with page numbers as evidence for answers and work orders | 1, 10, 11 | **Done 2026-12-30.** 3 of 4 goals met on manuals never seen. The right page comes first in 79.2%, and the goal was 90% |
 | 6 | Voice questions, understood on our own machine | 1, 6 | **Done 2026-12-31.** 2 of 4 goals met on speakers never heard. 11.9% wrong words near the microphone, and the goal was 10%. No real person has asked our questions yet |
-| 7 | Floor plan and IFC import into the building model | 1, 9 | Next |
-| 8 | BACnet and Modbus sensors, reading only | 2 | Open |
+| 7 | Floor plan and IFC import into the building model | 1, 9 | **Done 2026-12-31.** Building models: both goals met on models never seen, but 1 of 14 could not be read. Pictures: 61.1% of the rooms found, and the goal was 95% |
+| 8 | BACnet and Modbus sensors, reading only | 2 | Next |
 | 9 | Condition of equipment over time: a warning before it fails | 4 | Open. Remaining life stays out until we have failure data |
 | 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | Open. Needs a camera and people's consent |
 | 11 | Machine sounds: does this fan sound different? | 1, 4 | Open. Needs a microphone |
@@ -27,11 +27,11 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files. The table is kept up to date after each task.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (26 after task 7). The table is kept up to date after each task.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
-| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents, and spoken questions in English | Other languages, sounds that are not speech, live video, floor plans, BIM/IFC, pictures and scans in documents |
+| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents, and spoken questions in English | Other languages, sounds that are not speech, live video, pictures and scans in documents |
 | 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is | Occupancy, whole-building systems, links to a building management system |
 | 3 | Fault detection | Partly | 18 kinds of fault. **New:** 13 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a link to a real air unit (task 8) |
 | 4 | Predictive maintenance | Missing | **New:** work orders with a level and a date | Predictions and remaining life |
@@ -39,7 +39,7 @@ Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries,
 | 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists. **New:** asking by voice | Patterns over weeks |
 | 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with six specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
 | 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes | Security events, cameras. Not a certified alarm |
-| 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick | Import of real plans |
+| 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick, and import of building models (IFC) and pictures of floor plans, with sizes, equipment and neighbours | A plan of our own building. Several files for one building. Using neighbours to find causes |
 | 10 | Building memory | Partly | A week of room history, service log. **New:** every repair with its cause and whether it helped, and manuals with their pages | History over years |
 | 11 | Explainability | Mostly | Every statement has its evidence, 14 rules check a model's text. **New:** each finding names its readings, and each quote its document and page | People rating the explanations |
 | 12 | Continuous improvement | Partly | **New:** repairs that worked count for the next fault, and failed ones against it. The Work page says how often the first cause was right | Learning in the network and the language model |
@@ -67,6 +67,8 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | [FDD tools in practice](https://www.energy.gov/node/4317732) **S** | 2020 | Median saving of 9% with fault detection tools, 2 years to pay back | Whole buildings, so other causes count too | The strongest case for tasks 2 and 3 |
 | [BuildingQA](https://eta.lbl.gov/publications/buildingqa-benchmark-natural) **S** | 2025 | 188 questions on Brick graphs of 4 buildings. Best score without training: F1 0.38 | Four buildings | Do not let a model query the graph freely |
 | [BIM questions by exploration](https://arxiv.org/abs/2605.01698) **S** | 2026 | 1,027 questions on 37 IFC models. The quality of the model file mattered more than the language model | Needs a large model | Task 7: check the file first |
+| [IFC-Bench](https://huggingface.co/datasets/ifc-bench/ifc-bench) (data used) | 2026 | 50 open building models of 22 projects, CC BY 4.0. Its [paper](https://doi.org/10.1016/j.autcon.2026.107260) tests language models on them, and we did not read that | Few projects. Many models have no rooms | Task 7: 8 projects to write the reader with, 14 sealed |
+| [CubiCasa5K](https://arxiv.org/abs/1904.01920) with corrected rooms, [skv4](https://huggingface.co/datasets/Tristan12138/cubicasa5k-skv4) (data used) | 2019, 2026 | 5,000 Finnish floor plans with their rooms drawn in | For non-commercial use, so for tests only: a network trained on them could not go into the product | Task 7: 188 plans to choose with, 168 sealed |
 | [SINERGYM](https://arxiv.org/abs/2412.08293) **A** | Dec 2024 | Open simulator for building control, on EnergyPlus | Simulation | Task 13 |
 | [DCASE 2025, machine sounds](https://arxiv.org/abs/2506.10097) **A** | 2025 | 119 entries for finding odd sounds of unknown machines. Several approaches can compete, small models too | Clean recordings help a lot | Task 11 |
 | [EventVAD](https://arxiv.org/abs/2504.13092) **A** | 2025 | Finds unusual events in video without training. 82.0% AUC on UCF-Crime (**S**) | Research. Heavy for our hardware. A score like this gives many false alarms | Task 10 starts smaller |
@@ -92,6 +94,7 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | Waste was not seen | One limit in watts for all, a trained classifier, compare the quietest hours with the weeks before | **The quietest hours against the weeks before.** Nobody labelled waste in homes, so nothing can be trained on it |
 | Manuals were not read | A language model that summarises, word vectors in a database, plain search, plain search plus a small ranking of our own | **Our own ranking,** 7 numbers for each page, and the passage is quoted word for word. On the 21 manuals for trying, plain search had the right page first in 67.7% and ours in 77.5%. Small ready-made word models gave 77.6% and 78.0%, too little for a new part. Text in a manual never reaches a language model, so it cannot steer one |
 | Nobody could ask by voice | The browser's own speech service (sends the sound to a company), a hosted model, an open model on our machine | **An open model on our machine.** We tried 8 on the same recordings. Parakeet 0.6B had the fewest wrong words near the microphone: 12.8%, against 15.2% for Whisper `small.en`, which also took about six times as long |
+| No real plans | A trained network for floor plans, a language model that looks at the picture, plain rules plus a person | **Plain rules plus a person.** The public plans may not be used to train a product. The app finding rooms alone got at most 32.8% of them on our trial plans, and one tap in each room 65.9%. For IFC we use an open library, and read rooms from their geometry |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -151,7 +154,10 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | Documents: refuses when the answer is not there | The same questions, asked of another manual | Plain search always gives a page | 95%, while it still answers 75% of the questions that do belong | **96.0% refused, 79.7% answered.** Both met. Of those answers, 86.3% had the right page first |
 | Documents: several manuals at once | The same manuals, 5 or 10 together. Measured afterwards, no goal was set | Not measured | None | Right page first in 80.6% and 75.8% of its answers. Refused 83.3% and **72.3%** when none fits |
 | Documents: real PDF files | 22 guidebooks, 51 questions with an answer in the text and 29 without | Not measured | None | Right page first 74.5%. It answered 51.0%, and refused 79.3% of those without an answer. A later repair for blank pages put one more question right, which we do not count |
-| Assets and plans | Rooms and assets read correctly from a plan | No such ability | 95% | Not measured (task 7) |
+| **Building models:** room sizes right | Drawn size within 5% of the size that the file states. 334 rooms with a stated size, 14 projects never seen, run once. `python -m eval.plans ifc new` | No such ability | 95% | **98.8%** (330 of 334). Met |
+| Building models: equipment in the right room | By its place only, compared with the room that the file names | No such ability | 95% | **100%** (244 of 244). Met |
+| Building models: files read | 26 files, 14 of them with rooms | No such ability | None | **13 of 14.** The library could not open one, which holds 526 of the 1,332 rooms. The 12 without rooms were all refused with a hint |
+| **Pictures of floor plans:** rooms found | One tap in each of 1,065 rooms on 168 plans never seen. Found means 70% overlap. Run once. `python -m eval.plans picture new` | No such ability | 95% | **61.1%** (95% interval 56.4 to 66.0). **Not met.** All rooms right in 24 of 168 plans |
 | Pictures and sounds | Labelled staged photos, recorded fans | Never measured | 90% for photos | Not measured (tasks 10 and 11) |
 | Model of the building | Things in the export that differ from the running set-up | No export | 0 | 0 by construction: both come from one file (test) |
 | Uptime | Share of minutes with a heartbeat over 30 days | Never measured | 99.5% | Not measured |
@@ -209,5 +215,18 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - The microphone was tested with a recording played into the page, not with a person talking to the laptop.
 - It is off in the online version, because the speech model needs about 0.8 GB of memory. It was not tried on a Raspberry Pi. There is a smaller model (`--small`), which we compared but did not test on the sealed speakers.
 - Half the recordings were understood within 0.46 s on our laptop, and 19 in 20 within 0.64 s.
+
+**Plans (task 7)**
+- **We have no plan of a real building of ours.** All tests used public files.
+- **Pictures need a person.** About 4 of 10 tapped rooms come out wrong. The usual reason is an open passage, a thin wall or furniture that looks like a wall. A box can always be drawn, but only as a rectangle.
+- The test tapped the best place in each room, so a person may do worse. It also tapped only rooms in the reference, which leaves some small ones out. The plans were Finnish homes.
+- We lined up pictures and references ourselves, by their walls. Plans that did not match well were left out (128 of 296), so harder drawings may be missing.
+- After the test we repaired one mistake: purely black and white pictures were read as empty. The same plans then give 61.3%. We report the first number.
+- **Sizes were checked only where the file states them,** in 6 of the 13 models that were read. One of these holds a third of the rooms. Wrong ones were attics, a gallery and a staircase.
+- Where equipment has no room in the file, as with all 424 pieces of one model, we do not know if ours is right.
+- One file is one plan: architecture and equipment in separate files are not put together. Older formats (IFCXML, IFCZIP) and CAD drawings are not read.
+- What kind of room it is comes from words in 5 European languages. This was not measured.
+- No sensor is set up from a plan, no question is answered from one, and neighbours are shown but not yet used in investigations.
+- Not tried on a Raspberry Pi. Without the extra part the page says so.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.
