@@ -1,0 +1,21 @@
+# The electricity meter of a whole building, from a RECORDING. Start it with COPILOT_HOMES_FILE=homes.energy.yaml.
+# Data: UK Power Networks, Low Carbon London, smart meter data of London homes, CC BY 4.0,
+# https://data.london.gov.uk/dataset/smartmeter-energy-use-data-in-london-households. Ten weeks from January 2013.
+# Our changes: the sum of 25 homes that do not share a real building, and 1000 W more in the last two weeks.
+site_id: energy-building
+emergency_number: "112"
+outputs:
+  - {kind: console}
+zones:
+  cellar: {label: Electricity room}
+devices:
+  - device_id: main-meter
+    model: Recording of 25 electricity meters
+    driver: meter_replay
+    zone_id: cellar
+    interval_s: 10
+    options: {path: config/recordings/meter-building.csv, note: "25 homes in London in 2013, with 1000 W added in the last two weeks."}
+    channels:
+      - {channel_id: main.kwh, label: Electricity counter, measurand: electricity_used, unit: kWh, range: [0, 10000000], resolution: 0.001, spike: null, calibration: factory, may_claim: [electricity_used]}
+meters:
+  - {meter_id: main-meter, channel_id: main.kwh, label: Electricity of the building, shared: true, max_kw: 250}
