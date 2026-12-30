@@ -1,0 +1,114 @@
+# How the app looks into a fault by itself (api/investigate.py). No language model is involved.
+#   ask       which specialists look: sensor, equipment, building (all homes and devices), memory (repairs that worked)
+#   signs     what each finding says about a cause. 3: speaks clearly for it. 1: a little. Below 0: against it.
+#             These weights are our judgement and not measured frequencies. `python -m eval.causes` checks them.
+#   do        the first thing a person should do
+# A cause needs 3 points and a lead of 2 to be called likely. Without any lead the app says that it cannot tell.
+due_h: {1: 4, 2: 48, 3: 168, 4: 720}      # how soon each level should be looked at. Our choice.
+
+findings:
+  comes_and_goes: "Readings come and go: {n} breaks in the last hour."
+  stopped_at_once: It worked without a break and then stopped at once.
+  never_worked: No usable reading has arrived since the device started.
+  device_silent: Every other value of the same sensor is missing too.
+  device_fine: The other value of the same sensor still arrives.
+  others_silent: "Other sensors in this home are silent as well: {names}."
+  others_fine: All other sensors in this home answer.
+  jumps_often: "{n} readings of the last hour jumped."
+  same_value: "It gave exactly {value} for {time}, while the other value of the same sensor changed."
+  room_steady: The other value of the same sensor hardly changed either.
+  rooms_agree: "Other rooms moved the same way: {names}."
+  rooms_differ: Most other rooms did not move the same way.
+  load_everywhere: "Other rooms got {way} at the same time: {names}."
+  doubted: "Our network says {percent}% chance that the temperature sensor is wrong."
+  sensor_flagged: The checks found a problem with the temperature sensor itself.
+  flat: "The temperature hardly moved while it ran ({change} °C in {minutes} min)."
+  wrong_way: "The temperature moved the wrong way while it ran ({change} °C in {minutes} min)."
+  too_little: "The temperature moved the right way, but only a little ({change} °C in {minutes} min)."
+  worked_before: Earlier today it changed this room as it should.
+  air_changed: "Humidity in this room moved {change} points while it ran, and most other rooms stayed as they were."
+  air_steady: Humidity in this room hardly moved.
+  many_homes: "The same fault is in other homes too: {names}."
+  one_home: No other home has this fault.
+  comes_back: "This is fault number {n} of this kind here in 7 days."
+  was_cause: "This was the cause {n} times when a repair here worked."
+  did_not_help: The last repair for this cause did not help.
+
+faults:
+  sensor_silent: &silent
+    ask: [sensor, building, memory]
+    causes:
+      loose_wire:
+        label: A loose wire
+        signs: {comes_and_goes: 4, comes_back: 2, device_fine: 1, others_fine: 1}
+        do: Press every plug and wire of this sensor firmly into place, then watch it on the page Trends.
+      no_power:
+        label: No power, or the device that reads it hangs
+        signs: {others_silent: 4, stopped_at_once: 1, device_fine: -4, others_fine: -2}
+        do: Check the supply that this sensor shares with the others that are silent.
+      wrong_setup:
+        label: Wrong pin or part in the inventory file
+        signs: {never_worked: 4, comes_and_goes: -3}
+        do: Compare the pin and the part with the page Sensors.
+      broken:
+        label: The sensor is broken
+        signs: {stopped_at_once: 2, device_silent: 1, others_fine: 1, never_worked: 1, comes_and_goes: -2}
+        do: Replace the sensor, or put one that works in its place for a test.
+  gas_blind: *silent
+  spike:
+    ask: [sensor, building, memory]
+    causes:
+      loose_wire: {label: A loose wire, signs: {comes_and_goes: 3, jumps_often: 2, others_fine: 1, comes_back: 1}, do: Press every plug and wire of this sensor firmly into place.}
+      noise: {label: Electrical noise from a motor or relay, signs: {many_homes: 1, others_silent: 1, jumps_often: 1}, do: Look on the page Trends whether the jumps come when equipment switches.}
+      real_change: {label: Something really changed for a moment, signs: {rooms_agree: 3, one_home: 1}, do: Ask in the home what happened at that moment.}
+  stuck:
+    ask: [sensor, building, memory]
+    causes:
+      hangs: {label: The sensor hangs, signs: {same_value: 4, others_fine: 1, room_steady: -3}, do: "Take its power away for ten seconds, then see whether the value moves."}
+      steady_room: {label: The room really is that steady, signs: {room_steady: 3, same_value: -3}, do: Breathe on the sensor and see whether the value moves.}
+  sensor_unsure: &doubt
+    ask: [sensor, building, memory]
+    causes:
+      sensor_wrong: {label: The sensor shows a wrong value, signs: {rooms_differ: 1, same_value: 3, doubted: 2, comes_back: 1}, do: Hold a second thermometer or hygrometer next to it and compare.}
+      real_change: {label: The room or the weather really changed, signs: {rooms_agree: 4, many_homes: 2, same_value: -3}, do: Wait ten minutes and look again.}
+  drift: *doubt
+  out_of_range:
+    ask: [sensor, building, memory]
+    causes:
+      loose_wire: {label: A loose or wrong wire, signs: {comes_and_goes: 4, jumps_often: 2, others_fine: 1}, do: Check each wire of this sensor against the wiring picture.}
+      wrong_setup: {label: Wrong part or range in the inventory file, signs: {never_worked: 4}, do: Compare the marking on the part with its model on the page Sensors.}
+      broken: {label: The sensor is broken, signs: {stopped_at_once: 3, comes_and_goes: -2}, do: Replace the sensor.}
+  equipment_no_help:
+    ask: [equipment, sensor, building, memory]
+    causes:
+      open_window:
+        label: A window or door is open
+        signs: {air_changed: 4, wrong_way: 1, load_everywhere: -2, air_steady: -2, sensor_flagged: -2}
+        do: Ask the tenant to close the windows and doors of this room, and look again after 15 minutes.
+      no_effect:
+        label: "The unit runs without effect: no refrigerant, a blocked filter or a broken part"
+        signs: {flat: 3, air_steady: 1, worked_before: 1, load_everywhere: -2, air_changed: -2, sensor_flagged: -3}
+        do: Feel the air at the outlet. If it is not cold or warm, clean the filter and call the service.
+      sensor_wrong:
+        label: The temperature sensor is wrong, not the unit
+        signs: {sensor_flagged: 5, same_value: 5, doubted: 1}
+        do: Hold a second thermometer next to the sensor and compare.
+      heat_outside:
+        label: The heat or cold comes from outside and the unit is too small for it
+        signs: {load_everywhere: 4, too_little: 2, many_homes: 2, wrong_way: 1, air_changed: -1}
+        do: "Close blinds and doors, and compare the unit's size with the room."
+  equipment_failed:
+    ask: [equipment, building, memory]
+    causes:
+      no_power: {label: The unit or its relay has no power, signs: {others_silent: 3, worked_before: 1, many_homes: 3}, do: Check the fuse and the plug of the unit.}
+      relay: {label: A loose wire at the relay, signs: {comes_back: 3, others_fine: 2, one_home: 1}, do: "With the power off, check each wire at the relay."}
+  edge_stopped:
+    ask: [building, memory]
+    causes:
+      this_device: {label: This home's device or its program stopped, signs: {one_home: 3, many_homes: -3}, do: "Look at the device: is its power light on? Then start the program again."}
+      shared: {label: Something that all homes share stopped, signs: {many_homes: 4, one_home: -3}, do: "Check the computer, the power or the network that these homes share."}
+  board_silent:
+    ask: [building, memory]
+    causes:
+      page_closed: {label: The page with the virtual board was closed, signs: {one_home: 3, many_homes: -1}, do: Open the virtual board and press Run.}
+      server_down: {label: The public server between the boards and the app is down, signs: {many_homes: 3, one_home: -2}, do: Look at the link to the boards on the page System.}
