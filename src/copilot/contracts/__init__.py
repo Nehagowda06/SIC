@@ -9,7 +9,7 @@ from .claims import (
 from .evidence import Certainty, Direction, EvidenceItem, EvidenceKind, EvidencePack
 from .faults import Advice, FaultKind
 from .inventory import (
-    AlarmConfig, ChannelConfig, ControlConfig, SwitchConfig, DeviceConfig, DriftConfig, Inventory,
+    AlarmConfig, ChannelConfig, ControlConfig, SwitchConfig, DeviceConfig, DriftConfig, Inventory, MeterConfig,
     OutputConfig, SpikeConfig, ZoneConfig,
 )
 from .kpis import EvalRun, KpiDefinition, KpiValue
