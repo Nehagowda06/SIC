@@ -49,7 +49,7 @@ def wait_for(client, path):
 
 RESIDENT = {
     ("GET", "/api/health"), ("GET", "/api/home"), ("GET", "/api/home/stream"), ("GET", "/api/home/history"),
-    ("GET", "/api/home/limits"), ("POST", "/api/home/ask"), ("GET", "/api/home/ask/{ask_id}"),
+    ("GET", "/api/home/limits"), ("GET", "/api/home/electricity"), ("POST", "/api/home/ask"), ("GET", "/api/home/ask/{ask_id}"),
     ("POST", "/api/home/alerts/{alert_id}/ack"), ("GET", "/api/profile"), ("PUT", "/api/profile"),
     ("POST", "/api/snapshots"), ("GET", "/api/session"), ("POST", "/api/session"), ("DELETE", "/api/session"),
     ("PUT", "/api/home/climate/{zone_id}"), ("GET", "/api/home/messages"), ("POST", "/api/home/messages"),
@@ -63,7 +63,7 @@ STAFF = [
     ("GET", "/api/ask/1"), ("GET", "/api/evidence/1/E1"), ("GET", "/api/answers"), ("GET", "/api/answers/1"),
     ("GET", "/api/alerts"), ("POST", "/api/alerts/1/ack"),
     ("POST", "/api/compare"), ("GET", "/api/building"), ("GET", "/api/building/messages"),
-    ("GET", "/api/building/faults"), ("GET", "/api/building/equipment"), ("GET", "/api/building/system"), ("GET", "/api/ai"),
+    ("GET", "/api/building/faults"), ("GET", "/api/building/electricity"), ("GET", "/api/building/equipment"), ("GET", "/api/building/system"), ("GET", "/api/ai"),
     ("GET", "/api/building/sensors"), ("GET", "/api/building/monitors"), ("POST", "/api/building/notices"),
     ("POST", "/api/pairing"), ("DELETE", "/api/monitors/1"), ("POST", "/api/new-tenant"),
     ("POST", "/api/messages/1/state"), ("POST", "/api/messages/1/reply"), ("GET", "/api/service"),
