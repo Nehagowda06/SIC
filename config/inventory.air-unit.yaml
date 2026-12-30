@@ -1,0 +1,49 @@
+# A central air unit from a RECORDING. We do not own one. Start it with COPILOT_HOMES_FILE=homes.air-unit.yaml.
+# One simulated day (2018-04-25) in which the outdoor air damper was stuck at 10%, played 60 times faster and again and again.
+# Data: Lawrence Berkeley National Laboratory, LBNL FDD Data Sets, https://doi.org/10.25984/1881324, CC BY 4.0.
+# Our change: one day, nine of the points, in degrees Celsius and percent.
+# A real unit needs the same file with a driver that reads its controller. No such driver is written yet.
+site_id: air-unit
+emergency_number: "112"
+outputs:
+  - {kind: console}
+zones:
+  roof: {label: Roof}
+devices:
+  - device_id: ahu
+    model: Recording of an air handling unit
+    driver: replay
+    zone_id: roof
+    interval_s: 1
+    options: {path: config/recordings/air-unit.csv, speed: 60, loop: true}
+    channels:
+      - {channel_id: ahu.supply, label: Supply air, measurand: air_unit_point, unit: degC, range: [-40, 80], resolution: 0.1, spike: null, calibration: factory, may_claim: [air_unit_point]}
+      - {channel_id: ahu.supply_set, label: Supply air target, measurand: air_unit_point, unit: degC, range: [-40, 80], resolution: 0.1, spike: null, calibration: factory, may_claim: [air_unit_point]}
+      - {channel_id: ahu.outdoor, label: Outdoor air, measurand: air_unit_point, unit: degC, range: [-40, 80], resolution: 0.1, spike: null, calibration: factory, may_claim: [air_unit_point]}
+      - {channel_id: ahu.mixed, label: Mixed air, measurand: air_unit_point, unit: degC, range: [-40, 80], resolution: 0.1, spike: null, calibration: factory, may_claim: [air_unit_point]}
+      - {channel_id: ahu.return, label: Return air, measurand: air_unit_point, unit: degC, range: [-40, 80], resolution: 0.1, spike: null, calibration: factory, may_claim: [air_unit_point]}
+      - {channel_id: ahu.fan, label: Fan, measurand: air_unit_point, unit: state, range: [0, 1], resolution: 1, spike: null, calibration: factory, may_claim: [air_unit_point], state_labels: {0: "off", 1: "on"}}
+      - {channel_id: ahu.cooling, label: Cooling valve, measurand: air_unit_point, unit: pct, range: [0, 100], resolution: 0.1, spike: null, calibration: factory, may_claim: [air_unit_point]}
+      - {channel_id: ahu.damper, label: Outdoor air damper, measurand: air_unit_point, unit: pct, range: [0, 100], resolution: 0.1, spike: null, calibration: factory, may_claim: [air_unit_point]}
+      - {channel_id: ahu.occupied, label: In use, measurand: air_unit_point, unit: state, range: [0, 1], resolution: 1, spike: null, calibration: factory, may_claim: [air_unit_point], state_labels: {0: "off", 1: "on"}}
+air_units:
+  - unit_id: ahu-1
+    zone_id: roof
+    label: central air unit
+    speed: 60                        # must be the speed of the recording
+    points: {supply: ahu.supply, supply_set: ahu.supply_set, outdoor: ahu.outdoor, mixed: ahu.mixed, return: ahu.return, fan: ahu.fan, cooling: ahu.cooling, damper: ahu.damper, occupied: ahu.occupied}
+    design:
+      # From the papers of the unit.
+      damper_min: 0.10
+      free_cooling_below_c: 15.6
+      free_cooling_above_c: 1.0
+      # What was usual on its first 120 good days. Worked out by quality/air_unit.py, learn().
+      coils_off: {usual_c: 0.58, within_c: 0.79}
+      full_open: {usual_c: 0.0, within_c: 1.22}
+      shares:
+        - {opening: 0.1, usual: 0.016, within: 0.051}
+        - {opening: 0.2, usual: 0.045, within: 0.063}
+        - {opening: 0.6, usual: 0.447, within: 0.123}
+        - {opening: 0.7, usual: 0.557, within: 0.16}
+        - {opening: 0.8, usual: 0.743, within: 0.119}
+        - {opening: 0.9, usual: 0.845, within: 0.101}
