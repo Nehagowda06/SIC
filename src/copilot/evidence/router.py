@@ -30,6 +30,8 @@ class Route:
 def measurable(inventory: Inventory, lexicon: Lexicon, zones: list[str]) -> set[str]:
     """Quantities some channel in these zones may claim, plus those derivable from them."""
     direct = {q for d in inventory.devices if d.zone_id in zones for c in d.channels for q in c.may_claim}
+    # A quantity without any words, such as a point in an air unit or the counter of a meter, is no answer to anybody.
+    direct = {q for q in direct if q not in lexicon.quantities or lexicon.quantities[q].terms or lexicon.quantities[q].hints}
     direct |= {"set_temperature" for c in inventory.controls if c.zone_id in zones}
     return direct | {
         qid for qid, q in lexicon.quantities.items()
