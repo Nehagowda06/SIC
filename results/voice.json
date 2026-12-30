@@ -1,0 +1,86 @@
+{
+ "rules_frozen_in_commit": "260801c",
+ "note": "First and only run after that commit. Speakers and sentences that nothing was chosen on. Our own questions were spoken by computer voices, not by people.",
+ "goals": {
+  "wrong_words_near": 0.1,
+  "own_questions_as_if_typed_quiet": 0.9,
+  "wrongly_taken_for_an_emergency": 0.001,
+  "heard_words_in_nothing": 0
+ },
+ "model": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+ "sets": {
+  "Indian English, read aloud": {
+   "recordings": 750,
+   "speakers": 3,
+   "wrong_words": 0.0284,
+   "wrong_words_95": [
+    0.0231,
+    0.0352
+   ],
+   "asked_at_once": 0.9,
+   "wrong_words_when_asked_at_once": 0.0205,
+   "wrong_words_when_shown_first": 0.1017
+  },
+  "home assistant, far": {
+   "recordings": 1000,
+   "speakers": 75,
+   "wrong_words": 0.2275,
+   "wrong_words_95": [
+    0.195,
+    0.2611
+   ],
+   "asked_at_once": 0.473,
+   "wrong_words_when_asked_at_once": 0.0872,
+   "wrong_words_when_shown_first": 0.3413
+  },
+  "home assistant, near": {
+   "recordings": 1000,
+   "speakers": 60,
+   "wrong_words": 0.1194,
+   "wrong_words_95": [
+    0.1026,
+    0.1387
+   ],
+   "asked_at_once": 0.659,
+   "wrong_words_when_asked_at_once": 0.0702,
+   "wrong_words_when_shown_first": 0.2008
+  }
+ },
+ "native_speakers": 0.1799,
+ "other_speakers": 0.1676,
+ "wrongly_taken_for_an_emergency": 7,
+ "of": 2750,
+ "seconds_half": 0.46,
+ "seconds_95": 0.64,
+ "own_questions_by_computer_voices": {
+  "quiet": {
+   "question": {
+    "spoken": 148,
+    "same_as_typed": 0.9865,
+    "wrong_but_shown_first": 1
+   },
+   "emergency": {
+    "spoken": 174,
+    "same_as_typed": 0.9713,
+    "wrong_but_shown_first": 1
+   }
+  },
+  "fan noise, 10 dB below the voice": {
+   "question": {
+    "spoken": 148,
+    "same_as_typed": 0.8514,
+    "wrong_but_shown_first": 16
+   },
+   "emergency": {
+    "spoken": 174,
+    "same_as_typed": 0.7874,
+    "wrong_but_shown_first": 25
+   }
+  }
+ },
+ "nothing_said": {
+  "recordings": 60,
+  "heard_words_in_nothing": 0
+ },
+ "measured_utc": "2026-12-30T19:22:59+00:00"
+}
