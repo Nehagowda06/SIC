@@ -27,10 +27,11 @@ from copilot.llm.prompt import build_request
 from copilot.policy import Policy
 from copilot.policy.needs import NO_HELP
 from copilot.policy.hazard import fire_text, reported_smell_text, unwell_text, what_happened
-from copilot.policy.text import unit_label
+from copilot.policy.text import normalise, says, unit_label
 from copilot.store import ApiStore, Clock, utc_now
 
 from . import home, photos
+from .voice import Ears, Heard
 from .archive import KEEP, Archive, Unavailable
 from .library import Library
 from .proposals import Proposal, proposals
@@ -95,6 +96,7 @@ class Service:
         self.photo_dir = Path(db).parent / "photos"
         self.library: Library | None = None      # set by the building, with the home this is a side of
         self.home_id: str | None = None
+        self.ears: Ears | None = None            # listens to spoken questions, on this machine. One for all homes
         with self.open() as s:
             s.init_schema()
 
@@ -161,7 +163,7 @@ class Service:
             try:
                 e = self.edge(s)
             except EdgeNotReady:
-                return {"edge": "never_started", "photos": self.photo_mode, **self._provider_view()}
+                return {"edge": "never_started", "photos": self.photo_mode, "voice": self.voice_mode, **self._provider_view()}
             gas = any(c.hazard for c in e.inventory.channels)
             down = not e.running or any(a.kind == "GAS_MONITORING_UNAVAILABLE" for a in s.open_alerts())
             return {
@@ -170,6 +172,7 @@ class Service:
                 "clock_ok": e.clock_ok,
                 **self._provider_view(),
                 "photos": self.photo_mode,
+                "voice": self.voice_mode,
                 "gas_monitoring": "not_installed" if not gas else "unavailable" if down else "watching",
                 "session_id": e.session_id,
             }
@@ -183,6 +186,20 @@ class Service:
     def _photo_models(self) -> list[LLMProvider]:
         return [p for p in self.providers
                 if p.sees_images and (not p.hosted or settings.flag("COPILOT_HOSTED_PHOTOS"))]
+
+    @property
+    def voice_mode(self) -> str:
+        return "on" if self.ears else "off"
+
+    def listen(self, sound: bytes) -> dict:
+        """What somebody said, as text. Nothing is asked yet and nothing is stored: the screen sends the text like a typed one.
+
+        When it is not sure, the person sees the words first. Except for a report of gas, fire or somebody ill: those get
+        their fixed steps at once, because waiting could cost more than a wrong alarm."""
+        heard: Heard = self.ears.listen(sound)
+        text = normalise(heard.text)
+        urgent = bool(text) and any(r.urgent and says(text, r) for r in self.policy.lexicon.occupant_reports.values())
+        return {"text": heard.text, "ask_now": heard.sure or urgent}
 
     @property
     def photo_mode(self) -> str:
