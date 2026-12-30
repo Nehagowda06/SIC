@@ -147,6 +147,17 @@ data\tools\llama\llama-server.exe -m data\models\copilot.gguf --host 0.0.0.0 --p
 
 Allow it for private networks if Windows asks. In `.env` on the Pi, set `COPILOT_PROVIDER=own` and `OWN_LLM_URL=http://<the laptop's address>:8081/v1`, then `sudo systemctl restart copilot-api`. If the laptop is away, the built-in answers still work.
 
+## Spoken questions, on the laptop (optional)
+
+This adds a microphone button. The sound stays on this machine and is not kept. The speech model needs about 660 MB on disk and 0.8 GB of memory. We have not tried it on the Pi.
+
+```
+pip install -e ".[voice]"
+python -m copilot.api.voice get
+```
+
+Then start the app again. A browser allows the microphone only on the laptop itself (`localhost`) or over https. On a phone with a plain `http` address, the button opens the phone's own recorder instead.
+
 ## If something is wrong
 
 ```bash
