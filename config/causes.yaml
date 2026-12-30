@@ -44,7 +44,7 @@ findings:
   same_amount: "The difference stayed the same all the time, as when a sensor is off."
   no_heating_coil: This unit has no heating of its own that could have warmed the air.
   too_much_outdoor_air: "The damper was only {damper} open, but much more outdoor air came in, for {time}."
-  damper_open_in_vain: "The damper was {damper} open although outdoor air did not help, for {time}."
+  damper_open_in_vain: "The damper was {damper} open although it was warmer outside than inside, for {time}."
   damper_not_used: "Outdoor air would have cooled for nothing, but the damper stayed at {damper}, for {time}."
   many_homes: "The same fault is in other homes too: {names}."
   one_home: No other home has this fault.
