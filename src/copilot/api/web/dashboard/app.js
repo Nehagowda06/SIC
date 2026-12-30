@@ -422,10 +422,11 @@ async function refresh() {
 const SUGGESTIONS = ["How are the rooms?", "What is the CO₂ level?", "Is there a gas leak?", "Is the living room humidity changing?"];
 put($("suggestions"), SUGGESTIONS.map((q) => h("button", { type: "button", class: "pill", onclick: () => ask(q) }, q)));
 $("send").append(icon("send"));
-voice({ button: $("speak"), note: $("speak-note"), path: () => withHome("api/voice"), ask: (q) => ask(q),
-  check: (q) => { $("question").value = q; $("question").focus(); } });
+const talk = voice({ button: $("speak"), note: $("speak-note"), path: () => withHome("api/voice"), ask: (q) => ask(q),
+  check: (q) => { $("question").value = q; $("question").focus(); $("question").setSelectionRange(0, 0); } });
 $("ask").addEventListener("submit", (e) => {
   e.preventDefault();
+  talk.cancel();
   const q = $("question").value.trim();
   if (q) { ask(q); $("question").value = ""; }
 });
