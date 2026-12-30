@@ -104,6 +104,12 @@ model_failing:
   means: Tenants get the built-in answers instead. The gas alarm does not need a model.
   causes: [The model server is not running, The device has too little memory or is too slow]
   steps: ["Open an answer on the page AI and read what went wrong", Start llama-server again]
+power_stays_on:
+  level: 3
+  title: Something uses electricity all the time
+  means: What the meter counts even in the quietest hours is clearly more than in the weeks before. It may be waste, or something new that is needed.
+  causes: ["A light, fan or pump was left on", A machine no longer switches itself off, Something new was connected]
+  steps: [Ask what was changed or connected on the day it began, Walk through the shared rooms at night and look for what is on, Compare the meter before and after each circuit is switched off]
 not_calibrated:
   level: 4
   title: A sensor has no calibration
