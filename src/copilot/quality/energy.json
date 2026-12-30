@@ -1,0 +1,78 @@
+{
+ "inputs": [
+  "one",
+  "1 days before",
+  "2 days before",
+  "3 days before",
+  "4 days before",
+  "5 days before",
+  "6 days before",
+  "7 days before",
+  "14 days before",
+  "21 days before",
+  "28 days before",
+  "usual hour",
+  "usual hour before",
+  "usual hour after",
+  "usual hour on such days",
+  "same weekday",
+  "last day",
+  "last week",
+  "last hours"
+ ],
+ "fitted_on": "homes in parts 1 to 40",
+ "home": {
+  "weights": [
+   -0.4434,
+   0.077,
+   0.0603,
+   0.0391,
+   0.0319,
+   0.0298,
+   0.0271,
+   0.0678,
+   0.0528,
+   0.0374,
+   0.0348,
+   -0.0272,
+   0.1082,
+   0.0926,
+   0.2998,
+   0.0521,
+   0.2732,
+   0.1945,
+   0.3042
+  ],
+  "wide": [
+   0.0326,
+   1.088
+  ]
+ },
+ "building": {
+  "weights": [
+   -0.3939,
+   0.0912,
+   0.0513,
+   0.0325,
+   0.0258,
+   0.0517,
+   0.0379,
+   0.0521,
+   0.0323,
+   0.0096,
+   0.004,
+   -0.2088,
+   0.1295,
+   0.1232,
+   0.4804,
+   0.1041,
+   0.295,
+   0.0842,
+   0.713
+  ],
+  "wide": [
+   0.0238,
+   0.7925
+  ]
+ }
+}
