@@ -48,7 +48,7 @@ function faultRow(f) {
   h("div", { class: "inside" }, h("p", {}, f.detail && h("b", {}, `${f.detail} `), f.means),
     h("div", {}, h("h3", {}, "Usual causes"), h("ul", {}, f.causes.map((c) => h("li", {}, c)))),
     h("div", {}, h("h3", {}, "Check in this order"), h("ol", {}, f.steps.map((c) => h("li", {}, c)))),
-    h("div", { class: "buttons" }, f.channel_id && h("button", { type: "button", class: "pill solid", onclick: () => openHome(f.home_id, "sensors") }, "Open the sensor"),
+    h("div", { class: "buttons" }, f.level < 4 && h("a", { class: "pill", href: "#work" }, "What the app found"), f.channel_id && h("button", { type: "button", class: "pill solid", onclick: () => openHome(f.home_id, "sensors") }, "Open the sensor"),
       !["edge_stopped", "clock_wrong", "model_failing"].includes(f.kind) && h("button", { type: "button", class: "pill", onclick: () => openHome(f.home_id, "trends") }, "See the trend"),
       f.kind.startsWith("equipment") && h("a", { class: "pill", href: "#equipment" }, "Equipment"), f.kind === "model_failing" && h("button", { type: "button", class: "pill", onclick: () => openHome(f.home_id, "answers") }, "Open the answers"),
       f.board && h("a", { class: "pill", href: f.board, target: "_blank", rel: "noopener" }, "Open the virtual board"),
@@ -157,7 +157,9 @@ async function loadSystem() {
   put($("system-parts"), h("div", { class: "card" }, h("h2", {}, "Links"), facts([["Link to the virtual boards", x.boards ? `${x.boards.connected ? "Connected" : "Not connected"}, ${x.boards.server}` : "Off"], ["Room history, one week", x.history === null ? "Off. Only this computer's own files are used" : x.history ? "Saving" : "Does not answer"],
     ["Open to anyone with the link", x.app.demo ? "Yes, this is the demo" : "No"], ["Runs on", `${x.app.machine}, Python ${x.app.python}`]])),
   h("div", { class: "card" }, h("h2", {}, "Settings in force"), facts([["\"Fairly sure\" from", `${pct(x.rules.fairly_from)} chance that the sensor is wrong`], ["\"Not sure\" from", `${pct(x.rules.unsure_from)}`], ["Auto stops relying on it from", pct(x.rules.auto_until)],
-    ["Emergency number", [...new Set(x.homes.map((v) => v.settings?.emergency_number).filter(Boolean))].join(", ") || "Not known"], ["Limits of each sensor", "Open it on the page Sensors"]])));
+    ["Emergency number", [...new Set(x.homes.map((v) => v.settings?.emergency_number).filter(Boolean))].join(", ") || "Not known"], ["Limits of each sensor", "Open it on the page Sensors"]])),
+  h("div", { class: "card" }, h("h2", {}, "Building model"), h("p", {}, "Homes, rooms, sensors and equipment, and how they belong together, in the open format Brick. Other building software can read it."),
+    h("a", { class: "pill", href: "/api/building/model.ttl", download: "building.ttl" }, "Download")));
 }
 
 export const UPKEEP = {
