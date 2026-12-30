@@ -50,7 +50,7 @@ def publish(run: EvalRun, folder: str | Path = "results", readme: str | Path = "
     caveats = "\n".join(f"- {c}" for c in run.caveats)
     Path(guide).write_text(
         f"# Our KPIs: what we measured, and how to explore it\n\n**{len(kpis)} KPIs. {met.count(True)} of {len(met)} goals met.** Measured: {basis(run)}, {run.sessions} sessions.\n\n"
-        "Almost everything under **See it yourself** works in the [online demo](https://avexa-copilot.onrender.com). Three need a laptop, and say so. The same numbers are on its dashboard, under **Engineer**, **KPIs**.\n\n"
+        "Almost everything under **See it yourself** works in the [online demo](https://avexa-copilot.onrender.com). Three need a laptop, and say so.\n\n"
         f"**Before you read the numbers**\n\n{caveats}\n\n" + "\n".join(out)
         + "\n" + (Path(__file__).parent / "models.md").read_text(encoding="utf-8")
         + "\n## Measure it again\n\n```powershell\npython -m eval.run --provider own --ours-only --publish\npython -m eval.load 3 10 25\n```\n\n"

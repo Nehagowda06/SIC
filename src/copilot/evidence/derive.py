@@ -8,7 +8,7 @@ from statistics import fmean, median
 
 from copilot.contracts import Direction, Flag, Observation, Quality
 
-FUNCTION_VERSION = "2"
+FUNCTION_VERSION = "3"
 
 
 @dataclass
@@ -46,13 +46,18 @@ def trend(w: Window, min_change: float) -> tuple[float, Direction]:
     what is computed. A slope fitted through the window can point the other way when
     the value went up and came back. Medians over the first and last stretch keep
     sensor noise and single bad readings from deciding it.
+
+    When the value has just leapt, the last stretch is mostly older than the leap. Then
+    there is no clear trend, or "fell by 2500" could stand beside a value that just shot up.
     """
     first_s, last_s = w.points[0][0], w.points[-1][0]
     stretch = min(120.0, w.span_s / 5)
     start = median(v for t, v in w.points if t <= first_s + stretch)
     end = median(v for t, v in w.points if t >= last_s - stretch)
     change = end - start
-    if abs(change) < min_change:
+    now = median(v for _, v in w.points[-5:])
+    leapt = abs(now - end) > max(min_change, abs(change) / 2)
+    if abs(change) < min_change or leapt:
         return change, "no_clear_trend"
     return change, "rising" if change > 0 else "falling"
 

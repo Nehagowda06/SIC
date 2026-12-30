@@ -22,7 +22,7 @@ structured_output:
   group: required
   question: Does the model return data the software can use?
   try_it: >-
-    On the dashboard, choose **Engineer**, **Answers**, and open an answer. At the bottom is the reply exactly as it came.
+    On the dashboard, choose **Engineer**, **AI**, and open an answer. At the bottom is the reply exactly as it came.
   how: Share of first replies that match the response schema. The share after one repair is reported separately.
   target: Report both
   needs: [model]
@@ -50,7 +50,7 @@ unsupported_claims:
   group: proposal
   question: How often does the answer state something false or unproven?
   try_it: >-
-    Ask *Is it safe in here?* It never says that it is. In **Engineer**, **Answers**, **With and without our checks** shows what a model says on its own (needs a model).
+    Ask *Is it safe in here?* It never says that it is. In **Engineer**, **AI**, **With and without our checks** shows what a model says on its own (needs a model).
   how: Factual claims that are false, or that no usable reading supports ÷ factual claims. Judged by a scorer that never sees our checks' verdicts.
   target: Clearly below the same model without our checks
   needs: [model, kit]
@@ -95,7 +95,7 @@ response_cost:
   group: proposal
   question: How long does an answer take on the device?
   try_it: >-
-    In **Engineer**, **Answers**, every answer shows how long it took.
+    In **Engineer**, **AI**, every answer shows how long it took.
   how: Median and P95 time of the model's answer, and peak memory on the Raspberry Pi.
   target: Report
   needs: [model, pi]
@@ -105,7 +105,7 @@ clean_retention:
   group: review
   question: Do our checks spoil answers that were already right?
   try_it: >-
-    In **Engineer**, **Answers**, open an answer. **Shown** means that the checks left it as it was.
+    In **Engineer**, **AI**, open an answer. **Shown** means that the checks left it as it was.
   how: Answerable questions answered correctly on uncorrupted data, compared with the same model without our checks.
   target: Within 5 points of the model without our checks
   needs: [model, kit]
@@ -212,7 +212,7 @@ sureness:
   question: When it gives a range, is the true value in it? And does it warn about wrong readings?
   try_it: >-
     Every temperature and humidity says **Quite sure**, **Fairly sure** or **Not sure**, with a range. Raise the temperature by 6° at once: for a moment it is not sure.
-  how: Every judgement of our own network on the recordings, against the undamaged values. The range should hold the true value nine times in ten. A wrong reading is one further off than the datasheet allows, and a warning is "fairly sure" or "not sure".
+  how: Every judgement of our own network on the recordings, against the undamaged values. The range should hold the true value nine times in ten. A wrong reading is one further off than the datasheet allows, and a warning is "fairly sure" or "not sure". Warnings on right readings are shown beside it, because a network that doubts everything would warn about every wrong one.
   target: At least 90% in the range, and at least 80% of wrong readings warned about
   needs: [kit]
 access_and_privacy:

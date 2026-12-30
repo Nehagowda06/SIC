@@ -184,16 +184,45 @@ occupant_reports:
     related: [relative_humidity]
     actions: [use_humidifier]
     outranks_range: true
+  # The urgent ones are answered with fixed steps. They also match when one word of every group in `together` is in the
+  # sentence, and forgive one letter too many or too few. Tried on tests/fixtures/emergencies.yaml.
+  fire:
+    label: You see fire or smoke
+    terms: [on fire, caught fire, catching fire, there's a fire, there is a fire, there is fire, fire in the, flames, full of smoke, lots of smoke, so much smoke, too much smoke, thick smoke, black smoke, smoke coming, smoke is coming, smoke comes, smoke everywhere, sparks from, is sparking, house is burning, flat is burning, building is burning, room is burning, home is burning, there is smoke, there's smoke, i see smoke, can see smoke, aag lagi, aag lag, dhuan, dhuaan, dhua, आग, धुआं, धुआँ]
+    together: [[[something, sofa, bed, curtain, curtains, wire, wires, socket, plug, stove, kitchen, pan, oven], [burning, is burning, sparking]]]
+    unless: [fireplace, fire alarm, smoke alarm, smoke detector, fire drill]
+    unless_first: [is, are, does, do, can, could, did, was, how, which, why, will, would]
+    related: [gas_response_ratio, gas_threshold_output]
+    urgent: fire
   gas_smell:
     label: You smell gas or smoke
-    terms: [smell gas, smells of gas, smells like gas, smell of gas, gas smell, smell smoke, smells of smoke, smells like smoke, smell of smoke, smell something burning, burning smell]
+    terms: [smell gas, smells of gas, smells like gas, smell of gas, gas smell, smell smoke, smells of smoke, smells like smoke, smell of smoke, smell something burning, burning smell, left the gas on, gas is on, gas ki badboo, gas ki bu, गैस की बदबू, गैस की गंध, गैस लीक]
+    together:
+      - [[smell, smells, smelled, smelling, stink, stinks, stinking, odour, odor, reeks, whiff, badboo, बदबू], [gas, lpg, propane, butane, petrol, fuel, kerosene, cylinder, smoke, smoky, burning, burnt, burned, rotten egg, rotten eggs, weird, strange, odd, chemical, chemicals, गैस]]
+      - [[broken, cracked, cut, loose, open, came off], [gas pipe, gas hose, gas line, gas tap, gas knob]]
+      - [[left, stove, burner, hob], [without a flame, no flame, flame went out]]
+      - [[leak, leaks, leaking, leakage, hissing, hiss], [gas, lpg, cylinder, stove, hob, cooker, pipe, regulator]]
+    unless: [no smell, does not smell, doesn't smell]
+    unless_first: [is, are, does, do, did, was, how, which, why, will, would]
     related: [gas_response_ratio, gas_threshold_output]
-    urgent: gas        # answered with the fixed safety steps, whatever the sensors show
+    urgent: gas        # whatever the sensors show
   unwell:
-    # Carbon monoxide causes these, has no smell, and none of our sensors can detect it.
+    # Carbon monoxide causes some of these, has no smell, and none of our sensors can detect it.
     label: Someone feels ill
-    terms: [dizzy, dizziness, lightheaded, light-headed, headache, headaches, head hurts, head aches, nausea, nauseous, vomit, vomiting, throwing up, feel sick, feels sick, feeling sick, feel ill, feels ill, feeling ill, unwell, not well, not feeling well, don't feel well, is sick, am sick, me sick, me ill, feel weak, feel faint, feels faint, feeling faint, faints, fainted, fainting, passed out, unconscious, collapsed, can't breathe, cant breathe, cannot breathe, trouble breathing, hard to breathe, short of breath, chest pain, chakkar, sir dard]
+    terms: [slurring, slurred, seeing spots, limp, is burning up, get enough air, getting enough air, enough air to breathe, ambulance, doctor, paramedic, call for help, need help now, panic attack, on the floor, on the ground, not moving, blurry, blurred vision, seeing double, stopped sweating, burning eyes, eyes are burning, eyes burn, keep coughing, coughing blood, allergic, swallowed, overdose, going blue, turning blue, lips are blue, sir ghoom, i fell, dizzy, dizziness, giddy, giddiness, light headed, lightheaded, headache, headaches, migraine, head hurts, head aches, sore head, nausea, nauseous, vomit, vomiting, throwing up, threw up, throw up, feel sick, feels sick, feeling sick, feel ill, feels ill, feeling ill, unwell, not well, not feeling well, don't feel well, doesn't feel well, not feeling good, is sick, am sick, are sick, me sick, me ill, is ill, are ill, feel weak, feels weak, feel faint, feels faint, feeling faint, to faint, faints, fainted, fainting, passed out, passing out, blacked out, unconscious, collapsed, seizure, having fits, stroke, heart attack, choking, suffocating, suffocated, can't breathe, cant breathe, cannot breathe, trouble breathing, hard to breathe, short of breath, breathless, wheezing, chest pain, poisoned, fever, bleeding, injured, unresponsive, heatstroke, heat stroke, sunstroke, chakkar, behosh, sir dard, ulti, saans, चक्कर, बेहोश, उल्टी, सांस, साँस, सिर दर्द, सिरदर्द]
+    together:
+      - [[can't, cant, cannot, couldn't, won't, wont, not, isn't, isnt, hardly, barely, struggling, struggles, trouble, difficulty, stopped, problem], [breathe, breathing, breath, wake up, waking up, wake, waking, rouse, making sense, respond, responding, get up, stand up]]
+      - [[pain, pains, hurts, hurting, tight, tightness, heavy, aching, racing], [chest, head, heart, stomach, arm]]
+      - [[feel, feeling, felt], [sick, ill, weird, strange, shaky, confused, sleepy, drowsy, weak, numb, funny, terrible, awful]]
+      - [[confused, sleepy, drowsy, shivering, weird, strange, shaky, shaking, trembling, sweating a lot], [she, he, they, everyone, everybody, mother, father, mom, mum, dad, son, daughter, baby, child, wife, husband, grandma, grandpa, grandmother, grandfather]]
+      - [[fell, fallen], [she, he, mother, father, mom, mum, dad, son, daughter, baby, child, wife, husband, grandma, grandpa, grandmother, grandfather]]
+      - [[ate, drank], [battery, bleach, pills, poison, detergent, something]]
+      - [[hurt, dying, dead], [someone, somebody, she, he, i'm, i am, me, mother, father, baby, child]]
+    unless: [sick of, sick and tired, fell asleep, temperature fell, humidity fell, throat hurts]
     urgent: unwell
+
+# A question about a person that names nothing we measure. It is not answered with readings.
+people: [baby, child, children, kid, kids, son, daughter, mother, father, mom, mum, mummy, dad, daddy, parents, wife, husband, brother, sister, grandma, grandpa, granny, grandmother, grandfather, uncle, aunt, neighbour, neighbor, she, he]
 
 # Rooms people may ask about. When this home has no such room, the answer says that instead of describing others.
 # Names on one line mean the same room. In India, "hall" is often the living room.
@@ -258,6 +287,8 @@ falling_words: [falling, falls, fell, fallen, decreasing, decreases, decreased, 
 steady_words: [steady, stable, unchanged, constant, "no clear trend"]
 
 # A possible cause must be worded as one ("may") and must name a cause ("because", "adding").
+# Words that move a reading to another time. A measurement is always of this moment.
+other_moment_words: [last, past, recent, recently, day, night, morning, afternoon, evening, hour, hours, winter, summer, before, earlier]
 hedges: [may, might, could, can]
 cause_words: [because, due, from, cause, caused, causing, reason, result, add, adds, adding, added, make, makes, making, raise, raises, raising, lower, lowers, lowering, let, lets, letting, bring, brings, bringing, come, comes, coming, hold, holds, holding, keep, keeps, keeping, trap, traps, trapped, build, building, release, releases, give, gives, giving, warming, cooling, drying, heating]
 

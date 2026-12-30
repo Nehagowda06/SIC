@@ -11,7 +11,7 @@ from copilot.api.access import Access, TooManyTries
 from copilot.api.app import create_app
 from copilot.llm import ScriptedProvider, TemplateProvider
 from copilot.llm.http import ProviderError
-from copilot.policy import load_kpis, load_scenarios
+from copilot.policy import load_scenarios
 
 CODE = "test-passcode"
 
@@ -19,8 +19,7 @@ CODE = "test-passcode"
 @pytest.fixture
 def make(db, history, policy, clock, tmp_path):
     def run(provider=None, passcode=CODE):
-        app = create_app(db, policy, provider or TemplateProvider(policy), load_scenarios(CONFIG), clock, passcode,
-                         load_kpis(CONFIG), tmp_path / "eval")
+        app = create_app(db, policy, provider or TemplateProvider(policy), load_scenarios(CONFIG), clock, passcode)
         return TestClient(app)
     return run
 
@@ -63,7 +62,8 @@ STAFF = [
     ("GET", "/api/sensors"), ("GET", "/api/series?channel_id=living.temp"), ("POST", "/api/ask"),
     ("GET", "/api/ask/1"), ("GET", "/api/evidence/1/E1"), ("GET", "/api/answers"), ("GET", "/api/answers/1"),
     ("GET", "/api/alerts"), ("POST", "/api/alerts/1/ack"),
-    ("GET", "/api/kpis"), ("POST", "/api/compare"), ("GET", "/api/building"), ("GET", "/api/building/messages"),
+    ("POST", "/api/compare"), ("GET", "/api/building"), ("GET", "/api/building/messages"),
+    ("GET", "/api/building/faults"), ("GET", "/api/building/equipment"), ("GET", "/api/building/system"), ("GET", "/api/ai"),
     ("GET", "/api/building/sensors"), ("GET", "/api/building/monitors"), ("POST", "/api/building/notices"),
     ("POST", "/api/pairing"), ("DELETE", "/api/monitors/1"), ("POST", "/api/new-tenant"),
     ("POST", "/api/messages/1/state"), ("POST", "/api/messages/1/reply"), ("GET", "/api/service"),
@@ -203,7 +203,7 @@ def test_someone_ill_gets_fixed_steps_and_no_readings(monitor):
 @pytest.mark.parametrize("question, says", [
     ("Why is the kitchen humid?", "There are no sensors in the kitchen."),
     ("Set the AC to 16 degrees please", "I set or switch something only when you say yes."),
-    ("Tell me a joke", "I can only answer questions about this home.")])
+    ("Tell me a joke", "I can only answer questions about this home, in English.")])
 def test_a_question_we_cannot_take_gets_one_direct_reply(monitor, question, says):
     a = monitor.post("/api/home/ask", json={"question": question}).json()
     assert len(a["claims"]) == 1 and a["claims"][0]["text"].startswith(says)
@@ -420,22 +420,6 @@ def test_the_direct_model_gets_bad_readings_without_any_warning(make, history, c
     assert "SPIKE" not in Spy.seen[0].prompt and "41" not in Spy.seen[1].prompt
 
 
-# ------------------------------------------------------------------ KPIs
-
-def test_kpis_without_a_run_have_definitions_and_no_numbers(staff):
-    a = staff.get("/api/kpis").json()
-    assert a["run"] is None and len(a["definitions"]) == 25
-
-
-def test_kpis_come_only_from_the_saved_run(staff, tmp_path):
-    (tmp_path / "eval").mkdir()
-    run = dict(run_id="r", created_utc="2026-12-24T10:00:00+00:00", origin="sim", provider="template", model="none", sessions=1,
-               reportable=False, caveats=["simulated"], kpis={"edge_response": {"shown": "2 s"}})
-    (tmp_path / "eval" / "latest.json").write_text(json.dumps(run), encoding="utf-8")
-    a = staff.get("/api/kpis").json()["run"]
-    assert a["reportable"] is False and a["kpis"]["edge_response"]["shown"] == "2 s"
-
-
 # ------------------------------------------------------------------ the pages
 
 WEB = ROOT / "src" / "copilot" / "api" / "web"
@@ -448,7 +432,7 @@ def test_an_update_never_mixes_old_and_new_files(monitor, page):
 
 @pytest.mark.parametrize("page, script", [
     ("index.html", ["monitor.js", "climate.js", "messages.js", "offscreen.js"]),
-    ("dashboard/index.html", ["dashboard/app.js", "dashboard/engineer.js", "dashboard/building.js"])])
+    ("dashboard/index.html", ["dashboard/app.js", "dashboard/engineer.js", "dashboard/building.js", "dashboard/upkeep.js"])])
 def test_every_part_a_script_looks_up_is_on_its_page(page, script):
     ids = set(re.findall(r'id="([\w-]+)"', (WEB / page).read_text(encoding="utf-8")))
     used = {i for s in script for i in re.findall(r'\$\("([\w-]+)"\)', (WEB / s).read_text(encoding="utf-8"))}
@@ -470,12 +454,40 @@ def test_the_pages_load_nothing_from_the_internet():
 
 def test_every_dashboard_request_about_one_home_names_the_home():
     """A plain api() call would reach the wrong home, or none, once there are several."""
-    for name in ("app.js", "engineer.js", "answers.js", "building.js"):
+    for name in ("app.js", "engineer.js", "answers.js", "building.js", "upkeep.js"):
         text = (WEB / "dashboard" / name).read_text(encoding="utf-8")
         for path in re.findall(r'(?<![.\w])api\([`"]api/([^`"?]*)', text):
-            assert path.split("/")[0] in ("session", "building", "kpis"), (name, path)
+            assert path.split("/")[0] in ("session", "building"), (name, path)
 
 
 def test_the_gas_alert_never_moves():
     css = (WEB / "monitor.css").read_text(encoding="utf-8")
     assert not re.search(r"#hazard[^{]*\{[^}]*(animation|transition)", css)
+
+
+def test_a_room_with_a_doubted_reading_is_never_called_within_the_range(policy):
+    from copilot.api.home import _summary
+
+    def r(quantity, label, value, certainty="sure"):
+        return {"quantity": quantity, "label": label, "value": value, "certainty": certainty}
+
+    hum = r("relative_humidity", "Humidity", 50)
+    doubt = _summary({"relative_humidity": 50}, [], [r("air_temperature", "Temperature", 33, "unsure"), hum], policy)
+    assert doubt == "The humidity is within your preferred range. I am not sure about the temperature."
+    lost = _summary({"relative_humidity": 50}, [], [r("air_temperature", "Temperature", None), hum], policy)
+    assert lost == "The humidity is within your preferred range. I do not know the temperature."
+
+
+def test_a_doubt_reaches_the_manager_only_when_it_would_matter(policy):
+    from types import SimpleNamespace as N
+    from copilot.api.home import _room
+
+    def ch(quantity, value, certainty="sure"):
+        return N(zone_id="z", current=N(value=value), certainty=certainty, low=value - 1, high=value + 1, reason=None,
+                 channel=N(measurand=quantity, label=None, decimals=1, hazard=False, state_labels=None, unit="degC"))
+
+    def maybe(t):
+        return _room("z", N(label="Z", plan=None), [ch("air_temperature", t, "unsure"), ch("relative_humidity", 50)],
+                     policy, policy.default_profile, [])
+    assert "too_warm" in maybe(33)["maybe"] and not maybe(33)["conditions"]
+    assert maybe(24)["maybe"] == []

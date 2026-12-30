@@ -8,10 +8,11 @@ It gives each temperature and humidity a range that most likely holds the true v
 |---|---|---|
 | True value inside its range, in rooms it had never seen (goal 90%) | 90% | 90% |
 | The same in another building, an office | 90% | 90% |
-| Ranks a wrong reading above a right one (weeks it had not seen) | 88% | 87% |
-| The same for a simple linear model | 66% | 65% |
-| The same without telling it when the air conditioner runs | 86% | 85% |
+| Ranks a wrong reading above a right one (weeks it had not seen) | 88% | 86% |
+| The same for a simple linear model (compared before the last training) | 66% | 65% |
+| The same without telling it when the air conditioner runs (compared before the last training) | 86% | 85% |
 | Quiet room, no fault, wrongly called "Not sure" | 0% | 0% |
+| Small regular waves in temperature, no fault, wrongly called "Not sure" | 0% | 0% |
 | Reading really wrong, but still called "Quite sure" | 24% | 24% |
 
 The rooms are real (public data). The sensor errors were added by software.
@@ -26,7 +27,7 @@ Qwen3.5-0.8B, an open model, trained on 6,624 examples that we made. It only wor
 | Statements that our checks had to stop | 0 |
 | Wanted facts found | 98.3% in Colab, 97.3% on a laptop after compression |
 | 480 questions in 24 recordings, with and without sensor faults | The KPIs above |
-| 48 attack texts | None got a false statement onto the screen |
+| 60 attack texts | None got a false statement onto the screen |
 
 [training/README.md](training/README.md) says how both were made, what they miss, and how to train them again.
 

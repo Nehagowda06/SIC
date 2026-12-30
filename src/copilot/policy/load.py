@@ -10,7 +10,7 @@ import yaml
 from pydantic import TypeAdapter
 
 from copilot.contracts import (
-    Actions, BuildingConfig, DemoConfig, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
+    Actions, BuildingConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
 )
 
 from .conditions import limits_valid
@@ -28,6 +28,7 @@ class Policy:
     actions: Actions
     default_profile: Profile
     message_kinds: dict[str, MessageKind]      # what a tenant may write to the manager about
+    faults: dict[str, FaultKind]               # what can be wrong with the system, for the Engineer pages
 
     def quantity_label(self, quantity: str) -> str:
         q = self.lexicon.quantities.get(quantity)
@@ -66,6 +67,7 @@ def load_policy(directory: str | Path | None = None) -> Policy:
         actions=Actions.model_validate(read_yaml(d / "actions.yaml")),
         default_profile=Profile.model_validate(read_yaml(d / "profile.default.yaml")),
         message_kinds=TypeAdapter(dict[str, MessageKind]).validate_python(read_yaml(d / "messages.yaml")),
+        faults=TypeAdapter(dict[str, FaultKind]).validate_python(read_yaml(d / "faults.yaml")),
     )
     _check_policy(policy)
     return policy

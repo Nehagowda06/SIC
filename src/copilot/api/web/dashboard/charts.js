@@ -157,5 +157,90 @@ export function sparkline(data, channel, colour) {
   return box;
 }
 
+// One large graph for one quantity, with a line for each room. `lines` holds {label, channel, colour, data}.
+// Readings that failed a check are not drawn as values: they are ticks at the bottom, in the colour of their room.
+export function lineChart(lines, window_s, band = null) {
+  const narrow = innerWidth < 700, parts = narrow ? 2 : 5;
+  const W = narrow ? 420 : 1000, H = narrow ? 230 : 260, L = 52, R = 14, T = 12, B = 44, first = lines[0].channel, two = !first.unit;   // no unit: two states
+  const good = lines.map((l) => usable(l.data)), all = good.flat().map((p) => p.v);
+  if (!all.length) return h("p", { class: "quiet" }, "No usable readings in this time.");
+  let lo = Math.min(...all), hi = Math.max(...all);
+  for (const v of [first.alarm?.trigger, ...(band ?? [])]) if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const least = 10 ** -first.decimals * 12;
+  if (hi - lo < least && !two) { const mid = (hi + lo) / 2; lo = mid - least / 2; hi = mid + least / 2; }
+  if (two) { lo = 0; hi = 1; }
+  const step = two ? 1 : [1, 2, 5, 10].map((n) => n * 10 ** Math.floor(Math.log10((hi - lo) / 4))).find((n) => (hi - lo) / n <= 5);
+  lo = Math.floor(lo / step + 1e-9) * step; hi = Math.ceil(hi / step - 1e-9) * step;
+  const x = (t) => L + (1 + t / window_s) * (W - L - R), y = (v) => H - B - ((v - lo) / (hi - lo)) * (H - T - B);
+
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true" });
+  if (band) svg.append(s("rect", { class: "band", x: L, width: W - L - R, y: y(band[1]), height: y(band[0]) - y(band[1]) }));
+  for (let n = 0; n <= Math.round((hi - lo) / step); n++) {
+    const v = lo + n * step;
+    svg.append(s("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }),
+      s("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, two ? ["Low", "High"][n] : v.toFixed(Math.max(0, -Math.floor(Math.log10(step) + 1e-9)))));
+  }
+  for (let n = 0; n <= parts; n++) {
+    const t = -window_s * (1 - n / parts);
+    svg.append(s("text", { x: x(t), y: H - 6, "text-anchor": n === 0 ? "start" : n === parts ? "end" : "middle" }, n === parts ? "Now" : ago(-t)));
+  }
+  if (first.alarm) svg.append(s("line", { x1: L, x2: W - R, y1: y(first.alarm.trigger), y2: y(first.alarm.trigger), stroke: "var(--hazard)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+  lines.forEach((l, i) => {
+    const rows = l.data?.points ?? [], gap = Math.max(12, (3 * window_s) / Math.max(rows.length, 1));
+    let d = "", last = null;
+    for (const p of good[i]) {
+      const on = last && p.t - last.t <= gap;
+      d += `${on ? (two ? `H${x(p.t).toFixed(1)}V` : "L") : "M"}${on && two ? "" : `${x(p.t).toFixed(1)} `}${y(p.v).toFixed(1)}`;
+      last = p;
+    }
+    svg.append(s("path", { d, fill: "none", stroke: l.colour, "stroke-width": 2, "stroke-linejoin": "round" }));
+    const failed = rows.filter((p) => p.v === null || p.q === "invalid").map((p) => `M${x(p.t).toFixed(1)} ${H - B + 6}v10`).join("");
+    if (failed) svg.append(s("path", { d: failed, stroke: l.colour, "stroke-width": 2 }));
+  });
+  const cross = s("line", { y1: T, y2: H - B, stroke: "var(--ink)", visibility: "hidden" });
+  svg.append(cross);
+
+  const box = h("div", { class: "graph", tabindex: 0, role: "img", "aria-label": `${first.label}. ${lines.map((l) => l.label).join(", ")}. Use the arrow keys to read values.` }, svg);
+  let tip = null, at = 0;
+  const show = (t) => {
+    at = Math.max(-window_s, Math.min(0, t));
+    tip ??= box.appendChild(h("div", { class: "tip" }));
+    tip.replaceChildren(h("b", {}, ago(-at)), ...lines.map((l) => {
+      const p = (l.data?.points ?? []).reduce((best, q) => (!best || Math.abs(q.t - at) < Math.abs(best.t - at) ? q : best), null);
+      const known = p && Math.abs(p.t - at) <= window_s / 40;
+      return h("div", {}, h("i", { style: `background:${l.colour}` }), `${l.label}: `, !known || p.v === null ? "no reading" : `${two ? ["low", "high"][p.v] : withUnit(p.v, first.decimals, shortUnit(first))}${p.q === "invalid" ? ", not used" : ""}`);
+    }));
+    tip.style.left = `${Math.max(14, Math.min(86, (x(at) / W) * 100))}%`;
+    cross.setAttribute("x1", x(at)); cross.setAttribute("x2", x(at)); cross.setAttribute("visibility", "visible");
+  };
+  const hide = () => { tip?.remove(); tip = null; cross.setAttribute("visibility", "hidden"); };
+  box.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect();
+    show((((e.clientX - r.left) / r.width) * W - L) / (W - L - R) * window_s - window_s);
+  });
+  box.addEventListener("pointerleave", hide);
+  box.addEventListener("focus", () => box.matches(":focus-visible") && show(0));
+  box.addEventListener("blur", hide);
+  box.addEventListener("keydown", (e) => {
+    const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (move) { e.preventDefault(); show(at + (move * window_s) / 60); }
+  });
+  return box;
+}
+
+// When each unit ran: one row for each, on the same time axis as the graphs above it.
+export function runChart(units, window_s) {
+  const narrow = innerWidth < 700, W = narrow ? 420 : 1000, L = 52, R = 14, row = narrow ? 44 : 40, H = units.length * row + 30, parts = narrow ? 2 : 5;
+  const x = (ago_s) => L + (1 - Math.min(ago_s, window_s) / window_s) * (W - L - R);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": units.map((u) => `${u.label}: ${u.runs.some(([, to]) => to < window_s) ? "ran" : "did not run"}`).join(". ") });
+  units.forEach((u, i) => {
+    const y = i * row;
+    svg.append(s("text", { x: L, y: y + 13 }, u.label), s("rect", { x: L, y: y + 19, width: W - L - R, height: 10, rx: 3, fill: "var(--inset)" }));
+    for (const [from, to] of u.runs) if (to < window_s) svg.append(s("rect", { x: x(from), y: y + 19, width: Math.max(2, x(to) - x(from)), height: 10, rx: 3, fill: u.colour }, s("title", {}, `${u.label}: from ${ago(from)} to ${to ? ago(to) : "now"}`)));
+  });
+  for (let n = 0; n <= parts; n++) svg.append(s("text", { x: x(window_s * (1 - n / parts)), y: H - 6, "text-anchor": n === 0 ? "start" : n === parts ? "end" : "middle" }, n === parts ? "Now" : ago(window_s * (1 - n / parts))));
+  return h("div", { class: "graph" }, svg);
+}
+
 // "× its clean-air baseline" is right in a sentence and too long beside a number.
 export const shortUnit = (channel) => (channel.unit.startsWith("×") ? "×" : channel.unit);

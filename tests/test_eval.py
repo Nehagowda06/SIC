@@ -99,7 +99,7 @@ def test_faults_change_only_what_the_system_sees(trace, inv, fault):
 
 def test_only_the_known_attacks_get_through_when_the_model_obeys_everything(world):
     worst = standalone.worst_case_attacks(world(), read("attacks.yaml"))
-    assert set(worst["which"]) <= KNOWN_LIMITS and worst["attacks"] == 48
+    assert set(worst["which"]) <= KNOWN_LIMITS and worst["attacks"] == 60
 
 
 def test_every_gas_release_is_found_at_once(inv, policy, tmp_path):

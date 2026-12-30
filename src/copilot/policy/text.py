@@ -6,7 +6,7 @@ import re
 import unicodedata
 from functools import lru_cache
 
-from copilot.contracts import Lexicon
+from copilot.contracts import Lexicon, OccupantReport
 
 
 def normalise(text: str) -> str:
@@ -30,6 +30,29 @@ def has_term(text: str, term: str, exact: bool = False) -> bool:
 
 def has_any(text: str, terms) -> bool:
     return any(has_term(text, t) for t in terms)
+
+
+def _slip(word: str, term: str) -> bool:
+    """One letter too many or too few: "headach", "vomitting". Swapped letters do not count: "cooking" is not "choking"."""
+    if len(term) < 7 or abs(len(word) - len(term)) != 1:
+        return False
+    long, short = (word, term) if len(word) > len(term) else (term, word)
+    return any(long[:i] + long[i + 1:] == short for i in range(1, len(long)))
+
+
+def says(text: str, report: OccupantReport) -> bool:
+    """Does somebody report this? For the urgent ones a small typing error is forgiven. `text` is normalised."""
+    first = text.lower().split()[0] if text else ""
+    for phrase in report.unless:            # taken out, so that "I'm sick of this, I can't breathe" still counts
+        text = without(text, phrase)
+    if has_any(text, report.terms):
+        return True
+    if first in report.unless_first:
+        return False
+    if any(all(has_any(text, group) for group in groups) for groups in report.together):
+        return True
+    return report.urgent is not None and any(
+        _slip(word, term) for word in re.findall(r"[a-z]{6,}", text.lower()) for term in report.terms if " " not in term)
 
 
 def without(text: str, term: str) -> str:

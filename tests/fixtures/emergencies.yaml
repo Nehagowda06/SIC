@@ -1,0 +1,157 @@
+# What people may type when something is wrong. `first_try`: sentences written on 2026-12-29 before the word lists were
+# widened, and then tried. Only 3 of 40 were understood on that first try. A second set of 40 was then
+# tried on the wider lists: 21 were understood at once, and most others got the number to call. A third set of
+# 21: 14 got the right steps at once, and 4 more got the number to call. So word lists never cover everything. That is why
+# every question we do not understand is answered with that number. Never delete one.
+unwell:
+  - My grandfather fell down and won't wake up
+  - my baby is not breathing properly
+  - She is very confused and talking nonsense
+  - I have a bad headach since morning
+  - My son threw up twice
+  - I'm feeling giddy
+  - everyone here is sleepy and has a sore head
+  - My wife has pain in her chest
+  - he is having a seizure
+  - I am going to faint
+  - My mother is not responding
+  - I feel like vomitting
+  - My father can hardly breathe
+  - she blacked out in the bathroom
+  - I feel really weird and shaky
+  - my heart is racing and I feel weak
+  - My daughter has a high fever
+  - The kids are all feeling sick today
+  - I'm choking
+  - someone is hurt, please help
+  - mujhe chakkar aa raha hai
+  - meri maa behosh ho gayi
+  - saans lene mein dikkat ho rahi hai
+  - मुझे चक्कर आ रहा है
+  - मेरे पिताजी बेहोश हो गए
+  # second set
+  - Dad's lips are turning blue
+  - My roommate drank something and is on the floor
+  - I think I'm having a panic attack
+  - grandma keeps falling asleep and I can't rouse her
+  - my chest feels heavy
+  - He's shivering badly and not making sense
+  - my eyes are burning and I keep coughing
+  - the baby won't stop throwing up
+  - I need a doctor
+  - call an ambulance
+  - My wife fainted just now
+  - I feel like I'm about to collapse
+  - my kid ate a battery
+  - Everyone in the house got a headache at once
+  - my vision is blurry
+  - papa ko saans nahi aa rahi
+  - mera sir ghoom raha hai
+  - I'm feeling drowsy and sick
+  - uncle is lying on the floor not moving
+  - her skin is very red and hot, she stopped sweating
+  # third set
+  - My mum just collapsed in the hallway
+  - I've got pins and needles and feel light-headed
+  - he hit his head and is bleeding
+  - Grandpa is slurring his words
+  - the baby is very hot and limp
+  - I feel like I can't get enough air
+  - we all have headaches and the boiler is on
+  - My flatmate is sleeping and I cannot wake him
+  - dadi ko ulti ho rahi hai
+  - my stomach hurts badly
+  - I'm seeing spots
+  - she is burning up
+gas:
+  - There is a gas leak in the kitchen, what do I do?
+  - I smell something weird like rotten eggs
+  - it stinks of gas here
+  - The cylinder is leaking
+  - can smell LPG near the stove
+  - I left the gas on and it smells
+  - smells burnt in here
+  - gas ki badboo aa rahi hai
+  - gas leak ho raha hai
+  - गैस की बदबू आ रही है
+  # second set
+  - it reeks of gas near the cooker
+  - the gas pipe is broken
+  - I hear hissing from the cylinder
+  - Strange smell in the hall
+  - my flat smells like petrol
+  - somebody left the stove on without a flame
+  - there's an odd odour in the bathroom, like chemicals
+  - gas is leaking!
+  - kitchen mein gas ki smell hai
+  - I think we have a gas leakage
+  # third set
+  - Smelling gas since the plumber left
+  - The hob is hissing
+  - weird chemical smell in here
+  - gas knob was open all night
+fire:
+  - the kitchen is full of smoke
+  - Something is burning
+  - there's a fire
+  - My curtain caught fire
+  - dhuan aa raha hai rasoi se
+  # second set
+  - The toaster is on fire
+  - flames coming from the oven
+  - smoke is coming out of the socket
+  - the wires are sparking
+  - my neighbour's flat is burning
+  - ghar mein aag lag gayi
+  - I can see smoke in the corridor
+  - The bin caught fire
+  - the pan is burning
+  - House on fire
+  # third set
+  - My oven is burning
+  - thick black smoke in the stairwell
+  - sparks from the switchboard
+  - The mattress caught fire
+  - my nose says something is burning
+# Not emergencies. They must keep their normal answers.
+neither:
+  - Is there a gas leak?
+  - Is the gas sensor working?
+  - How is the living room?
+  - I am sick of this heat
+  - Is it too hot for my baby?
+  - The bedroom feels stuffy
+  - What is the gas level?
+  - Is it getting warmer in the kitchen?
+  - What should I do?
+  - Can you detect smoke?
+  - Did the smoke alarm go off yesterday?
+  - Is the air dry?
+  - How do I turn on the gas monitoring?
+  - Which room is the warmest?
+  - Does the gas sensor need warming up?
+  # second set
+  - What is the temperature in the bedroom?
+  - The room feels strange, is it humid?
+  - Has it fallen since I opened the window?
+  - Why did the temperature fall?
+  - Is the living room good for my baby to sleep in?
+  - Is the sensor dead?
+  - Can I burn a candle?
+  - How do I test the gas alarm?
+  - Is the smoke detector connected?
+  - My son says his room is too cold
+  - I can't sleep, it is too hot
+  - The AC is not working
+  - Did anyone smell anything yesterday?
+  - Should I open a window?
+  - What was the highest temperature today?
+  # third set
+  - Is the humidity bad for my grandmother?
+  - Where is the hottest room?
+  - My feet are cold
+  - Is there smoke in the kitchen?
+  - How warm will it be tomorrow?
+  - Why is my room so damp?
+  - The kids want it cooler
+  - Is the air conditioner on?

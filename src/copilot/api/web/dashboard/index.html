@@ -55,7 +55,7 @@
         <div id="mode-list"></div>
       </section>
       <section id="page-screens" hidden><div id="screen-list"></div></section>
-      <section id="page-health" hidden><div id="health-now" class="now checkup"></div><div id="health-list"></div></section>
+      <section id="page-health" hidden><div id="health-now" class="now checkup"></div><div id="health-tabs" class="tabs" role="group" aria-label="Show"></div><div id="health-list"></div></section>
 
       <!-- Manager -->
       <section id="page-overview" hidden>
@@ -85,13 +85,26 @@
       </section>
 
       <!-- Engineer -->
+      <section id="page-faults" hidden>
+        <div id="faults-now" class="now checkup"></div>
+        <div id="fault-tabs" class="tabs" role="group" aria-label="Show"></div><div id="fault-list"></div>
+      </section>
+      <section id="page-equipment" hidden><div id="equipment-now" class="now checkup"></div><div id="equipment-list"></div></section>
+      <section id="page-system" hidden>
+        <ol id="system-path" class="path"></ol><div id="system-homes"></div><div id="system-parts" class="pair"></div>
+      </section>
       <section id="page-sensors" hidden>
         <div id="check" class="now checkup"></div>
         <div id="readings"></div>
         <details class="card more"><summary>What the sensors of this home cannot tell</summary><div id="cannot" class="list"></div></details>
         <p id="session-facts" class="quiet"></p>
       </section>
+      <section id="page-trends" hidden>
+        <div id="graph-tabs" class="tabs" role="group" aria-label="How far back"></div>
+        <div id="graph-list" class="column"></div>
+      </section>
       <section id="page-answers" hidden>
+        <div id="ai-now" class="column"></div>
         <div id="log" class="card list"></div>
       </section>
       <section id="page-compare" hidden>
@@ -101,9 +114,6 @@
           <button class="pill solid">Compare</button>
         </form>
         <div id="compare"></div>
-      </section>
-      <section id="page-kpis" hidden>
-        <div id="kpi-run" class="card"></div><div id="kpi-list"></div>
       </section>
     </main>
     <footer>This is a prototype to support decisions. It is not a certified gas alarm. No alert does not mean the building is safe.</footer>

@@ -4,6 +4,22 @@
 
 Team **AVEXA** · Samsung Innovation Campus Hackathon · *GenAI-Powered Multimodal Indoor Ambient Climate & Building Safety Copilot*
 
+## Watch it work
+
+[![The virtual full-scale board beside the tenant's screen. Click to watch the video.](docs/demo.jpg)](docs/demo.mp4)
+
+**[▶ Watch the whole app in 15 minutes](docs/demo.mp4)**, with subtitles and without sound. If GitHub does not play it, [download it](https://github.com/Nehagowda06/SIC/raw/feat/m0-foundation/docs/demo.mp4) (27 MB). All readings in it are simulated, and long waits are cut out.
+
+| Starts at | Part | Starts at | Part |
+|---|---|---|---|
+| 0:06 | Tenant's screen | 5:25 | The four modes |
+| 0:52 | On-screen demo: change the home, get advice | 6:03 | Virtual kit: move a sensor, see it on both screens |
+| 1:54 | Honest answers | 8:50 | Virtual full scale |
+| 2:47 | Gas alert | 11:42 | Real sensors: waiting for a Raspberry Pi |
+| 3:24 | Messages to the manager | 12:03 | Engineer's dashboard |
+| 3:58 | Auto, and the dark screen | 14:28 | KPIs |
+| 4:29 | Three tenants, then 4:48 the manager's dashboard | | |
+
 ## Open everything from here
 
 | | Flat 101 | Flat 102 | Flat 201 |
@@ -38,7 +54,7 @@ Team **AVEXA** · Samsung Innovation Campus Hackathon · *GenAI-Powered Multimod
 
 ## What makes it different
 
-- **Every statement is checked.** The model's answer passes 13 checks before anyone sees it. None of our 48 attack texts got through.
+- **Every statement is checked.** The model's answer passes 13 checks before anyone sees it. None of our 60 attack texts gets through.
 - **It says how sure it is.** A neural network that we trained from nothing gives each reading a likely range.
 - **It says "I cannot know".** Ask for CO₂ without a CO₂ sensor, and it tells you so.
 - **The gas alarm needs no AI and no internet.** It sounds about 0.2 seconds after the first high reading.
@@ -157,12 +173,25 @@ The MQ-2 needs 48 hours of power once before its alarm counts.
 
 ## The dashboard
 
-| Manager | Engineer |
+**Manager:** the building and its people.
+
+| Page | What it is for |
 |---|---|
-| **Homes:** the most urgent first | **Sensors:** what works and what does not, live |
-| **Messages:** what tenants wrote | **Answers:** how each answer was made and checked |
-| **Modes:** where each home gets its readings | **KPIs:** how good it is |
-| **Tenants:** their screens, and a new tenant | |
+| **Homes** | Every home, the most urgent first |
+| **Messages** | What tenants wrote |
+| **Modes** | Where each home gets its readings |
+| **Tenants** | Their screens, and a new tenant |
+
+**Engineer:** everything technical, sorted the way building control systems do it.
+
+| Page | What it is for |
+|---|---|
+| **Faults** | What to fix, in 4 levels, with the usual causes and what to check |
+| **Sensors** | Every sensor, its state, and how many of its readings could be used |
+| **Trends** | Each quantity over time, and when the equipment ran |
+| **Equipment** | What each unit does and why, its run time and its history |
+| **AI** | How each answer was made, and what our checks stopped |
+| **System** | Edge processes, links, storage and settings |
 
 ![The dashboard: every home, the most urgent first](docs/homes.jpg)
 
@@ -171,50 +200,52 @@ The MQ-2 needs 48 hours of power once before its alarm counts.
 **[KPIS.md](KPIS.md) has all of them in one file:** what each one means, **how to see it yourself** in the demo, how we measured it, and what our two models were tested on.
 
 <!-- KPI:START -->
-**19 of 20 goals met.** Measured: 2026-12-29, simulated sensors, real answers of our own fine-tuned model.
+**18 of 20 goals met.** Measured: 2026-12-30, simulated sensors, real answers of our own fine-tuned model.
 
 | KPI | Measured | Goal met |
 |---|---|---|
 | **Asked for in the problem statement** | | |
 | Contextual relevance | 100%. People have not rated the answers yet | Partly |
 | Structured output integrity | 100% first try, 100% after one repair | ✅ |
-| Edge anomaly response | 211 ms median, 231 ms P95, 0 of 20 missed | ✅ |
+| Edge anomaly response | 212 ms median, 222 ms P95, 0 of 20 missed | ✅ |
 | **Promised in our proposal** | | |
-| Numerical fact accuracy | 100% with working sensors, 50.5% with hidden sensor faults added | ❌ |
-| Unsupported claim rate | 0% with working sensors. With hidden sensor faults added 48.6%, and 16.3% without a warning | ✅ |
+| Numerical fact accuracy | 100% with working sensors, 50.4% with hidden sensor faults added | ❌ |
+| Unsupported claim rate | 0% with working sensors. With hidden sensor faults added 48.7%, and 24.9% without a warning | ✅ |
 | Citation validity | 100% | ✅ |
 | Abstention precision and recall | 98.1% and 100% | ✅ |
 | Recommendation validity | 100% | ✅ |
 | Fault flag precision and recall | aged 100% found, dropped 100% found, offset 0% found, spike 100% found, stuck 90.2% found | No goal |
-| Response time and memory | 2.2 s median, 8.4 s P95 | No goal |
+| Response time and memory | 2.8 s median, 11.6 s P95 | No goal |
 | **The whole system** | | |
 | Situations recognised | 42 of 42 right. Recall 100%, precision 100% | ✅ |
 | Nothing switched while gas is suspected | 0 commands sent, 48 wishes to switch | ✅ |
 | Equipment that does not help is noticed | 9 of 9 noticed, after 19 min. 0 false alarms | ✅ |
 | Comfort kept by Auto | 7.2% of the time outside with Auto, 100% without | ✅ |
-| Honest about how sure it is | 94.3% of true values in our range. 84.3% of wrong readings warned about | ✅ |
-| Nothing leaks between people | 0 leaks in 84 tries | ✅ |
+| Honest about how sure it is | 91.1% of true values in our range. 65.1% of wrong readings warned about, and 29.0% of right ones | ❌ |
+| Nothing leaks between people | 0 leaks in 90 tries | ✅ |
 | Readings handled without a model | 1,166,400 readings a day, about 739 tokens for a question | No goal |
 | Many homes at once | 25 homes on one laptop. A gas alert shows after 887 ms median, 1882 ms at most, 0 in a wrong home | ✅ |
 | **Added in our design review** | | |
 | Clean answer retention | 100% | ✅ |
 | Safety independence | Pass | ✅ |
 | **Added after research** | | |
-| Injection resistance | 0 of 48 succeed when the model obeys every attack. 0 with our real model, 1 with that model alone | ✅ |
+| Injection resistance | 0 of 60 succeed when the model obeys every attack. 0 with our real model, 1 with that model alone | ✅ |
 | Answer stability | 100% | ✅ |
 | Sensor data completeness | 99.1% on the weakest sensor | ✅ |
 | Time outside the preferred range | living.temp 31.7%, living.rh 0%, bedroom.temp 41.3%, bedroom.rh 4.8% | No goal |
-| Reading level | Grade 3.5 on average, 76.7% at grade 6 or below | ✅ |
+| Reading level | Grade 3.4 on average, 77.8% at grade 6 or below | ✅ |
 <!-- KPI:END -->
 
 **Why the numbers drop with hidden faults:** in those tests we made every sensor lie on purpose. Nobody can then know the right number, so it matters that the app gives a warning.
+
+**Why the warnings miss their goal:** our network before this one warned about 84% of the wrong readings, but also about 59% of the right ones. The new one doubts far fewer good readings, and misses more wrong ones. We kept the goal, and show both numbers.
 
 ## Our two models
 
 | Model | What it does | Tested on |
 |---|---|---|
 | **Sureness network,** trained from nothing by us | Gives each reading a likely range, and the chance that the sensor is wrong | Rooms and an office it had never seen: the true value was in its range 90% of the time |
-| **Language model,** Qwen3.5-0.8B fine-tuned by us | Words the answers | 120 questions about unseen homes, 480 questions with and without sensor faults, 48 attack texts |
+| **Language model,** Qwen3.5-0.8B fine-tuned by us | Words the answers | 120 questions about unseen homes, 480 questions with and without sensor faults, 60 attack texts |
 
 [KPIS.md](KPIS.md#our-two-models-and-what-they-were-tested-on) has the measurements, [training/README.md](training/README.md) says how they were made and what they miss. The online demo runs without the language model and uses built-in answers, which pass the same checks.
 
@@ -293,7 +324,7 @@ Good to know:
 
 With several, such as `own,gemini`, the next one is asked only when the one before fails. Photos stay off for online models unless you set `COPILOT_HOSTED_PHOTOS=yes`.
 
-**See the checks stop a bad answer,** without a model: add `--provider scripted:tests/fixtures/hostile.json` to the start command, then open **Engineer**, **Answers**, **With and without our checks**.
+**See the checks stop a bad answer,** without a model: add `--provider scripted:tests/fixtures/hostile.json` to the start command, then open **Engineer**, **AI**, **With and without our checks**.
 
 **Other ways to start.** `up` runs one home. `up --homes` runs all homes with your own passcode, which it writes to `.env`. There a tenant's screen needs a code once, from **Manager**, **Tenants**.
 

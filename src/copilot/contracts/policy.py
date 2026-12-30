@@ -33,7 +33,10 @@ class OccupantReport(_Strict):
     related: list[str] = []      # quantities worth showing
     unmeasured: list[str] = []   # quantities to be explicit about not knowing
     actions: list[str] = []
-    urgent: Literal["gas", "unwell"] | None = None   # shows fixed steps instead of any answer (policy/hazard.py)
+    together: list[list[list[str]]] = []             # or: one word from each group, anywhere in the sentence
+    unless: list[str] = []                           # words with which it is something else: "sick of this heat"
+    unless_first: list[str] = []                     # a sentence that begins like this only asks: "Is there a gas leak?"
+    urgent: Literal["gas", "fire", "unwell"] | None = None   # shows fixed steps instead of any answer (policy/hazard.py)
     outranks_range: bool = False # how the person feels now counts for more than the range they once saved
 
 
@@ -43,6 +46,7 @@ class Lexicon(_Strict):
     trend_terms: list[str] = []
     follow_up_terms: list[str] = []              # "and", "what about": the question leans on the one before
     advice_terms: list[str] = []
+    people: list[str] = []                       # "Is my baby okay?" is no question about readings
     rooms: list[list[str]] = []                  # names of rooms a home may have. Each list is one kind of room.
     outside_terms: list[str] = []
     command_terms: list[str] = []                # an order to switch or set something
@@ -56,6 +60,7 @@ class Lexicon(_Strict):
     rising_words: list[str]
     falling_words: list[str]
     steady_words: list[str]
+    other_moment_words: list[str] = []           # not in a reading of this moment
     hedges: list[str]
     cause_words: list[str]
     banned_phrases: list[str]

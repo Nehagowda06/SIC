@@ -30,23 +30,27 @@ The best was chosen on weeks 13 to 15. The table shows the weeks after that. The
 | | Temperature, unseen rooms | Temperature, office | Humidity, unseen rooms | Humidity, office |
 |---|---|---|---|---|
 | The true value is in our range (aim: 90%) | 90% | 90% | 90% | 90% |
-| The true value is in the datasheet's range | 85% | 85% | 84% | 84% |
+| The true value is in the datasheet's range | 85% | 85% | 83% | 84% |
 | Quiet room, no fault: called "Not sure" | 0% | 1% | 0% | 0% |
-| Sudden real change: called "Not sure" | 5% | 4% | 5% | 4% |
+| Regular waves, no fault: called "Not sure" | 0% | 1% | 0% | 0% |
+| Sudden real change: called "Not sure" | 4% | 4% | 5% | 4% |
 | Equipment ran, no fault: called "Not sure" | 2% | 2% | 2% | 2% |
-| Reading really wrong: called "Not sure" | 48% | 47% | 49% | 46% |
-| Reading really wrong: still called "Quite sure" | 24% | 25% | 24% | 26% |
+| Reading really wrong: called "Not sure" | 48% | 46% | 47% | 44% |
+| Reading really wrong: still called "Quite sure" | 24% | 27% | 24% | 27% |
 
-**What it misses.** About one in four wrong readings still gets "Quite sure". By kind of fault, in unseen rooms, "Not sure" was said for 70 to 74% of the noisy sensors, 31 to 35% of the slow offsets, 22 to 30% of the sudden offsets and 25 to 29% of the stuck sensors. The `STUCK` flag finds more of those. One sensor alone cannot always tell a fault from a real change, and no network can fix that.
+**What it misses.** About one in four wrong readings still gets "Quite sure". By kind of fault, in unseen rooms, "Not sure" was said for 72 to 74% of the noisy sensors, 30 to 32% of the slow offsets, 22 to 28% of the sudden offsets and 29 to 30% of the stuck sensors. The `STUCK` flag finds more of those. One sensor alone cannot always tell a fault from a real change, and no network can fix that.
 
 **What these numbers are not.** The rooms are real, but every sensor error and fault was added by software, and how often each happens was our choice. All training data is from one house. So this checks the training. It is not a KPI, not a result, and says nothing yet about our own DHT11.
 
-**Two mistakes we made and fixed.** Both showed when the network ran in the app, not in the tables above.
+**Three mistakes we made and fixed.** All showed when the network ran in the app, not in the tables above.
 
 1. Faults began inside the history we had, but real changes began anywhere in two hours. So just after a start, the network took nearly every change for a fault. Now both begin at the same moments.
 2. Rooms changed only once, and never had an air conditioner. So "it got hot, and then it was cooled" looked like a broken sensor, and Auto kept stopping. Now rooms change twice, equipment runs in almost half of them, and one in seven does not help although it runs.
+3. The rooms never went up and down in small, regular waves, as with a thermostat. Our simulated rooms do. So after an hour the network called 54% of their good temperatures "Not sure". Now two homes in five have such waves in training, and in the same simulated rooms it is 0%.
 
 Each time the examples became harder and the figures went down a little. The app got better.
+
+For the third one we did not start again. We trained the network of the first table further, for 2,000 steps on a laptop, with the new examples (2026-12-29). `doubt.ipynb` has the new examples too, but has not been run from the start with them. The first table is from before.
 
 **To train it again:** open `doubt.ipynb` in Colab, choose a T4 GPU and run all cells. It downloads the data by itself. Put `doubt.json` in `src/copilot/quality/` and `doubt_examples.json` in `tests/fixtures/`, then run the tests. They check that the app gives the same answers as the notebook.
 

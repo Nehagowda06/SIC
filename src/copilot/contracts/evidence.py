@@ -78,6 +78,7 @@ class EvidencePack(BaseModel):
     gas_alert_active: bool = False
     gas_monitoring_unavailable: bool = False
     smell_reported: bool = False         # a person says they smell gas or smoke
+    fire_reported: bool = False          # ...or see fire or thick smoke. Then the other is true as well
     unwell_reported: bool = False        # a person says someone feels ill
 
     @property

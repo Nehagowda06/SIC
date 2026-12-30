@@ -93,6 +93,31 @@ details.more[open] > summary { margin-bottom: .8rem; }
 svg text { font-family: inherit; fill: var(--ink-2); font-size: 13px; }
 svg .strong { fill: var(--ink); font-weight: 640; font-size: 15px; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
 svg .grid { stroke: var(--line); }
+button.link { padding: 0; border: 0; background: none; font: inherit; color: var(--accent, #0060c9); text-decoration: underline; cursor: pointer; }
+/* ------------------------------------------------- faults, equipment, system */
+.fault + .fault { border-top: 1px solid var(--line); }
+.fault > summary { list-style: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: .3rem 1.1rem; align-items: center; padding: .8rem 0; }
+.fault > summary::-webkit-details-marker { display: none; }
+.fault > summary > .icon { width: 1.1rem; height: 1.1rem; color: var(--ink-2); } .fault[open] > summary > .icon { transform: rotate(90deg); }
+.fault .what b { display: block; font-weight: 640; } .fault .what small { color: var(--ink-2); font-size: .93rem; }
+.level { padding: .15rem .8rem; border-radius: 99rem; font-size: .85rem; font-weight: 640; background: var(--inset); }
+.level.l1 { background: var(--hazard); color: #fff; } .level.l2 { background: #fdeebf; color: #4a3700; }
+.fault .inside { display: grid; grid-template-columns: 1fr 1.4fr; gap: .8rem 2rem; padding: 0 0 1.2rem 3.7rem; }
+.fault .inside > p, .fault .buttons { grid-column: 1 / -1; } .fault ul, .fault ol { margin: .3rem 0 0; padding-left: 1.2rem; }
+.path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem; }
+.path li { position: relative; display: grid; align-content: start; gap: .15rem; padding: 1rem 1.1rem; }
+.path li + li::before { content: ""; position: absolute; left: -1.3rem; top: 50%; width: 1.1rem; border-top: 2px solid var(--ink-2); }
+.path strong { font-size: 1.5rem; font-weight: 660; line-height: 1.2; } .path small { color: var(--ink-2); font-size: .88rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; } .pair .facts { margin-top: .5rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .9rem; }
+.tile b { display: block; font-size: 1.6rem; font-weight: 660; line-height: 1.25; } .tile span { color: var(--ink-2); font-size: .92rem; }
+.graph { position: relative; margin-top: .6rem; }
+.graph svg { display: block; width: 100%; height: auto; }
+.graph .tip { white-space: nowrap; bottom: auto; top: 0; pointer-events: none; z-index: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin: .4rem 0 0; padding: 0; list-style: none; }
+.legend b { margin-left: .5rem; }
+.legend i, .graph .tip i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .45rem; }
+#graph-list h2 small { color: var(--ink-2); font-weight: 400; }
 svg .band { fill: var(--band); stroke: var(--band-edge); stroke-width: 1.5; }
 svg .band-label { fill: #22614b; }
 
@@ -163,7 +188,7 @@ details.sensor .inside > p { grid-column: 1 / -1; }
 .facts dt { color: var(--ink-2); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 
-/* ------------------------------------------------- answers, compare and KPIs */
+/* ------------------------------------------------- answers and compare */
 .decision { display: grid; grid-template-columns: 8.5rem 1fr; gap: .1rem 1rem; padding: .7rem 0; border-top: 1px solid var(--line); }
 .decision > b { grid-row: span 3; }
 .decision.reject > b { color: var(--hazard); }
@@ -177,17 +202,6 @@ pre { margin: .6rem 0 0; padding: .9rem 1rem; border-radius: 1.1rem; background:
 .versus > div { display: grid; gap: .7rem; align-content: start; }
 .versus > .unchecked { background: repeating-linear-gradient(135deg, #f9e4e2 0 12px, #fdf0ef 12px 24px); }
 .versus ul { padding-left: 1.1rem; display: grid; gap: .45rem; }
-#kpi-list { display: grid; gap: .6rem; }
-#kpi-list .group { margin-top: .6rem; }
-.kpi + .kpi { border-top: 1px solid var(--line); }
-.kpi > summary { list-style: none; display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1.4fr) auto; gap: .3rem 1.1rem; align-items: center; padding: .8rem 0; color: var(--ink); }
-.kpi > summary::-webkit-details-marker { display: none; }
-.kpi > summary > .icon { width: 1.1rem; height: 1.1rem; color: var(--ink-2); }
-.kpi[open] > summary > .icon { transform: rotate(90deg); }
-.kpi small { display: block; font-size: .9rem; color: var(--ink-2); }
-.kpi .value { font-weight: 660; font-size: 1.08rem; }
-.how-kpi { padding: 0 0 1rem 3.5rem; font-size: .95rem; color: var(--ink-2); display: grid; gap: .5rem; min-width: 0; }
-#kpi-run ul { padding-left: 1.1rem; }
 
 /* ------------------------------------------------------------------- modes */
 .mode { display: inline-block; padding: .1rem .7rem; border-radius: 99rem; background: #fdeebf; color: #4a3700; font-size: .85rem; font-weight: 640; white-space: nowrap; }
@@ -270,11 +284,11 @@ details.message.gas > summary b { color: var(--hazard); }
 .log { list-style: none; padding: 0; display: grid; gap: .6rem; }
 .log small { display: block; color: var(--ink-2); }
 .scroll-x { overflow-x: auto; }
-#health-list td b { font-weight: 600; } #health-list td small { display: block; color: var(--ink-2); font-size: .88rem; }
-#health-list td, #health-list th { vertical-align: middle; }
+.points td b { font-weight: 600; } .points small { display: block; color: var(--ink-2); font-size: .88rem; font-weight: 400; }
+.points td, .points th { vertical-align: middle; } .points .number { font-variant-numeric: tabular-nums; white-space: nowrap; } .points .number small { white-space: normal; }
 .how { display: flex; align-items: center; gap: .6rem; }
 .how .sign { width: 1.8rem; height: 1.8rem; } .how .sign .icon { width: 1.05rem; height: 1.05rem; }
-#health-list .pill { min-height: 2.2rem; padding: .15rem .9rem; font-size: .92rem; white-space: nowrap; }
+table .pill { min-height: 2.2rem; padding: .15rem .9rem; font-size: .92rem; white-space: nowrap; }
 #hazard .buttons { align-items: center; }
 
 /* ------------------------------------------------- narrow screens: the bar floats */
@@ -301,10 +315,10 @@ details.message.gas > summary b { color: var(--hazard); }
   .content { padding-bottom: 7rem; }
   #bar { display: flex; position: fixed; left: 1rem; right: 1rem; bottom: max(.8rem, env(safe-area-inset-bottom)); z-index: 5; max-width: 32rem; margin: 0 auto; }
   #bar button { min-width: 0; }
+  .fault > summary { grid-template-columns: auto minmax(0, 1fr) auto; } .fault .level { grid-column: 2; grid-row: 2; justify-self: start; }
+  .fault .inside, .pair { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .path { grid-template-columns: minmax(0, 1fr); } .path li + li::before { left: 50%; top: -1.3rem; width: 0; height: 1.1rem; border: 0; border-left: 2px solid var(--ink-2); }
   details.sensor .inside, .versus { grid-template-columns: minmax(0, 1fr); }
-  .kpi > summary { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .kpi > summary > span:nth-of-type(3) { grid-column: 2; }
-  .how-kpi { padding-left: 0; }
   .reading { grid-template-columns: auto 1fr auto auto; }
   #mode-cards { grid-template-columns: minmax(0, 1fr); }
   .reading .spark { grid-column: 1 / -1; order: 3; }

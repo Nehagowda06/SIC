@@ -6,6 +6,7 @@ from .claims import (
     Claim, ClaimType, CopilotResponse, Decision, GateResult, RenderedClaim,
 )
 from .evidence import Certainty, Direction, EvidenceItem, EvidenceKind, EvidencePack
+from .faults import Advice, FaultKind
 from .inventory import (
     AlarmConfig, ChannelConfig, ControlConfig, SwitchConfig, DeviceConfig, DriftConfig, Inventory,
     OutputConfig, SpikeConfig, ZoneConfig,

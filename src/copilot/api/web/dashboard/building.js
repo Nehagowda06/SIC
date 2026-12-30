@@ -1,7 +1,6 @@
-// The pages about every home at once: which needs a person, what tenants wrote, their screens, all sensors.
+// The pages about every home at once: which needs a person, what tenants wrote, their screens.
 import { ago, api, clockTime, h, put } from "../shared/dom.js";
 import { icon, popup, sign, toast } from "../shared/ui.js";
-import { flagLabel } from "./answers.js";
 import { at } from "./here.js";
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +27,8 @@ export function problems(home) {
   for (const r of home.rooms) if (r.climate?.helps === false) out.push(["tool", "warm", `${r.label}: the ${r.climate.label} runs, but does not help`]);
   if (home.messages.new) out.push(["mail", "blue", plural(home.messages.new, "new message")]);
   for (const r of home.rooms) if (r.conditions.length) out.push(["temperature", "warm", `${r.label}: ${r.summary[0].toLowerCase()}${r.summary.slice(1).replace("your ", "the ")}`]);
+  // A doubted reading is said here only when it would be outside the range. The Engineer sees every doubt.
+  for (const r of home.rooms) if (r.maybe.length) for (const x of r.readings) if (x.certainty === "unsure" && x.value !== null) out.push(["", "unknown", `${r.label}: not sure about the ${x.label.toLowerCase()}`]);
   return out;
 }
 
@@ -262,46 +263,9 @@ function newTenant(x) {
     (check) => { field.addEventListener("input", check); return h("label", {}, `Type ${x.home} to confirm`, field); }, () => field.value === x.home);
 }
 
-/* ---------------------------------------------------------------- Engineer: every sensor */
-function healthOf(s) {
-  if (s.status === "silent") return [0, "", "unknown", "Not known. The edge process is not running"];
-  if (["missing", "stale"].includes(s.status) || s.status === "invalid") return [1, "", "unknown", s.reason ? s.reason[0].toUpperCase() + s.reason.slice(1) : "Not answering"];
-  if (s.needs_burn_in) return [2, "sensor", "warm", "Needs its first long warm-up"];
-  const flags = Object.keys(s.flags).filter((f) => f !== "UNCALIBRATED");
-  if (flags.length) return [3, "warning", "warm", flags.map(flagLabel).join(", ")];
-  if (!s.calibrated) return [4, "sensor", "", "Works, not calibrated"];
-  return [5, "check", "right", "Works"];
-}
-async function loadHealth() {
-  const homes = await api("api/building/sensors");
-  const all = homes.flatMap((x) => (x.sensors ?? []).map((s) => ({ ...s, ...x, sensors: null, health: healthOf(s) }))).sort((a, b) => a.health[0] - b.health[0]);
-  const urgent = all.filter((s) => s.health[0] < 4), silent = homes.filter((x) => !x.sensors);
-  put($("health-now"), urgent.length || silent.length ? sign("tool", "warm") : sign("check", "right"),
-    h("h2", {}, urgent.length ? `${plural(urgent.length, "sensor")} of ${all.length} to look at` : `All ${all.length} sensors answer`),
-    h("p", { class: "quiet" }, `${plural(homes.length, "home")}, checked at ${clockTime(new Date())}. ${silent.map((x) => `${x.home} has never been started.`).join(" ")}`),
-    h("button", { type: "button", class: "pill solid", onclick: () => loadHealth().catch(fail) }, "Check all"));
-  put($("health-list"), h("div", { class: "card scroll-x" }, h("table", {}, h("thead", {}, h("tr", {}, ["Home", "Sensor", "How it is", "Last service", ""].map((t) => h("th", { scope: "col" }, t)))),
-    h("tbody", {}, all.map((s) => h("tr", {}, h("th", { scope: "row" }, s.home), h("td", {}, h("b", {}, s.channel_id), h("small", {}, `${s.model}, ${s.zone_label.toLowerCase()}`)),
-      h("td", {}, h("span", { class: "how" }, sign(s.health[1], s.health[2]), s.health[3])), h("td", {}, s.serviced_utc ? when(s.serviced_utc) : "None noted"),
-      h("td", {}, h("button", { type: "button", class: "pill", onclick: () => serviceBox(s) }, "Service log"))))))));
-}
-async function serviceBox(s) {
-  try {
-    const list = (await at("api/service", {}, s.home_id)).filter((x) => x.channel_id === s.channel_id);
-    const text = h("textarea", { rows: 2, maxlength: 500, "aria-label": "What was done", placeholder: "Cleaned it and checked the wiring." });
-    const el = popup(`${s.home}, ${s.channel_id}`, h("div", { class: "column" }, text,
-      h("button", { type: "button", class: "pill solid", style: "justify-self:start", onclick: async () => {
-        if (!text.value.trim()) return;
-        try { await post("api/service", { text: text.value, channel_id: s.channel_id }, s.home_id); el.close(); await loadHealth(); } catch (e) { fail(e); }
-      } }, "Add to the log"),
-      list.length ? h("ul", { class: "log" }, list.map((x) => h("li", {}, h("small", {}, when(x.ts_utc)), x.text))) : h("p", { class: "quiet" }, "Nothing has been noted for this sensor.")));
-  } catch (e) { fail(e); }
-}
-
 export const BUILDING = {
   homes: ["Homes", "building", "The most urgent first. Open one to see its rooms.", async () => { if (building) drawHomes(building); }],
   messages: ["Messages", "mail", "What tenants wrote to you. Their questions to the assistant stay private and are not here.", loadMessages],
   modes: ["Modes", "sensor", "Four ways to run each home: three to try without any hardware, and one with real sensors.", loadModes],
   screens: ["Tenants", "compare", "The screens of each home, and what to do when somebody moves.", loadScreens],
 };
-export const HEALTH = ["Sensors", "sensor", "Every sensor in every home. The ones to look at come first.", loadHealth];
