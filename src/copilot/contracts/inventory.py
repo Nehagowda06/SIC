@@ -213,6 +213,16 @@ class SwitchConfig(_Strict):
         return _module_name(v)
 
 
+class MeterConfig(_Strict):
+    """An electricity meter that counts kWh upwards."""
+
+    meter_id: str
+    channel_id: str
+    label: str = "electricity meter"
+    shared: bool = False               # for the whole building. A home's own meter shows its numbers in that home only
+    max_kw: float = Field(gt=0)        # more than this in an hour is a fault of the meter, not use
+
+
 class Inventory(_Strict):
     site_id: str
     emergency_number: str = Field(min_length=1)  # required on purpose, no default
@@ -222,6 +232,7 @@ class Inventory(_Strict):
     controls: list[ControlConfig] = []
     switches: list[SwitchConfig] = []
     air_units: list[AirUnitConfig] = []          # central units that are only watched
+    meters: list[MeterConfig] = []
 
     @model_validator(mode="after")
     def _unique_and_known(self):
@@ -252,6 +263,13 @@ class Inventory(_Strict):
             if w.zone_id not in self.zones:
                 raise ValueError(f"{w.switch_id}: unknown zone_id {w.zone_id!r}")
         self._air_units_fit()
+        for m in self.meters:
+            c = next((c for c in self.channels if c.channel_id == m.channel_id), None)
+            if c is None or c.measurand != "electricity_used" or c.unit != "kWh":
+                raise ValueError(f"{m.meter_id}: channel_id must be a channel for electricity_used in kWh")
+        counted = [c.channel_id for c in self.channels if c.measurand == "electricity_used"]
+        if sorted(counted) != sorted(m.channel_id for m in self.meters):
+            raise ValueError("every channel for electricity_used needs exactly one entry under meters")
         return self
 
     def _air_units_fit(self) -> None:
@@ -273,6 +291,10 @@ class Inventory(_Strict):
 
     def air_unit(self, unit_id: str) -> AirUnitConfig | None:
         return next((u for u in self.air_units if u.unit_id == unit_id), None)
+
+    def is_private(self, channel_id: str) -> bool:
+        """The meter of one home. Its numbers are for the people who live there."""
+        return any(m.channel_id == channel_id and not m.shared for m in self.meters)
 
     def control_of(self, zone_id: str) -> ControlConfig | None:
         return next((c for c in self.controls if c.zone_id == zone_id), None)
