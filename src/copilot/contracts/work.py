@@ -21,6 +21,7 @@ class CauseConfig(_Strict):
     label: str
     signs: dict[str, int]            # finding -> how much it speaks for this cause (negative: against it)
     do: str                          # the first thing to do when this is the cause
+    manual: str | None = None        # what to ask the documents about this equipment
 
 
 class InvestigationPlan(_Strict):
@@ -51,8 +52,19 @@ class RankedCause(BaseModel):
     do: str
 
 
+class ManualNote(BaseModel):
+    """A passage of a manual that fits a possible cause. It never changes the order of the causes."""
+
+    manual_id: int
+    title: str
+    page: int
+    text: str
+    cause: str                       # the label of the cause it was looked up for
+
+
 class Investigation(BaseModel):
     verdict: Verdict
     findings: list[Finding]
     causes: list[RankedCause]        # best supported first
     asked: list[Specialist]
+    manuals: list[ManualNote] = []
