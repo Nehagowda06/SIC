@@ -25,7 +25,7 @@ def build_request(pack: EvidencePack, policy: Policy, images: list[bytes] = (), 
         "question": pack.question,
         **({"earlier_question": pack.earlier_question} if pack.earlier_question else {}),
         **({"part_of_day": pack.part_of_day} if pack.part_of_day else {}),
-        "evidence": [_item(i) for i in pack.items if i.quality != Quality.INVALID and not i.stale],
+        "evidence": [_item(i) for i in pack.items if i.kind != "document" and i.quality != Quality.INVALID and not i.stale],
         "must_say_unknown": pack.must_abstain_on,
         "allowed_actions": {a: policy.actions.actions[a].text for a in pack.allowed_actions},
         "max_recommendations": policy.rules.max_recommendations,
@@ -33,7 +33,7 @@ def build_request(pack: EvidencePack, policy: Policy, images: list[bytes] = (), 
     if images:
         body["photo_categories"] = policy.lexicon.visual_categories
     return LLMRequest(pack=pack, system=system, prompt=json.dumps(body, ensure_ascii=False, separators=(",", ":")),
-                      images=list(images), schema=response_schema([i.handle for i in pack.items], pack.allowed_actions))
+                      images=list(images), schema=response_schema([i.handle for i in pack.items if i.kind != "document"], pack.allowed_actions))
 
 
 def _item(i) -> dict:
