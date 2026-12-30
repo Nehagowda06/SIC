@@ -1,5 +1,6 @@
 import { ago, api, clockTime, h, withUnit } from "../shared/dom.js";
 import { at } from "./here.js";
+import { pageLink } from "./manuals.js";
 import { CLAIM_SIGN, icon, sign } from "../shared/ui.js";
 
 const QUALITY = { valid: "Good", degraded: "Usable with care", invalid: "Not used" };
@@ -72,6 +73,7 @@ function evidenceView({ item, rows, total_rows }) {
   return h("div", {},
     h("h4", {}, item.label),
     h("p", {}, facts.join(" ")),
+    item.document_id && h("p", {}, pageLink(item.document_id, item.page)),
     rows.length > 0 && h("div", { class: "scroll", tabindex: 0, role: "region", "aria-label": `Readings behind ${item.label}` },
       h("table", {},
         h("thead", {}, h("tr", {}, ["Row", "Channel", "Value", "Time", "Checks"].map((t) => h("th", { scope: "col" }, t)))),
