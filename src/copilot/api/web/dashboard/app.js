@@ -5,6 +5,7 @@ import { answerView, flagLabel } from "./answers.js";
 import { ENGINEER, fillSensors, sensorRows } from "./engineer.js";
 import { BUILDING, drawHomes, drawModes, messagesChanged, modePill, setUp } from "./building.js";
 import { UPKEEP, setUpkeep } from "./upkeep.js";
+import { WORK, setWork } from "./work.js";
 import { at, choose, homeId, withHome } from "./here.js";
 
 const $ = (id) => document.getElementById(id);
@@ -58,6 +59,7 @@ const PAGES = {
   modes: page(BUILDING.modes, "manager", "modes"),
   screens: page(BUILDING.screens, "manager", "screens"),
   faults: page(UPKEEP.faults, "engineer", "faults"),
+  work: page(WORK, "engineer", "work"),
   health: page(UPKEEP.health, "engineer", "health"),
   sensors: page(ENGINEER.sensors, "engineer", "health", ""),
   trends: page(["Trends", "chart", "Every sensor of this home over time, and when its equipment ran. Point at a graph to read it.", loadGraphs], "engineer", "trends", ""),
@@ -89,6 +91,7 @@ function forget() {
 }
 setUp({ openHome, fail: (e) => showError(e) });
 setUpkeep({ openHome, fail: (e) => showError(e) });
+setWork({ fail: (e) => showError(e) });
 
 function drawSide(id) {
   const menu = menuOf(PAGES[id].role);
@@ -463,7 +466,7 @@ setInterval(() => {        // the lists of the Engineer keep up by themselves, b
   turns += 1;
   const id = building && !document.hidden && !$("app").hidden && current();
   if (id === "health" && turns % 4) return;       // counting an hour of readings is the most work: once a minute
-  if (id in UPKEEP && !document.querySelector("dialog[open]") && !$(`page-${id}`).matches(":focus-within")) PAGES[id].load().catch(() => {});
+  if ((id in UPKEEP || id === "work") && !document.querySelector("dialog[open]") && !$(`page-${id}`).matches(":focus-within")) PAGES[id].load().catch(() => {});
 }, 15000);
 setInterval(() => {        // 10 minutes: new lines every 6 s. 1 hour: every 36 s
   if (state && !document.hidden && !$("app").hidden && !$("page-trends").hidden && Date.now() - graphsAt >= span * 10) loadGraphs().catch(() => {});
