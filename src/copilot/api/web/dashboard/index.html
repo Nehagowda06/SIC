@@ -71,8 +71,10 @@
             <form id="ask" class="field">
               <label class="sr" for="question">Your question</label>
               <input id="question" maxlength="500" autocomplete="off" placeholder="How is the living room?">
-              <button class="circle solid" aria-label="Ask"></button>
+              <button id="speak" class="circle" type="button" hidden></button>
+              <button id="send" class="circle solid" aria-label="Ask"></button>
             </form>
+            <p id="speak-note" class="quiet" role="status" hidden></p>
             <div id="suggestions" class="buttons"></div>
           </div>
           <div id="answers"></div>
