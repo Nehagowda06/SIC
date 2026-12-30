@@ -33,6 +33,10 @@ quantities:
     terms: [heat index]
     hints: [feels like, muggy]
     derived_from: [air_temperature, relative_humidity]
+  air_unit_point:
+    # Temperatures and signals inside a central air unit. For the Engineer pages: no question leads to them, so an answer about
+    # a room can never use the air in a duct.
+    label: Air unit
   gas_response_ratio:
     label: Gas sensor response
     terms: [gas sensor, gas response, gas or smoke sensor, sensor response]
