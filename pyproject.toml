@@ -22,6 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 pi = ["gpiozero>=2", "lgpio"]
+voice = ["sherpa-onnx>=2", "certifi"]
 dev = ["pytest>=8", "httpx>=0.27", "gpiozero>=2"]
 
 [tool.setuptools.packages.find]
