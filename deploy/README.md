@@ -158,6 +158,16 @@ python -m copilot.api.voice get
 
 Then start the app again. A browser allows the microphone only on the laptop itself (`localhost`) or over https. On a phone with a plain `http` address, the button opens the phone's own recorder instead.
 
+## Plans of the building, on the laptop (optional)
+
+This lets staff add a building model (IFC) or a picture of a floor plan on the page Plans. We have not tried it on the Pi.
+
+```
+pip install -e ".[plans]"
+```
+
+Then start the app again.
+
 ## If something is wrong
 
 ```bash
