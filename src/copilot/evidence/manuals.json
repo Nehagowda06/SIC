@@ -1,0 +1,32 @@
+{
+ "rank": [
+  1.537,
+  1.374,
+  1.565,
+  5.045,
+  2.052,
+  0.877,
+  2.166
+ ],
+ "sure": [
+  -3.717,
+  0.216,
+  0.396,
+  -0.518,
+  1.916,
+  1.203,
+  0.945,
+  0.679
+ ],
+ "least": 0.35,
+ "features": [
+  "page",
+  "heading",
+  "passage",
+  "pair",
+  "page_cover",
+  "passage_cover",
+  "short"
+ ],
+ "learned_from": "PM209, 146 manuals (Zhang et al., AAAI 2023)"
+}
