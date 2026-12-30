@@ -85,6 +85,19 @@ def _log(rows: list[dict]) -> list[dict]:
 
 # ---------------------------------------------------------------------- points
 
+def names(service: Service, of: str | None = None) -> list[str]:
+    """What the equipment and sensors here are called, to find the documents about them. `of` is one channel or piece of equipment."""
+    try:
+        with service.open() as s:
+            inv = service.edge(s).inventory
+    except EdgeNotReady:
+        return []
+    here = [*((c.control_id, [c.label]) for c in inv.controls), *((x.switch_id, [x.label]) for x in inv.switches),
+            *((u.unit_id, ["central air unit", u.label]) for u in inv.air_units), *((m.meter_id, [m.label]) for m in inv.meters),
+            *((c.channel_id, [d.model]) for d in inv.devices for c in d.channels)]
+    return list(dict.fromkeys(name for id_, found in here if of in (None, id_) for name in found))
+
+
 def points(service: Service) -> list[dict]:
     """Every sensor, with how many of its readings of the last hour could be used, and what was wrong with the others."""
     rows = service.checkup()
