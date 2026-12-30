@@ -52,7 +52,7 @@ def _relief(im):
     closed = lambda x, h, w: cv2.morphologyEx(x, cv2.MORPH_CLOSE, box(h, w))
     grey = np.minimum(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), im.min(axis=2) // 2 + cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) // 2)      # strong colours count as dark
     level, _ = cv2.threshold(grey, 0, 255, cv2.THRESH_OTSU)
-    ink = (grey < min(level, 170)).astype(np.uint8)
+    ink = (grey <= min(level, 169)).astype(np.uint8)        # `<=`: in pure black and white the level is black itself
     line = opened(ink, 1, LINE) | opened(ink, LINE, 1)
     filled, thick = closed(ink, HATCH, HATCH), np.zeros(ink.shape, np.float32)
     for t in (4, 6, 8, 11):
@@ -64,7 +64,7 @@ def _relief(im):
     s = SMALL / max(ink.shape)
     small = lambda x: cv2.dilate(cv2.resize(x.astype(np.float32), None, fx=s, fy=s, interpolation=cv2.INTER_AREA), box(2, 2))
     line, thick, doors = small(line), small(thick), small(doors)
-    far = lambda free: cv2.distanceTransform(free.astype(np.uint8), cv2.DIST_L2, 5)
+    far = lambda free: np.minimum(cv2.distanceTransform(free.astype(np.uint8), cv2.DIST_L2, 5), SMALL)
     return THIN * line + THICK * thick + CLOSED * doors - (far((thick < 0.3) & (line < 0.5)) + far(thick < 0.3)) / 2, s
 
 
@@ -157,7 +157,7 @@ def draw(png: bytes, asked: PictureRooms, kinds: RoomKinds, name: str) -> Buildi
     for r in rooms:
         r.next_to = near.get(r.room_id, [])
     plan = BuildingPlan(source="picture", floors=[PlanFloor(floor_id="floor-1", name=name, rooms=rooms)])
-    plan.notes = ["Drawn from a picture. Compare each room with it before you use this plan.", *check(plan)]
+    plan.notes = ["Drawn from a picture. Compare each room with it. Where one is wrong or missing, draw it as a box.", *check(plan)]
     return plan
 
 
