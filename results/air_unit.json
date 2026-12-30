@@ -1,0 +1,131 @@
+{
+  "lab": {
+    "date": "2026-12-30",
+    "days": 40,
+    "not_judged": 0,
+    "app": {
+      "faulty_found": 14,
+      "faulty_missed": 9,
+      "healthy_alarmed": 6,
+      "healthy_quiet": 11,
+      "precision": 0.7,
+      "recall": 0.609,
+      "f1": 0.651,
+      "false_alarm_rate": 0.353
+    },
+    "before": {
+      "faulty_found": 15,
+      "faulty_missed": 8,
+      "healthy_alarmed": 4,
+      "healthy_quiet": 13,
+      "precision": 0.789,
+      "recall": 0.652,
+      "f1": 0.714,
+      "false_alarm_rate": 0.235
+    },
+    "part_right": {
+      "right": 13,
+      "of": 14
+    },
+    "cases": {
+      "MZVAV-2-1 heating_valve": {
+        "days": 2,
+        "alarmed": 0,
+        "alarmed_before": 0,
+        "said": {
+          "nothing": 2
+        },
+        "first_alarm_after_days": null
+      },
+      "MZVAV-2-1 healthy": {
+        "days": 12,
+        "alarmed": 4,
+        "alarmed_before": 1,
+        "said": {
+          "nothing": 8,
+          "outdoor_sensor": 1,
+          "damper": 3
+        },
+        "first_alarm_after_days": 7
+      },
+      "SZCAV cooling_valve": {
+        "days": 5,
+        "alarmed": 4,
+        "alarmed_before": 2,
+        "said": {
+          "cooling_valve": 4,
+          "nothing": 1
+        },
+        "first_alarm_after_days": 1
+      },
+      "SZCAV damper": {
+        "days": 4,
+        "alarmed": 0,
+        "alarmed_before": 3,
+        "said": {
+          "nothing": 4
+        },
+        "first_alarm_after_days": null
+      },
+      "SZCAV heating_valve": {
+        "days": 5,
+        "alarmed": 4,
+        "alarmed_before": 5,
+        "said": {
+          "nothing": 1,
+          "heating_valve": 4
+        },
+        "first_alarm_after_days": 2
+      },
+      "SZCAV healthy": {
+        "days": 1,
+        "alarmed": 1,
+        "alarmed_before": 1,
+        "said": {
+          "damper": 1
+        },
+        "first_alarm_after_days": 1
+      },
+      "SZVAV cooling_valve": {
+        "days": 2,
+        "alarmed": 2,
+        "alarmed_before": 0,
+        "said": {
+          "damper": 1,
+          "cooling_valve": 1
+        },
+        "first_alarm_after_days": 1
+      },
+      "SZVAV heating_valve": {
+        "days": 3,
+        "alarmed": 3,
+        "alarmed_before": 3,
+        "said": {
+          "heating_valve": 3
+        },
+        "first_alarm_after_days": 1
+      },
+      "SZVAV damper": {
+        "days": 2,
+        "alarmed": 1,
+        "alarmed_before": 2,
+        "said": {
+          "nothing": 1,
+          "damper": 1
+        },
+        "first_alarm_after_days": 2
+      },
+      "SZVAV healthy": {
+        "days": 4,
+        "alarmed": 1,
+        "alarmed_before": 2,
+        "said": {
+          "nothing": 3,
+          "damper": 1
+        },
+        "first_alarm_after_days": 4
+      }
+    },
+    "rules": "345afd5"
+  }
+}
