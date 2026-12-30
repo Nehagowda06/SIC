@@ -98,7 +98,7 @@ def _read(lines, names: dict[str, str], minutes: int) -> Iterator[tuple[str, lis
 
 
 def _value(name: str, text: str) -> float | None:
-    if text in ("", "NA"):
+    if text in ("", "NA", "#VALUE!"):
         return None
     return (float(text) - 32) / 1.8 if name in WARM else float(text)
 
@@ -131,7 +131,7 @@ def cases(which: str, policy: Policy) -> Iterator[dict]:
                 good = [found for _, (_, found, _) in zip(range(LEARN_DAYS), _read(io.TextIOWrapper(f, encoding="utf-8-sig"), SHORT, minutes))]
             design = commissioned(good, NEW_UNIT, policy)
             for name in sorted(n for n in z.namelist() if n.endswith(".csv")):
-                part = next((p for k, p in {"coi": "cooling_valve", "damper": "damper", "oa_bias": "outdoor_sensor", "sa_bias": "supply_sensor"}.items()
+                part = next((p for k, p in {"coi_bias": "supply_sensor", "coi_": "cooling_valve", "damper": "damper", "oa_bias": "outdoor_sensor", "sa_bias": "supply_sensor"}.items()      # the document calls coi_bias sa_bias
                              if Path(name).name.lower().startswith(k)), None)
                 with z.open(name) as f:
                     for n, (day, found, _) in enumerate(_read(io.TextIOWrapper(f, encoding="utf-8-sig"), SHORT, minutes)):
