@@ -49,7 +49,7 @@ def wait_for(client, path):
 
 RESIDENT = {
     ("GET", "/api/health"), ("GET", "/api/home"), ("GET", "/api/home/stream"), ("GET", "/api/home/history"),
-    ("GET", "/api/home/limits"), ("GET", "/api/home/electricity"), ("POST", "/api/home/ask"), ("GET", "/api/home/ask/{ask_id}"),
+    ("GET", "/api/home/limits"), ("GET", "/api/home/electricity"), ("POST", "/api/home/ask"), ("GET", "/api/home/ask/{ask_id}"), ("POST", "/api/home/voice"),
     ("POST", "/api/home/alerts/{alert_id}/ack"), ("GET", "/api/profile"), ("PUT", "/api/profile"),
     ("POST", "/api/snapshots"), ("GET", "/api/session"), ("POST", "/api/session"), ("DELETE", "/api/session"),
     ("PUT", "/api/home/climate/{zone_id}"), ("GET", "/api/home/messages"), ("POST", "/api/home/messages"),
@@ -59,7 +59,7 @@ RESIDENT = {
 }
 STAFF = [
     ("GET", "/api/state"), ("GET", "/api/stream"), ("GET", "/api/overview"), ("GET", "/api/inventory"),
-    ("GET", "/api/sensors"), ("GET", "/api/series?channel_id=living.temp"), ("POST", "/api/ask"),
+    ("GET", "/api/sensors"), ("GET", "/api/series?channel_id=living.temp"), ("POST", "/api/ask"), ("POST", "/api/voice"),
     ("GET", "/api/ask/1"), ("GET", "/api/evidence/1/E1"), ("GET", "/api/answers"), ("GET", "/api/answers/1"),
     ("GET", "/api/alerts"), ("POST", "/api/alerts/1/ack"),
     ("POST", "/api/compare"), ("GET", "/api/building"), ("GET", "/api/building/messages"),
