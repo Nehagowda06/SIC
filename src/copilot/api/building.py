@@ -199,12 +199,6 @@ class Building:
         self.summary()
         return self.news
 
-    def _one(self, h: Home) -> dict:
-        return {"home_id": h.home_id, "label": h.label, "floor": h.floor, **h.service.summary(),
-                "mode": h.mode, "modes": h.modes, "real_alert": h.real_alert(),
-                "boards": {k: {"link": b.link, "sending": time.monotonic() - b.heard < BOARD_SILENT_S}
-                           for k, b in h.boards.items()}}
-
     def _each(self, read: Callable[[Service], object]):
         for h in self.homes.values():
             try:
