@@ -1,5 +1,6 @@
 """Shared data models. This package imports nothing else from `copilot`."""
 
+from .air_unit import AirUnitConfig, AirUnitDesign, AirUnitRules, Normal, Point, Share, TEMPERATURES
 from .alerts import Alert, AlertKind, AlertState
 from .building import BoardConfig, BuildingConfig, DemoConfig, HomeConfig, MeetingPoint, MessageKind, MessageState, Mode
 from .claims import (
