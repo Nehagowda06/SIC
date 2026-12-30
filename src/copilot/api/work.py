@@ -11,7 +11,7 @@ import threading
 import time
 from datetime import datetime, timedelta
 
-from copilot.contracts import Investigation
+from copilot.contracts import Investigation, ManualNote
 from copilot.store import ApiStore, utc_now
 
 from . import air_units, engineer, meters
@@ -137,6 +137,8 @@ class Caretaker:
         alike = {h.label: faults[h.home_id] for h in self.building.homes.values()
                  if h is not home and h.service.simulated() == service.simulated()}
         found = investigate(Case(self.building, home, fault, alike, self._repairs(service, fault), count, datetime.fromisoformat(now)))
+        if found:
+            found.manuals = self._read_up(home, fault, found)
         task = found.causes[0].do if found else fault["steps"][0]
         what = f"{SURE[found.verdict]}: {found.causes[0].label}." if found else "The cause is known, so nothing was investigated."
         with service.open() as s:
@@ -144,6 +146,17 @@ class Caretaker:
                              channel_id=fault["channel_id"], equipment_id=fault["equipment_id"],
                              found=found.model_dump_json() if found else None, task=task,
                              due_utc=_after(now, 3600 * config.due_h[fault["level"]]), text=f"Found and looked into. {what}")
+
+    def _read_up(self, home: Home, fault: dict, found: Investigation) -> list[ManualNote]:
+        """What the documents about this equipment say about the two best supported causes. It never changes their order."""
+        names = engineer.names(home.service, fault["channel_id"] or fault["equipment_id"])
+        plan, notes = home.service.policy.causes.faults[fault["kind"]], []
+        for cause in found.causes[:2] if self.building.library and names else ():
+            question = plan.causes[cause.cause].manual
+            quote = self.building.library.search(question, home.home_id, staff=True, about=names) if question else None
+            if quote and quote.good and (quote.manual_id, quote.page) not in {(n.manual_id, n.page) for n in notes}:
+                notes.append(ManualNote(manual_id=quote.manual_id, title=quote.title, page=quote.page, text=quote.text, cause=cause.label))
+        return notes
 
     def _repairs(self, service: Service, fault: dict) -> list[dict]:
         """Finished repairs of this kind in all homes, newest first. Simulated homes never teach real ones, or the other way."""
