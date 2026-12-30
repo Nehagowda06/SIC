@@ -1,0 +1,8 @@
+# Which words in the name of a room say what kind of room it is. Only used to draw it and to suggest which of our rooms it is.
+# English, German, Dutch, Danish and Norwegian. The first kind that fits counts, from top to bottom.
+words:
+  bathroom: [bathroom, bath, wc, toilet, toilets, restroom, shower, lavatory, washroom, powder room, ensuite, bad, badezimmer, dusche, badkamer, bryggers bad]
+  kitchen: [kitchen, kitchenette, pantry, küche, kueche, kochen, keuken, køkken, kjøkken, tekøkken]
+  bedroom: [bedroom, master bedroom, guest room, nursery, schlafzimmer, kinderzimmer, gästezimmer, slaapkamer, soveværelse, soverom]
+  living: [living, living room, lounge, sitting room, family room, dining, dining room, wohnzimmer, wohnen, esszimmer, woonkamer, stue]
+  office: [office, open office, study, meeting, meeting room, conference, conference room, büro, buero, arbeitszimmer, besprechung, kantoor, kontor, møterom, møde]
