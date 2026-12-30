@@ -335,5 +335,28 @@ table .pill { min-height: 2.2rem; padding: .15rem .9rem; font-size: .92rem; whit
 .doc-form > label:not(.choice) { display: grid; gap: .3rem; font-weight: 600; }
 .doc-form input:not([type="checkbox"], [type="file"]), .doc-form select { width: 100%; min-width: 0; min-height: 2.7rem; padding: 0 1rem; border: 0; border-radius: 99rem; background: var(--inset); font-weight: 400; }
 .doc-form input[type="file"] { width: 100%; min-width: 0; font-weight: 400; }
-/* Eight pages must fit beside each other. Where they do not, the bar slides. */
+/* Nine pages must fit beside each other. Where they do not, the bar slides. */
 #bar { overflow-x: auto; scrollbar-width: none; } #bar button { flex: 1 0 auto; min-width: 4.6rem; }
+
+/* Plans */
+.plan-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem 1.2rem; } .plan-card h2 { margin: 0; }
+.plan-notes { margin: .3rem 0 0; padding-left: 1.2rem; }
+.plan-view { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(14rem, 1fr); gap: 1rem 1.4rem; align-items: start; }
+.plan-drawing svg { width: 100%; max-height: 70vh; display: block; }
+.plan-drawing .room { fill: var(--inset); fill-rule: evenodd; stroke: var(--ink-2); stroke-width: 1.2px; vector-effect: non-scaling-stroke; cursor: pointer; }
+.plan-drawing .room.ours { fill: color-mix(in srgb, var(--right) 38%, var(--card)); }
+.plan-drawing .room.picked, .plan-drawing .room:focus-visible { stroke: var(--blue); stroke-width: 3.5px; outline: none; }
+.plan-drawing line { stroke: var(--card); stroke-width: 4px; vector-effect: non-scaling-stroke; pointer-events: none; } .plan-drawing line.window { stroke: var(--cold); stroke-width: 2.5px; }
+.plan-drawing .thing { fill: var(--ink-2); opacity: .65; } .plan-drawing .thing.picked { fill: var(--blue); opacity: 1; }
+.plan-drawing text { text-anchor: middle; fill: var(--ink); pointer-events: none; font-weight: 600; }
+.plan-key { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-top: .6rem; font-size: .92rem; } .plan-key i { width: 1.1rem; height: 1.1rem; border-radius: .3rem; background: var(--inset); border: 1px solid var(--ink-2); margin-left: .6rem; } .plan-key i:first-child { margin-left: 0; }
+.plan-key i.ours { background: color-mix(in srgb, var(--right) 38%, var(--card)); } .plan-key i.thing { width: .7rem; height: .7rem; border-radius: 50%; background: var(--ink-2); }
+.plan-homes { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+.plan-links { border: 0; margin: 0; padding: 0; display: grid; gap: .5rem; align-content: start; min-width: 0; } .plan-links legend { font-weight: 640; margin-bottom: .3rem; } .plan-links label { display: grid; gap: .2rem; }
+.plan-links select, .plan-rooms input, .plan-length input { min-width: 0; width: 100%; min-height: 2.6rem; padding: 0 1rem; border: 0; border-radius: 99rem; background: var(--inset); color: var(--ink); }
+.plan-length { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .plan-length input { width: 6rem; }
+.plan-rooms { margin: 0; padding: 0; list-style: none; counter-reset: room; display: grid; gap: .4rem; } .plan-rooms li { counter-increment: room; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; align-items: center; gap: .4rem; } .plan-rooms li::before { content: counter(room); font-weight: 640; }
+.plan-picture { width: 100%; max-height: 75vh; touch-action: none; cursor: crosshair; border-radius: .8rem; background: #fff; }
+.plan-picture .length { stroke: #0072de; stroke-width: 5; } .plan-picture .box { fill: #0072de22; stroke: #0072de; stroke-width: 3; } .plan-picture .found { fill: #2f9a7033; stroke: #1c7a55; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.plan-picture circle { fill: #14171c; } .plan-picture text { fill: #fff; font-size: 15px; font-weight: 700; text-anchor: middle; }
+@media (max-width: 60rem) { .plan-view { grid-template-columns: minmax(0, 1fr); } }
