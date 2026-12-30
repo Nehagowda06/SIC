@@ -20,5 +20,6 @@ from .readings import (
     Flag, FlagDetail, INVALIDATING, Observation, Origin, Quality, RawReading,
     RemoteReading, quality_of,
 )
+from .work import CausesConfig, Finding, Investigation, InvestigationPlan, RankedCause, Specialist
 
 __all__ = [n for n in dir() if not n.startswith("_")]
