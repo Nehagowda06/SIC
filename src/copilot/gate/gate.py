@@ -51,10 +51,14 @@ def gate(response: str | dict | CopilotResponse, pack: EvidencePack, inventory: 
         result = GateResult(schema_ok=True, decisions=[])
         advice = 0
         for claim in parsed.claims:
+            if claim.type == "document":
+                result.decisions.append(Decision(status="reject", rule="G14", detail="only the app quotes a manual", claim=claim))
+                continue
             d = _judge(claim, pack, inventory, policy, advice)
             advice += d.rendered is not None and claim.type == "recommendation"
             result.decisions.append(d)
     _add_missing_abstentions(result, pack, policy)
+    _add_passages(result, pack, policy)
     return result
 
 
@@ -459,3 +463,17 @@ def _add_missing_abstentions(result: GateResult, pack: EvidencePack, policy: Pol
         result.decisions.append(Decision(
             status="accept_templated", rule="G11", detail="added by the gate", claim=claim,
             added_by_gate=True, rendered=render(claim, item.reason, [item], pack, policy)))
+
+
+# ---------------------------------------------------------------------------- G14
+
+def _add_passages(result: GateResult, pack: EvidencePack, policy: Policy) -> None:
+    """A passage of a manual is always shown word for word with its page, and never while somebody may be in danger."""
+    if pack.gas_alert_active or pack.fixed_steps:
+        return
+    for item in pack.items:
+        if item.kind == "document" and item.page is not None and item.text:
+            claim = Claim(type="document", text=item.text[:400], evidence=[item.handle])
+            result.decisions.append(Decision(
+                status="accept_templated", rule="G14", detail="added by the gate", claim=claim, added_by_gate=True,
+                rendered=render(claim, template_text(claim, item, policy), [item], pack, policy)))
