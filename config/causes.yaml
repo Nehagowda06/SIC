@@ -1,5 +1,5 @@
 # How the app looks into a fault by itself (api/investigate.py). No language model is involved.
-#   ask       which specialists look: sensor, equipment, building (all homes and devices), memory (repairs that worked)
+#   ask       which specialists look: sensor, equipment, air (central unit), power (meter), building (all homes and devices), memory (repairs that worked)
 #   signs     what each finding says about a cause. 3: speaks clearly for it. 1: a little. Below 0: against it.
 #             These weights are our judgement and not measured frequencies. `python -m eval.causes` checks them.
 #   do        the first thing a person should do
@@ -46,6 +46,10 @@ findings:
   too_much_outdoor_air: "The damper was only {damper} open, but much more outdoor air came in, for {time}."
   damper_open_in_vain: "The damper was {damper} open although it was warmer outside than inside, for {time}."
   damper_not_used: "Outdoor air would have cooled for nothing, but the damper stayed at {damper}, for {time}."
+  power_at_once: "The use in the quietest hours rose by about {watts} W within a day, on {day}."
+  power_grew: "The use in the quietest hours rose step by step until {day}, by about {watts} W in all."
+  power_only: The rest of the day uses about as much as before.
+  power_day_too: "The rest of the day uses more as well, about {kwh} kWh a day."
   many_homes: "The same fault is in other homes too: {names}."
   one_home: No other home has this fault.
   comes_back: "This is fault number {n} of this kind here in 7 days."
@@ -154,3 +158,19 @@ faults:
         label: The supply air sensor is off
         signs: {heats_alone: 2, cools_alone: 2, same_amount: 2, no_heating_coil: 2}
         do: Hold a second thermometer next to the supply air sensor and compare.
+  # A meter counts, but does not say what is on. So "left on" and "new" cannot be told apart from here, and the app says so.
+  power_stays_on:
+    ask: [power, memory]
+    causes:
+      left_on:
+        label: Something was left on, or no longer switches itself off
+        signs: {power_at_once: 2, power_only: 1, power_day_too: -1}
+        do: Walk through the shared rooms late in the evening and look for lights, fans, pumps and heaters that are on.
+      something_new:
+        label: Something new was connected and is needed
+        signs: {power_at_once: 2, power_only: 1}
+        do: Ask what was connected or changed on the day it began.
+      more_use:
+        label: "The building is used more, or the weather changed"
+        signs: {power_grew: 2, power_day_too: 3, power_at_once: -1}
+        do: Compare with how many people were there, and with the weather of those days.
