@@ -10,10 +10,12 @@ Team AVEXA, Samsung SIC hackathon. This file is the source of truth for the proj
 
 | Item | Status (2026-12-30) |
 |---|---|
-| Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. **Four sources of readings for each home** (section 2) and the **container for the online version** work too. Since 2026-12-27 it is online: https://avexa-copilot.onrender.com. **Virtual Raspberry Pi 4 boards** (`lab/`), offers that the tenant allows, and a week of room history were added after that. All six were opened through their public links on 2026-12-28 and run against the app on a laptop: every sensor arrived, and relays switched after a yes. **Our own network says how sure we are of each reading, and tenants can turn on Auto** (both 2026-12-28). On the same day the dashboard was cut from 12 pages to 7, and 8 KPIs about the whole system were added. On 2026-12-29 the Engineer side was rebuilt as six pages, and the KPIs left the app: they are for the judges, not for people who run a building. A subtitled video of the whole app is in `docs/demo.mp4` (15 minutes, simulated sensors), and in three parts. GitHub does not play videos from a repository, so the README links the parts through jsDelivr, at a fixed commit. |
+| Code | **M0 is done on a laptop with simulated sensors:** both processes, home monitor with a black low-energy screen, temperature control (simulated equipment only), messages to the manager, a dashboard for several homes, gate, evaluation tools. The test suite passes. **Four sources of readings for each home** (section 2) and the **container for the online version** work too. Since 2026-12-27 it is online: https://avexa-copilot.onrender.com. **Virtual Raspberry Pi 4 boards** (`lab/`), offers that the tenant allows, and a week of room history were added after that. All six were opened through their public links on 2026-12-28 and run against the app on a laptop: every sensor arrived, and relays switched after a yes. **Our own network says how sure we are of each reading, and tenants can turn on Auto** (both 2026-12-28). On the same day the dashboard was cut from 12 pages to 7, and 8 KPIs about the whole system were added. On 2026-12-29 the Engineer side was rebuilt as six pages (seven on `feat/smart-building`), and the KPIs left the app: they are for the judges, not for people who run a building. A subtitled video of the whole app is in `docs/demo.mp4` (15 minutes, simulated sensors), and in three parts. GitHub does not play videos from a repository, so the README links the parts through jsDelivr, at a fixed commit. |
 | Hardware kit | **Seen in the team's photos, 2026-12-25:** Raspberry Pi 4 Model B (4 GB), DHT11 module on 3 wires, Waveshare 800 × 480 HDMI touchscreen (LCD), 32 GB microSD card. **From the lab's stock list, 2026-12-26, we took one MQ-2 module,** plus resistors, a breadboard and wires. **We have no buzzer and no HDMI cable:** the board we got as a buzzer is a sound sensor. It is on the virtual kit, and not yet on the real one. So the Pi is set up over Wi-Fi, any browser is its screen, and the alarm sound goes to the headphone jack. The list has no ADC or camera. `config/inventory.yaml` and `deploy/README.md` cover the parts. They were rehearsed on a laptop with stand-ins for the wires. Nothing of ours has run on the Pi yet. |
 | LLM | **Our own model is trained and answers in the app on a laptop,** with simulated sensors. On 120 questions about homes it had not seen, every answer had the right format, the gate stopped no statement, and it gave 97% of the facts we wanted (`training/README.md`). Not run on the Pi. No hosted model has been tried. |
 | Results | **25 KPIs, measured on simulated sensors with real answers of our own model** (`KPIS.md`). 18 of 20 goals are met. Not met: numbers when a sensor lies unnoticed (50.4%), and warnings about wrong readings (65.1%, the goal is 80%). The network before warned about 84.3%, but also about 59.4% of the right readings, now 29.0%. We kept the goal. The run of 2026-12-30 was on battery for a part and the laptop slept in between, so its answer times are longer than before. Advice and broken air conditioners were fixed on 2026-12-29, and then also held on 12 new simulated sessions (336 pieces of advice, 24 broken air conditioners). Nothing has been measured with real sensors, and nobody has rated an answer. |
+
+**On the branch `feat/smart-building` only (2026-12-30):** the app investigates faults by itself, proposes work orders that a person approves, checks if a repair helped, and exports the building in Brick. On 200 simulated faults its first cause was right in 97.5%. The plan, the sources and what is still missing are in [UPGRADE.md](UPGRADE.md).
 
 Known weaknesses, found by our own tests:
 
@@ -74,6 +76,7 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
   | Page | Answers |
   |---|---|
   | **Faults** | What must be fixed, in 4 levels: people are less protected, not working, in doubt, to do later. Each with its usual causes and what to check, in order (`config/faults.yaml`) |
+  | **Work** | What the app found out about each fault, and what a person should do. Approve, decline, or say what it was |
   | **Sensors** | Every sensor of every home: value, state, share of usable readings in the last hour, service log. A home opens its live values, checks, wiring and raw rows |
   | **Trends** | Each quantity over 10 minutes, 1 hour or 6 hours, with the tenant's range, the alert level, each failed reading, and when the equipment ran |
   | **Equipment** | What each unit does and why, run time and starts in the last day, history. Nothing can be switched here |
@@ -81,6 +84,11 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
   | **System** | Edge processes, clock, storage, links, screens, settings in force |
 
   One cause gives one fault: a board that is off, or an edge process that stopped, does not also list each of its sensors.
+- **Investigations** (`api/investigate.py`, `api/work.py`, `config/causes.yaml`). Every 20 seconds the `api` process looks at the faults of each home. One that lasts for two looks is investigated by up to four specialists: the sensor, the equipment, the rest of the building, and earlier repairs. They only read, and each finding names its readings. The causes are ranked by fixed weights, and no language model takes part.
+  - The result is a **work order that a person approves**, declines, or marks as done with the cause they found. No order can be approved while gas is suspected in that home.
+  - After a repair the app looks again. Only repairs that it saw work count for later faults. Equipment must have run again first. Simulated homes never teach real ones.
+  - It has no way to set, switch or acknowledge anything, and is not in the safety path.
+- **The building model** (`api/twin.py`) is the inventory as a graph, and can be downloaded in Brick 1.4.
 - **Modes: where readings come from, for each home.** The manager chooses one of four on the Modes page, for one home or all. The server keeps it, so every screen of that home follows, wherever it is.
 
   | Source | Readings | Who changes them |
@@ -184,6 +192,7 @@ config/     inventory.sim.yaml
             words.yaml     the only ordinary words a model may use
             rules.yaml  actions.yaml  profile.default.yaml  scenarios.yaml  kpis.yaml
             faults.yaml   what can go wrong, its usual causes and what to check
+            causes.yaml   how a fault is investigated, and what speaks for each cause
             demo.yaml   what can be changed in a home on Demo
             inventory.board-*.yaml  (virtual boards)
             inventory.yaml  homes.kit.yaml  (our kit)   homes.yaml  (one entry per home)  messages.yaml  (what a tenant can write about)
@@ -199,14 +208,14 @@ src/copilot/
   llm/         base.py  pipeline.py  prompt.py  template.py  openai_compat.py  gemini.py
                scripted.py  baseline.py (requests for systems A and B)  prompts/
   gate/        gate.py  render.py     Pure functions, no I/O.
-  api/         app.py  service.py  building.py (all homes)  access.py  demo.py (tenants' addresses)  boards.py  proposals.py  archive.py  home.py  photos.py  engineer.py (faults, equipment, system)
+  api/         app.py  service.py  building.py (all homes)  access.py  demo.py (tenants' addresses)  boards.py  proposals.py  archive.py  home.py  photos.py  engineer.py (faults, equipment, system)  investigate.py  work.py (work orders)  twin.py (building model)
     web/       index.html  monitor.js  home3d.js  climate.js  messages.js  offscreen.js   the home monitor
       dashboard/  shared/  vendor/
   relay.py     a Pi sends its live readings to a dashboard elsewhere
   dev.py       laptop helper: up, inject, export
 eval/       run.py  traces.py  world.py  systems.py  said.py  scorer.py  standalone.py
             questions.yaml  situations.yaml  rubric.yaml  attacks.yaml
-            more.py  privacy.py  load.py  report.py
+            more.py  causes.py  privacy.py  load.py  report.py
 results/    the last published KPIs: kpi.json  load.json        KPIS.md  every KPI, how to explore it, and the models' tests
 training/   build.py  homes.py  answers.py  phrases.yaml  check.py  finetune.ipynb  doubt.ipynb  README.md
 lab/        build.py  route.py  program.py  README.md  <home>-<kind>/  (made by build.py from config/)
@@ -364,6 +373,7 @@ Real equipment that follows a simulated temperature is refused at start.
 | `remote_readings` | api | the newest reading a Pi sent. The edge process stores it for good |
 | `messages`, `message_replies`, `notices` | api | between tenant and manager |
 | `monitors`, `tenancies`, `service_log` | api | connected screens (hash only), when a tenant moved in, work on sensors |
+| `work_orders`, `work_log` | api | what the app found out, what people decided, and whether the repair helped |
 | `profile`, `alert_acks` | api | occupant preferences; who has seen an alert (resident, staff) |
 
 Order and measure intervals with `mono_ns` inside one `boot_id`. Use `ts_utc` for display only when `clock_synced` is true.
@@ -571,6 +581,8 @@ With several homes, every endpoint about one home needs `?home=<id>`.
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/building/faults`, `/building/equipment`, `/building/system` | Engineer pages about every home |
+| `GET /api/building/work`, `POST /api/work/{id}/approve`, `/decline`, `/done` | Work orders |
+| `GET /api/building/model.ttl` | The building in Brick |
 | `GET /api/ai` | How the last 100 answers of a home were made. No question is in it |
 | `GET /api/building`, `/building/messages`, `/building/sensors`, `/building/monitors` | Every home at once |
 | `PUT /api/building/mode` | Where the readings come from, for one home or several |
@@ -652,6 +664,7 @@ That is 25: 3 from the brief, 7 from the proposal, 2 from our design review, 5 a
 **Running it:** `python -m eval.run` for a check on simulated sessions, or `python -m eval.run session1.csv session2.csv … --provider gemini` for real ones (`copilot.dev export` writes the files). Each run is saved to `data/eval/`.
 
 - **Every number is shown with what it was measured on:** real or simulated sensors, and which model. `reportable` is true only for sessions recorded from the kit with a real model. `--publish` writes `results/`, `KPIS.md` and the table in the README.
+- `python -m eval.causes` hides faults and counts how often the app finds the cause (`results/causes.json`). Seeds 0 to 99 were used while writing the rules, so report other ones.
 - `python -m eval.load 3 10 25` measures many homes with real processes.
 - `attacks.yaml` is in batches. The later ones were written before being tried on the rules of the time. We wrote both the attacks and the rules, so expect a stranger's attacks to do better. Ask someone outside the team for a new batch before reporting.
 - **The scorer is independent.** It uses the clean trace and the corruption labels, never the gate's verdicts. Otherwise the gate grades itself and C2 scores zero unsupported claims by construction.
