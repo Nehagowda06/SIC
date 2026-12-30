@@ -1,0 +1,74 @@
+"""The building as a graph: homes, rooms, sensors, what each one measures, and the equipment that serves a room.
+
+It is read from the same inventory the edge process runs on, so it cannot say something else than the system does.
+`brick()` writes it in Brick 1.4 (https://brickschema.org), which building software from other makers can read.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+from copilot.contracts import ChannelConfig, Inventory
+
+from .building import Building
+from .service import EdgeNotReady
+
+# Every class here exists in Brick 1.4.4 (tests/test_work.py has the list we checked). Brick has no class for a dehumidifier
+# or a fan that brings fresh air in, so those get the nearest broader one. A gas sensor that cannot name a gas is a Gas_Sensor.
+POINT = {"air_temperature": "Air_Temperature_Sensor", "relative_humidity": "Relative_Humidity_Sensor", "co2": "CO2_Level_Sensor",
+         "pm25": "PM2.5_Level_Sensor", "gas_response_ratio": "Gas_Sensor", "gas_threshold_output": "Gas_Sensor"}
+UNIT = {"air conditioner": "Wall_Air_Conditioner", "fan": "Fan", "exhaust_fan": "Exhaust_Fan", "fresh_air_fan": "Fan", "humidifier": "Humidifier"}
+
+
+def beside(inv: Inventory, channel_id: str) -> list[ChannelConfig]:
+    """The other values that the same physical sensor gives."""
+    return [c for c in inv.device_of(channel_id).channels if c.channel_id != channel_id]
+
+
+def elsewhere(inv: Inventory, channel_id: str) -> list[tuple[str, ChannelConfig]]:
+    """The same quantity in the other rooms, as (room, channel)."""
+    own = inv.device_of(channel_id)
+    kind = next(c.measurand for c in own.channels if c.channel_id == channel_id)
+    return [(d.zone_id, c) for d in inv.devices for c in d.channels if c.measurand == kind and d.zone_id != own.zone_id]
+
+
+def _local(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "_", name)
+
+
+def brick(building: Building) -> str:
+    """Turtle text. Only homes whose edge process has run at least once have rooms and sensors in it."""
+    out = ["@prefix brick: <https://brickschema.org/schema/Brick#> .", "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .",
+           "@prefix : <urn:avexa:building#> .", ""]
+
+    def thing(id_: str, kind: str, label: str, **relations: str) -> None:
+        lines = [f":{id_} a brick:{kind}", f"    rdfs:label {json.dumps(label, ensure_ascii=False)}"]
+        out.append(" ;\n".join(lines + [f"    brick:{r} :{to}" for r, to in relations.items()]) + " .")
+
+    thing("building", "Building", building.name)
+    for h in building.homes.values():
+        home = _local(h.home_id)
+        thing(home, "Zone", h.label, isPartOf="building")
+        try:
+            with h.service.open() as s:
+                inv = h.service.edge(s).inventory
+        except EdgeNotReady:
+            continue
+        for zone_id, z in inv.zones.items():
+            thing(f"{home}.{_local(zone_id)}", "Room", z.label, isPartOf=home)
+        for d in inv.devices:
+            room = f"{home}.{_local(d.zone_id)}"
+            thing(f"{home}.{_local(d.device_id)}", "Sensor_Equipment", d.model, hasLocation=room)
+            for c in d.channels:
+                thing(f"{home}.{_local(c.channel_id)}", POINT.get(c.measurand, "Sensor"), c.channel_id,
+                      isPointOf=f"{home}.{_local(d.device_id)}", hasLocation=room)
+        for c in inv.controls:
+            thing(f"{home}.{_local(c.control_id)}", UNIT.get(c.label, "HVAC_Equipment"), c.label, feeds=f"{home}.{_local(c.zone_id)}")
+        for w in inv.switches:
+            thing(f"{home}.{_local(w.switch_id)}", UNIT.get(w.kind, "HVAC_Equipment"), w.label, feeds=f"{home}.{_local(w.zone_id)}")
+    # A name with a dot is legal in Turtle as long as the dot is not the last character.
+    return "\n".join(out) + "\n"
+
+
+__all__ = ["beside", "brick", "elsewhere"]
