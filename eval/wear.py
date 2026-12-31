@@ -3,7 +3,7 @@
 The data are the air conditioners of an office building in Bangkok, every minute from July 2018 to December 2019 (CU-BEMS,
 Chulalongkorn University, https://doi.org/10.6084/m9.figshare.11726517, CC BY 4.0 as recorded at VTechWorks). None of it is ours.
   dev    floors 1 to 3 (floor 1 has no thermometers). The method was made with these, so their score is not a result.
-  new    floors 4 to 7. First opened when the method was finished.
+  new    floors 4 to 7. First opened when the method was finished. It has been seen now, so a new claim needs new data.
 One room is one case: all its air conditioners together, and its thermometer.
 
 The equipment in these data did not visibly wear out, and nobody noted a failure. So the wear is ADDED BY SOFTWARE: from some day
