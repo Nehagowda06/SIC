@@ -54,7 +54,7 @@ def load(split: str, floor: int) -> tuple[np.ndarray, dict[str, np.ndarray]]:
             minutes, values = [], []
             for r in rows:
                 minutes.append(np.datetime64(r[0].replace(" ", "T"), "m"))
-                values.append([float(r[i]) if r[i] else np.nan for i in keep])
+                values.append([float(r[i]) if i < len(r) and r[i] else np.nan for i in keep])      # one row of floor 4 to 7 is cut off
         times.append(np.array(minutes))
         for i, column in zip(keep, np.array(values, "f4").T):
             columns[names[i]].append(column)
