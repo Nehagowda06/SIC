@@ -693,7 +693,7 @@ async function drawMenu() {
       const { profile: p, auto } = await api("api/profile");
       const now = { manager: home?.unread ? "There is something new to read" : "Ask for help, or report a problem", range: `${p.temp_min_c}° to ${p.temp_max_c}°, ${p.rh_min_pct}% to ${p.rh_max_pct}% humidity`,
         auto: auto ? "Auto is on. I keep each room in your range" : "I ask you each time",
-        have: p.equipment.map(equipmentName).join(", ") || "Nothing chosen", electricity: "What you used, what is likely next, and what stays on", limits: "What no sensor here can measure", about: "What this screen does and does not do" };
+        have: p.equipment.map(equipmentName).join(", ") || "Nothing chosen", electricity: "What you used, what is likely next, and what stays on", limits: "What no sensor here can measure, and where the building has cameras, if any", about: "What this screen does and does not do" };
       if (tab !== "menu" || page) return;
       put(box, h("div", { class: "card list" }, Object.entries(PAGES).filter(([id]) => id !== "electricity" || home?.electricity).map(([id, [name, title]]) =>
         h("button", { type: "button", onclick: () => { page = id; drawMenu(); } }, sign(name), h("span", { class: "what" }, h("b", {}, title), h("small", {}, now[id])), icon("next")))));
