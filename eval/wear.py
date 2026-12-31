@@ -53,8 +53,10 @@ def load(split: str, floor: int) -> tuple[np.ndarray, dict[str, np.ndarray]]:
             keep = [i for i, n in enumerate(names) if i and ("AC" in n or "degC" in n)]
             minutes, values = [], []
             for r in rows:
+                if len(r) < len(names):            # the published file of floor 6 ends in the middle of 22 October 2019
+                    continue
                 minutes.append(np.datetime64(r[0].replace(" ", "T"), "m"))
-                values.append([float(r[i]) if i < len(r) and r[i] else np.nan for i in keep])      # one row of floor 4 to 7 is cut off
+                values.append([float(r[i]) if r[i] else np.nan for i in keep])
         times.append(np.array(minutes))
         for i, column in zip(keep, np.array(values, "f4").T):
             columns[names[i]].append(column)
