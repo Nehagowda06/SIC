@@ -50,6 +50,24 @@ Leave the page open while you use it. If two people run the same board, the app 
 
 The simulator does not have every part. On the full scale board, a knob, read through an MCP3008, stands in for each SCD41 and PMS5003.
 
+## Practice devices for BACnet and Modbus
+
+[devices.py](devices.py) is something else: a room controller that speaks BACnet and an electricity meter that speaks Modbus, both as programs on your own computer. They speak the real protocols through libraries that others wrote, but every value is made up, and the app labels it as simulated.
+
+```powershell
+pip install -e ".[dev]"
+python lab/devices.py
+```
+
+In a second window:
+
+```powershell
+$env:COPILOT_HOMES_FILE = "homes.network.yaml"
+python -m copilot.dev up --homes
+```
+
+Flat 102 then reads both devices. Start `devices.py --fault sensor` or `--fault by-hand` instead, and watch the pages Faults and Work.
+
 ## How it is made
 
 `config/inventory.board-*.yaml` says which sensor is on which pin. [route.py](route.py) finds a way for every wire: around the parts, beside other wires and not on top of them, and crossing only at right angles. `python lab/build.py` turns that into one folder for each board:
