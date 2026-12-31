@@ -11,7 +11,7 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-Specialist = Literal["sensor", "equipment", "air", "power", "wear", "building", "memory"]
+Specialist = Literal["sensor", "equipment", "air", "power", "wear", "camera", "building", "memory"]
 Verdict = Literal["likely", "possible", "open"]        # open: the evidence does not favour one cause
 WorkState = Literal["proposed", "approved", "declined", "gone", "done"]
 WorkResult = Literal["fixed", "still_there"]
