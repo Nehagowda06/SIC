@@ -17,8 +17,8 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 5 | Documents: manuals searched with page numbers as evidence for answers and work orders | 1, 10, 11 | **Done 2026-12-30.** 3 of 4 goals met on manuals never seen. The right page comes first in 79.2%, and the goal was 90% |
 | 6 | Voice questions, understood on our own machine | 1, 6 | **Done 2026-12-31.** 2 of 4 goals met on speakers never heard. 11.9% wrong words near the microphone, and the goal was 10%. No real person has asked our questions yet |
 | 7 | Floor plan and IFC import into the building model | 1, 9 | **Done 2026-12-31.** Building models: both goals met on models never seen, but 1 of 14 could not be read. Pictures: 61.1% of the rooms found, and the goal was 95% |
-| 8 | BACnet and Modbus sensors, reading only | 2 | Next |
-| 9 | Condition of equipment over time: a warning before it fails | 4 | Open. Remaining life stays out until we have failure data |
+| 8 | BACnet and Modbus sensors, reading only | 2 | **Done 2026-12-31.** All goals met, on public recordings of real devices and on practice devices that others programmed. **No real device has been connected** |
+| 9 | Condition of equipment over time: a warning before it fails | 4 | Next. Remaining life stays out until we have failure data |
 | 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | Open. Needs a camera and people's consent |
 | 11 | Machine sounds: does this fan sound different? | 1, 4 | Open. Needs a microphone |
 | 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | Open |
@@ -27,15 +27,15 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (26 after task 7). The table is kept up to date after each task.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (27 after task 8). The table is kept up to date after each task.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
 | 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents, and spoken questions in English | Other languages, sounds that are not speech, live video, pictures and scans in documents |
-| 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is | Occupancy, whole-building systems, links to a building management system |
-| 3 | Fault detection | Partly | 18 kinds of fault. **New:** 13 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a link to a real air unit (task 8) |
+| 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is. **New:** readers for BACnet and Modbus, so controllers and meters of a building can be sensors. They cannot command anything | A real device connected. Occupancy. A whole building management system: we read single points that a person listed |
+| 3 | Fault detection | Partly | 20 kinds of fault. **New:** 15 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a real air unit on the new readers |
 | 4 | Predictive maintenance | Missing | **New:** work orders with a level and a date | Predictions and remaining life |
-| 5 | Energy optimisation | Partly | Auto stops equipment in the middle of the saved range. Run times are counted. **New:** hourly use from a meter, a forecast of the next 24 hours with a range, and loads that never go off | A real meter (task 8), weather, use of each device, prices, lower peaks, measured savings. The forecast steers nothing |
+| 5 | Energy optimisation | Partly | Auto stops equipment in the middle of the saved range. Run times are counted. **New:** hourly use from a meter, a forecast of the next 24 hours with a range, and loads that never go off | A real meter on the new Modbus reader, weather, use of each device, prices, lower peaks, measured savings. The forecast steers nothing |
 | 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists. **New:** asking by voice | Patterns over weeks |
 | 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with six specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
 | 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes | Security events, cameras. Not a certified alarm |
@@ -79,6 +79,10 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | [Remaining life of building assets](https://papers.phmsociety.org/index.php/phme/article/download/4993/2831) **S** | 2025 | Fan coils with little failure history: running data alone did not show the wear | One pilot building | Why we do not promise remaining life |
 | [Brick 1.4.4](https://github.com/BrickSchema/Brick) (file read) | 2025 | The open vocabulary for sensors, equipment and places | No class for a dehumidifier or a fresh air fan. 1.5.0 is out since October 2026, and we have not checked it | Used in task 2 |
 | [Security of building protocols](https://par.nsf.gov/servlets/purl/10639844) **S** | not checked | Survey of 7 protocols. Plain BACnet/IP and Modbus accept commands from anyone who reaches them | | Task 8 only reads |
+| [Modbus application protocol V1.1b3](https://modbus.org/modbus-specifications) **S** | 2012 | The four commands that read, and what a device says when it refuses | Names no units, and has no passwords | Task 8 |
+| BACnet status flags: ASHRAE interpretation IC 135-2012-5 and [OPC 30030](https://reference.opcfoundation.org/specs/OPC-30030/10.3.7) **S** | 2012 and later | A controller marks a point as faulty, overridden by hand or out of service. Its number then does not come from the sensor | | Task 8: such a number is never a reading |
+| [BACnet recordings of S. Karg](https://kargs.net/captures/) (data used) | not checked | Network traffic of real devices, some of it from meetings where makers try their devices together | The page names no licence, so for tests only and not in our repository | Task 8: 106 files to write with, 102 sealed |
+| [pymodbus](https://github.com/pymodbus-dev/pymodbus) and [bacpypes3](https://github.com/JoelBender/BACpypes3) (used in tests) | 2026 | Open libraries for both protocols | They can also write, so the product does not use them | Task 8: they play the devices, and judge our reading |
 
 **Research prototypes:** everything about language models that run HVAC, IFC questions and video. **In real use for years:** rule-based fault detection, BACnet, Brick and speech to text.
 
@@ -95,6 +99,7 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | Manuals were not read | A language model that summarises, word vectors in a database, plain search, plain search plus a small ranking of our own | **Our own ranking,** 7 numbers for each page, and the passage is quoted word for word. On the 21 manuals for trying, plain search had the right page first in 67.7% and ours in 77.5%. Small ready-made word models gave 77.6% and 78.0%, too little for a new part. Text in a manual never reaches a language model, so it cannot steer one |
 | Nobody could ask by voice | The browser's own speech service (sends the sound to a company), a hosted model, an open model on our machine | **An open model on our machine.** We tried 8 on the same recordings. Parakeet 0.6B had the fewest wrong words near the microphone: 12.8%, against 15.2% for Whisper `small.en`, which also took about six times as long |
 | No real plans | A trained network for floor plans, a language model that looks at the picture, plain rules plus a person | **Plain rules plus a person.** The public plans may not be used to train a product. The app finding rooms alone got at most 32.8% of them on our trial plans, and one tap in each room 65.9%. For IFC we use an open library, and read rooms from their geometry |
+| Sensors of the building could not be read | A ready library, a gateway product, two small readers of our own | **Two readers of our own that hold no command that writes.** A library can write too, so one wrong line could switch real equipment. Our files name the six commands that read, and a test watches what is sent. The libraries play the devices in our tests, so others check our reading |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -158,6 +163,11 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | Building models: equipment in the right room | By its place only, compared with the room that the file names | No such ability | 95% | **100%** (244 of 244). Met |
 | Building models: files read | 26 files, 14 of them with rooms | No such ability | None | **13 of 14.** The library could not open one, which holds 526 of the 1,332 rooms. The 12 without rooms were all refused with a hint |
 | **Pictures of floor plans:** rooms found | One tap in each of 1,065 rooms on 168 plans never seen. Found means 70% overlap. Run once. `python -m eval.plans picture new` | No such ability | 95% | **61.1%** (95% interval 56.4 to 66.0). **Not met.** All rooms right in 24 of 168 plans |
+| **Building network, BACnet:** a value in an answer of a real device is read right | The same bytes read by us and by another library. 102 recordings never opened before (59 hold answers), run once. 2,697 values about a point, without the answers that also stand in our trial half. `python -m eval.network recordings new` | No such ability | 99.9% | **100%** (2,697 of 2,697). Met |
+| Building network, Modbus: the same | 19 answers in 2 recordings | No such ability | None: too few | 7 values the same, 12 refusals understood |
+| **Building network: a wrong value shown as good** | 80 practice devices never used before, played by two libraries, on a good network and with answers lost, late, doubled, cut off or damaged. `python -m eval.network devices --first 1000 --seeds 40` | No such ability | **0** | **0 of 12,145.** Met |
+| Building network: every value arrives on a good network | The same devices | No such ability | 100% | **100%** (4,584 of 4,584). Met. All 1,656 points without a usable value were refused |
+| **Building network: commands that do not read** | Every command that left our drivers in that test | No such ability | **0** | **0 of 30,186.** Met |
 | Pictures and sounds | Labelled staged photos, recorded fans | Never measured | 90% for photos | Not measured (tasks 10 and 11) |
 | Model of the building | Things in the export that differ from the running set-up | No export | 0 | 0 by construction: both come from one file (test) |
 | Uptime | Share of minutes with a heartbeat over 30 days | Never measured | 99.5% | Not measured |
@@ -174,7 +184,7 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - Only faults that last for two looks are investigated. Short ones are not.
 
 **Central air units (task 3)**
-- **We have no such unit.** The app shows one from a recording of a simulation, and says so. Reading a real one needs a driver (task 8).
+- **We have no such unit.** The app shows one from a recording of a simulation, and says so. Since task 8 a reader for real ones exists, but none is connected.
 - **On real units it was not better than a plain alarm.** 6 of 17 healthy days gave an alarm. One rule, about a damper that is open for nothing, took part in 5 of them. We changed that rule afterwards. The same days then give F1 0.684 with 2 false alarms, but **that is no longer a test,** because we had seen them. The published number is the one before.
 - We had looked at daily averages of the laboratory data before we wrote the rules, so that test was not fully blind either. The simulated year was.
 - The simulated set has only 203 healthy days that count, all of one unit, whose first 120 days taught it what is usual. So "no false alarm" says little about other units.
@@ -183,7 +193,7 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - It only knows units with one fan, a cooling coil, perhaps a heating coil, and an outdoor air damper. Fans, filters and pressures are not checked.
 
 **Electricity (task 4)**
-- **No meter is connected.** The app plays recordings and says so. A real one needs a driver (task 8).
+- **No meter is connected.** The app plays recordings and says so. Since task 8 a reader for real ones exists.
 - **Nothing has been saved yet.** The app says what it sees. Whether that saves anything needs a real building over months.
 - **The waste was added by us in software.** Nobody labelled real waste in these homes. So we do not know what the 0.98 alarms a year were: some may be real changes, such as a new freezer.
 - The waste rule was tested on homes only. On the groups of 25 homes, and so on the meter of a building, it was not measured.
@@ -228,5 +238,17 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - What kind of room it is comes from words in 5 European languages. This was not measured.
 - No sensor is set up from a plan, no question is answered from one, and neighbours are shown but not yet used in investigations.
 - Not tried on a Raspberry Pi. Without the extra part the page says so.
+
+**Building network (task 8)**
+- **No real device was ever connected.** Real devices spoke only in the recordings, and there we could not ask our own questions. The rest were practice devices on one laptop.
+- **Modbus names no units and no meaning.** If the list says the wrong register, scale or word order, the app shows a wrong value that looks right. Only a comparison with the display of the device finds that. BACnet names its unit, and we check it.
+- **Neither protocol has passwords.** We cannot write, but anyone else in that network can. The app does not repair this.
+- **A serial Modbus message does not say which question it answers.** While testing we found that one doubled answer could give a register the value of its neighbour. Now each round ends with a control question, and a round in doubt is thrown away. So on a line that doubles 1 answer in 5, hardly any reading arrives.
+- A slow or broken network costs readings, and never makes them wrong. With 1 answer in 5 lost, 84.6% of the usable BACnet values still arrived, but only 12.5% of the Modbus ones, because our Modbus reader does not ask twice in one round.
+- The recordings hold hardly any damage, and mostly older devices. Both halves come from one collection.
+- **Not supported:** finding devices by itself, messages when a value changes, very long answers in pieces, BACnet over secure connections, energy counters of the BACnet kind "accumulator", names instead of addresses, and IPv6.
+- The way through a BACnet router was checked message by message, and not with a router. Serial lines were tested through a network, and not on a cable. Nothing was tried on a Raspberry Pi.
+- A practice device must run on the same machine. If somebody runs one on another computer and lists it as real, the app cannot know.
+- After the test we only changed the words for four network errors.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.
