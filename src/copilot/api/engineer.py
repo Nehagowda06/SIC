@@ -17,7 +17,7 @@ from copilot.sensors import registry
 from copilot.sensors.network import what_it_said
 from copilot.store import ApiStore, utc_now
 
-from . import air_units, meters
+from . import air_units, meters, wear
 from .boards import Boards
 from .building import BOARD_SILENT_S, Building, Home
 from .service import Edge, EdgeNotReady, Service
@@ -67,14 +67,15 @@ def equipment(service: Service) -> list[dict]:
             out.append({"id": c.control_id, "label": c.label, "zone_id": c.zone_id, "zone_label": e.inventory.zones[c.zone_id].label,
                         "driver": c.driver, "wiring": c.bus, "target": view["target_c"], "temp": round(t.value, 1) if t else None,
                         "doing": view["doing"], "reason": view["reason"], "auto": view["auto"], "limits": [c.min_c, c.max_c],
-                        "rest_s": c.min_switch_s, "helps_within_s": c.helps_within_s, "runs": ran, "log": _log(log)})
+                        "rest_s": c.min_switch_s, "helps_within_s": c.helps_within_s, "runs": ran, "log": _log(log),
+                        "strength": wear.view(service, s, e.inventory, c)})
         for w in e.inventory.switches:
             log = s.equipment_log("switch_log", w.switch_id, since)
             view = next(x for x in switches[w.zone_id] if x["switch_id"] == w.switch_id)
             out.append({"id": w.switch_id, "label": w.label, "zone_id": w.zone_id, "zone_label": e.inventory.zones[w.zone_id].label,
                         "driver": w.driver, "wiring": w.bus, "target": None, "temp": None, "doing": view["doing"], "reason": view["reason"],
                         "auto": view["auto"], "limits": None, "rest_s": None, "helps_within_s": None,
-                        "runs": runs(log, ("on",), DAY_S, now, heard), "log": _log(log)})
+                        "runs": runs(log, ("on",), DAY_S, now, heard), "log": _log(log), "strength": None})
         for x in out:
             x["ran_s"] = round(sum(a - b for a, b in x["runs"]))
             x["starts"] = sum(a < DAY_S for a, _ in x["runs"])
@@ -187,6 +188,8 @@ def faults(home: Home) -> list[dict]:
                 add("equipment_failed", f"{zone} {x['label']}", since, detail=x["reason"], zone=zone, equipment_id=unit)
             elif x["reason"] == NO_HELP:
                 add("equipment_no_help", f"{zone} {x['label']}", since, zone=zone, equipment_id=unit)
+        for c, doing, w in wear.weaker(service, s, e.inventory):
+            add(wear.KIND, f"{zones[c.zone_id].label} {c.label}", zone=zones[c.zone_id].label, equipment_id=c.control_id, detail=wear.words(w, doing) + (" Its past is a recording." if wear.recorded(c) else ""))
         for zone_id, rows in service._switches(s, e).items():
             for x in rows:
                 if x["doing"] == "failed":
