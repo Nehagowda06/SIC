@@ -232,6 +232,16 @@ def test_errors_are_sorted_by_who_can_repair_them(error, kind):
     assert network.what_it_said(error) == kind
 
 
+def test_a_device_that_is_gone_is_told_in_plain_words():
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    driver = registry.create(device("practice_modbus", {"host": "127.0.0.1", "port": port}))
+    with pytest.raises(OSError, match="^(nothing at this address accepts our questions|the device does not answer)$"):
+        driver.open()
+
+
 # ---------------------------------------------------------------- whole conversations with devices that others programmed
 
 @pytest.mark.parametrize("run, seeds", [(modbus_device, (0, 1, 2)), (bacnet_device, (0, 3))])
