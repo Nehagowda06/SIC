@@ -15,7 +15,7 @@ from collections.abc import AsyncIterable, Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -38,6 +38,7 @@ from .archive import Archive, Unavailable
 from . import air_units, engineer, meters
 from .building import Board, Building, Home, RealAlert
 from .demo import TenantAddresses
+from .cameras import Cameras, NotNow, cameras_of, notice, page as camera_page
 from .library import ManualInfo, Library
 from .plans import MAX_BYTES as MAX_PLAN, BadPlan, InUse, Plans, ready as can_read_plans
 from .voice import LONGEST_S, BadSound, Busy, Ears
@@ -162,23 +163,24 @@ def _found(value):
 
 def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMProvider],
                     data_dir: str | None = None, clock=None, boards: bool = False, archive: Archive | None = None, library: Library | None = None,
-                    ears: Ears | None = None, plans: Plans | None = None) -> Building:
+                    ears: Ears | None = None, plans: Plans | None = None, cameras: Cameras | None = None) -> Building:
     """`boards` adds the virtual boards of each home. `archive` keeps the history of the rooms elsewhere."""
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
     side = lambda name: Service(home_db(name, data_dir), policy, providers, clock, pool, name, archive)  # noqa: E731
     return Building(config.name, [
         Home(home_id, h.label, h.floor, side(home_id), side(f"{home_id}.live") if h.live else None,
              {k: Board(side(f"{home_id}.{k}"), b.link) for k, b in h.boards.items()} if boards else {}, fed=h.live_from == "pi")
-        for home_id, h in config.homes.items()], pool=pool, archive=archive, library=library, ears=ears, plans=plans)
+        for home_id, h in config.homes.items()], pool=pool, archive=archive, library=library, ears=ears, plans=plans, cameras=cameras)
 
 
 def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
                scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
                demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None,
-               boards=None, library: Library | None = None, ears: Ears | None = None, plans: Plans | None = None) -> FastAPI:
+               boards=None, library: Library | None = None, ears: Ears | None = None, plans: Plans | None = None,
+               cameras: Cameras | None = None) -> FastAPI:
     """`where` is a building, or the database file of a single home. `demo` opens every home to everyone (demo.py)."""
     building = where if isinstance(where, Building) else Building(
-        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))], library=library, ears=ears, plans=plans)
+        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))], library=library, ears=ears, plans=plans, cameras=cameras)
     access = Access(passcode)
     scenarios = scenarios or {}
     tick_s = 2 if demo else 1            # the online demo runs on a tenth of a processor
@@ -353,6 +355,11 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     @resident.get("/home/limits")
     def limits(service: Own):
         return service.limits()
+
+    @resident.get("/home/cameras")
+    def cameras_here(service: Own):
+        """Everybody who lives here may know which cameras there are, and if they are on. No picture is in it."""
+        return notice(building, building.cameras)
 
     @resident.post("/home/ask")
     def home_ask(service: Own, q: Question):
@@ -560,7 +567,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     def may_change() -> None:
         """The passcode of the open demo is on its sign-in page, so there anybody could put words into the answers."""
         if demo:
-            raise HTTPException(403, "In the open demo nobody can add, change or remove documents and plans.")
+            raise HTTPException(403, "In the open demo nobody can change documents, plans or cameras.")
 
     Shelf = Annotated[Library, Depends(shelf)]
 
@@ -682,6 +689,49 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     @staff.delete("/building/plans/{plan_id}", dependencies=[Depends(may_change)])
     def remove_plan(plans: Drawer, plan_id: int):
         return {"removed": _found(plans.remove(plan_id))}
+
+    # Cameras in shared places. Pictures are for staff only, and only those without people exist.
+
+    def watchers() -> Cameras:
+        if building.cameras is None:
+            raise HTTPException(404, "This app has no cameras.")
+        return building.cameras
+
+    Watchers = Annotated[Cameras, Depends(watchers)]
+
+    def one_camera(home_id: str, camera_id: str):
+        known([home_id])
+        return _found(next((c for c in cameras_of(building.homes[home_id].service) if c.camera_id == camera_id), None))
+
+    @staff.get("/building/cameras")
+    def all_cameras(cameras: Watchers):
+        return camera_page(building, cameras) | {"can_change": not demo}
+
+    @staff.put("/building/cameras/{home_id}/{camera_id}", dependencies=[Depends(may_change)])
+    def turn_camera(cameras: Watchers, home_id: str, camera_id: str, new: PlanUse):
+        try:
+            cameras.turn(home_id, one_camera(home_id, camera_id), new.on)
+        except NotNow as e:
+            raise HTTPException(409, str(e)) from None
+        return {"on": new.on}
+
+    @staff.post("/building/cameras/{home_id}/{camera_id}/{what}", dependencies=[Depends(may_change)])
+    def tell_camera(cameras: Watchers, home_id: str, camera_id: str, what: Literal["normal", "again"]):
+        one_camera(home_id, camera_id)
+        watch = cameras.watches.get((home_id, camera_id))
+        if watch is None:
+            raise HTTPException(409, "This camera is off.")
+        try:
+            watch.normal_now() if what == "normal" else watch.start_again()
+        except NotNow as e:
+            raise HTTPException(409, str(e)) from None
+        return {"done": True}
+
+    @staff.get("/building/cameras/{home_id}/{camera_id}/{which}.jpg")
+    def camera_picture(cameras: Watchers, home_id: str, camera_id: str, which: Literal["view", "before", "after"], change: int | None = None):
+        one_camera(home_id, camera_id)
+        return FileResponse(_found(cameras.picture(home_id, camera_id, which, change)), media_type="image/jpeg",
+                            headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
 
     @staff.get("/building/model.ttl")
     def building_model():
