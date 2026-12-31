@@ -1,7 +1,7 @@
 """How well do the cameras notice what changed, and do they keep pictures of people? On public pictures and clips.
 
     python -m eval.camera dev data/research/camera      the part that the limits were chosen on. Never report it
-    python -m eval.camera new data/research/camera      the sealed part. Writes results/camera.json
+    python -m eval.camera new data/research/camera      the sealed part, seen since 2027-01-01. Writes results/camera.json
 
 Three collections, for tests only and not in the repository:
 - Rooms: Murmann and others, 2019, "A Dataset of Multi-Illumination Images in the Wild" (CC BY). Photographs of real places, each in
