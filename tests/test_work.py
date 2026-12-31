@@ -267,7 +267,7 @@ def test_the_building_model_uses_only_classes_that_brick_has(houses):
 
 def test_every_plan_can_be_reached_and_has_words(policy):
     said = {s for p in policy.causes.faults.values() for c in p.causes.values() for s in c.signs}
-    source = "".join((CONFIG.parent / "src/copilot/api" / n).read_text(encoding="utf-8") for n in ("investigate.py", "../quality/air_unit.py", "wear.py"))
+    source = "".join((CONFIG.parent / "src/copilot/api" / n).read_text(encoding="utf-8") for n in ("investigate.py", "../quality/air_unit.py", "wear.py", "engineer.py"))
     assert all(f'"{s}"' in source for s in said)       # a sign that no specialist reports would never count
     assert Investigation.model_validate({"verdict": "open", "findings": [], "causes": [], "asked": []})
     assert timedelta(hours=policy.causes.due_h[1]) < timedelta(hours=policy.causes.due_h[2])
