@@ -1,0 +1,181 @@
+{
+  "rules_frozen_in_commit": "16d3e99",
+  "date": "2026-12-31",
+  "wear": "added by software to real recordings",
+  "rooms": 16,
+  "with_enough_starts": 16,
+  "judged": 16,
+  "days_watched": 3255,
+  "warnings_with_nothing_added": 19,
+  "warnings_a_year_and_room": 2.13,
+  "one_start_warnings_a_year_and_room": 12.67,
+  "old_alarm_a_year_and_room": 0.11,
+  "worn": {
+    "60 days": {
+      "cases": 703,
+      "with_readings": 452,
+      "warned_before_half_lost": 0.872,
+      "warned_before_half_lost_all_cases": 0.56,
+      "middle_loss_at_warning": 0.37,
+      "old_alarm_before_half_lost": 0.024,
+      "old_alarm_middle_loss": 0.85
+    },
+    "120 days": {
+      "cases": 607,
+      "with_readings": 411,
+      "warned_before_half_lost": 0.871,
+      "warned_before_half_lost_all_cases": 0.59,
+      "middle_loss_at_warning": 0.36,
+      "old_alarm_before_half_lost": 0.024,
+      "old_alarm_middle_loss": 0.86
+    },
+    "240 days": {
+      "cases": 415,
+      "with_readings": 317,
+      "warned_before_half_lost": 0.826,
+      "warned_before_half_lost_all_cases": 0.631,
+      "middle_loss_at_warning": 0.37,
+      "old_alarm_before_half_lost": 0.013,
+      "old_alarm_middle_loss": 0.83
+    },
+    "all": {
+      "cases": 1725,
+      "with_readings": 1180,
+      "warned_before_half_lost": 0.859,
+      "warned_before_half_lost_all_cases": 0.588,
+      "middle_loss_at_warning": 0.37,
+      "old_alarm_before_half_lost": 0.021,
+      "old_alarm_middle_loss": 0.85
+    }
+  },
+  "by_room": {
+    "floor 4, z1": {
+      "good_starts": 474,
+      "usual_c": 4.55,
+      "judged": true,
+      "days_with_a_good_start": 223,
+      "warnings": 0,
+      "warned_before_half_lost": 0.88
+    },
+    "floor 4, z2": {
+      "good_starts": 467,
+      "usual_c": 3.82,
+      "judged": true,
+      "days_with_a_good_start": 218,
+      "warnings": 0,
+      "warned_before_half_lost": 0.85
+    },
+    "floor 4, z4": {
+      "good_starts": 390,
+      "usual_c": 6.06,
+      "judged": true,
+      "days_with_a_good_start": 185,
+      "warnings": 1,
+      "warned_before_half_lost": 0.82
+    },
+    "floor 4, z5": {
+      "good_starts": 406,
+      "usual_c": 2.94,
+      "judged": true,
+      "days_with_a_good_start": 198,
+      "warnings": 0,
+      "warned_before_half_lost": 0.89
+    },
+    "floor 5, z1": {
+      "good_starts": 397,
+      "usual_c": 9.38,
+      "judged": true,
+      "days_with_a_good_start": 192,
+      "warnings": 0,
+      "warned_before_half_lost": 0.81
+    },
+    "floor 5, z2": {
+      "good_starts": 342,
+      "usual_c": 3.58,
+      "judged": true,
+      "days_with_a_good_start": 168,
+      "warnings": 0,
+      "warned_before_half_lost": 0.83
+    },
+    "floor 5, z4": {
+      "good_starts": 447,
+      "usual_c": 4.36,
+      "judged": true,
+      "days_with_a_good_start": 214,
+      "warnings": 2,
+      "warned_before_half_lost": 0.86
+    },
+    "floor 5, z5": {
+      "good_starts": 400,
+      "usual_c": 3.1,
+      "judged": true,
+      "days_with_a_good_start": 209,
+      "warnings": 0,
+      "warned_before_half_lost": 0.88
+    },
+    "floor 6, z1": {
+      "good_starts": 382,
+      "usual_c": 2.5,
+      "judged": true,
+      "days_with_a_good_start": 178,
+      "warnings": 4,
+      "warned_before_half_lost": 0.65
+    },
+    "floor 6, z2": {
+      "good_starts": 372,
+      "usual_c": 2.9,
+      "judged": true,
+      "days_with_a_good_start": 171,
+      "warnings": 0,
+      "warned_before_half_lost": 0.81
+    },
+    "floor 6, z4": {
+      "good_starts": 365,
+      "usual_c": 5.55,
+      "judged": true,
+      "days_with_a_good_start": 171,
+      "warnings": 6,
+      "warned_before_half_lost": 1.0
+    },
+    "floor 6, z5": {
+      "good_starts": 330,
+      "usual_c": 4.52,
+      "judged": true,
+      "days_with_a_good_start": 162,
+      "warnings": 0,
+      "warned_before_half_lost": 0.88
+    },
+    "floor 7, z1": {
+      "good_starts": 513,
+      "usual_c": 3.41,
+      "judged": true,
+      "days_with_a_good_start": 256,
+      "warnings": 0,
+      "warned_before_half_lost": 0.78
+    },
+    "floor 7, z2": {
+      "good_starts": 497,
+      "usual_c": 3.2,
+      "judged": true,
+      "days_with_a_good_start": 245,
+      "warnings": 1,
+      "warned_before_half_lost": 0.88
+    },
+    "floor 7, z4": {
+      "good_starts": 480,
+      "usual_c": 4.99,
+      "judged": true,
+      "days_with_a_good_start": 232,
+      "warnings": 5,
+      "warned_before_half_lost": 0.99
+    },
+    "floor 7, z5": {
+      "good_starts": 477,
+      "usual_c": 2.99,
+      "judged": true,
+      "days_with_a_good_start": 233,
+      "warnings": 0,
+      "warned_before_half_lost": 0.9
+    }
+  }
+}
