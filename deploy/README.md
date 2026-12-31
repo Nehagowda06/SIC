@@ -168,6 +168,26 @@ pip install -e ".[plans]"
 
 Then start the app again.
 
+## Read a controller or a meter of the building (optional)
+
+Many room controllers speak **BACnet**, and many electricity meters speak **Modbus**. The app can read both. It has no command to change anything in them. **We have not connected a real device yet,** only practice ones ([lab/README.md](../lab/README.md)).
+
+1. Ask the person who looks after the device if you may read it, for its address, and for its list of points or registers.
+2. Look at what it offers. This only reads:
+
+   ```bash
+   .venv/bin/python -m copilot.sensors.look bacnet 192.168.1.60
+   .venv/bin/python -m copilot.sensors.look modbus 192.168.1.50 --table input --from 0 --count 20
+   ```
+
+3. Copy the entries `studio-controller` and `studio-meter` from `config/inventory.network-studio.yaml` into your inventory. Write `driver: bacnet` or `driver: modbus` instead of the `practice_` ones, the real address, and your own points.
+4. **Compare the first readings with the display of the device.** Modbus does not say which unit a number has, so a wrong entry gives a wrong value that looks right.
+
+- Only addresses inside a building are accepted, as numbers.
+- A gas or smoke sensor may not come this way. Wire it to the Pi, so its alarm needs no network.
+- A meter with two screw terminals (RS485) needs a USB adapter and `pip install -e ".[serial]"`. Use `bus: {serial: /dev/ttyUSB0, baud: 9600, unit: 1}`. Mains wiring is work for an electrician.
+- BACnet and Modbus have no passwords. Keep these devices in a network that guests cannot use.
+
 ## If something is wrong
 
 ```bash
