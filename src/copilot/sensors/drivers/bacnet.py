@@ -28,7 +28,7 @@ from typing import Any
 
 from pydantic import Field, field_validator, model_validator
 
-from ..network import NetworkDriver, PointFailed, Strict, building_address
+from ..network import NetworkDriver, PointFailed, Strict, building_address, plain_words
 
 READ = {"property": 12, "properties": 14}
 
@@ -455,7 +455,8 @@ class Driver(NetworkDriver):
         self._client: Client | None = None
 
     def open(self) -> None:
-        self._client = Client(self.bus.host, self.bus.port, self.bus.network, self.bus.station_bytes(), self._now)
+        with plain_words():
+            self._client = Client(self.bus.host, self.bus.port, self.bus.network, self.bus.station_bytes(), self._now)
 
     def point(self, channel, until):
         p, state = self.points[channel.channel_id], channel.unit == "state"
