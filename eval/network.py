@@ -11,7 +11,7 @@ Devices: pymodbus and bacpypes3 play them, on this machine. The faults are ours.
 Goals, written before `new` was opened and before seeds from 1000 on were run:
 - recordings: at least 99.9% of the values about a point are the same as the judge's, and we refuse at most 1% of the answers it can read;
 - devices: no wrong value shown as good, on any network. On a good network every value arrives. No command that does not read.
-Seeds below 1000 were used while writing the driver, so report others.
+Seeds below 1000 were used while writing the driver, so report others. `new` and seeds 1000 to 1039 have been seen now.
 """
 
 from __future__ import annotations
