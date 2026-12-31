@@ -122,6 +122,18 @@ equipment_weaker:
   means: It still works, but in the first half hour of a run it changes the room clearly less than it used to. It is better to look now than when it fails. Nobody can say from this how long it will last.
   causes: [A dirty filter or blocked outdoor unit, Too little refrigerant or a worn part, The room is used differently, Hotter or colder weather]
   steps: [Clean the filter and look at the outdoor unit, Ask what changed in the room, Compare with the other rooms on this page, Call the service if it stays weak]
+camera_blind:
+  level: 2
+  title: A camera cannot see its place
+  means: Changes there are not noticed until it can. Nothing else depends on it, and no alarm does.
+  causes: [Something covers the lens, It was turned or moved, The lens is dirty, It has no power or no network]
+  steps: ["Look at the camera: is the lens free and clean?", "See on the page Cameras how the view should look, and turn it back", Check its power and its cable, "If it hangs elsewhere on purpose, press Start again there"]
+view_changed:
+  level: 3
+  title: Something changed in a shared place
+  means: The view of the camera has looked different for some minutes, with nobody in it. It may be a thing that somebody left or took, or something moved. The camera cannot tell if that is a problem.
+  causes: [Somebody left something there, Something was taken away or moved, It was changed on purpose]
+  steps: ["Compare the two pictures on the page Cameras", Go and look, "Clear the way if it blocks a door, stairs or an escape route", "If it should be like this now, press This is normal now"]
 power_stays_on:
   level: 3
   title: Something uses electricity all the time
