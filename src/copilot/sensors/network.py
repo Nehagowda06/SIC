@@ -8,9 +8,11 @@
 
 from __future__ import annotations
 
+import errno
 import ipaddress
 import re
 import time
+from contextlib import contextmanager
 from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict
@@ -36,6 +38,21 @@ def what_it_said(error: str) -> str | None:
     if "by hand" in error or "out of service" in error:
         return "by_hand"
     return "fault" if re.search(r"reports a fault|has no value|could not read|busy|needs more time|too slow", error) else "setup"
+
+
+@contextmanager
+def plain_words():
+    """The words of the operating system are for programmers, and stand on the page Faults."""
+    try:
+        yield
+    except (ConnectionResetError, ConnectionRefusedError) as e:
+        raise type(e)("nothing at this address accepts our questions") from None
+    except TimeoutError:
+        raise TimeoutError("the device does not answer") from None
+    except OSError as e:
+        if e.errno in (errno.ENETUNREACH, errno.EHOSTUNREACH, 10051, 10065):       # the last two are the numbers of Windows
+            raise ConnectionError("there is no way to this address in the network") from None
+        raise
 
 
 def building_address(host: str, practice: bool) -> str:
@@ -100,7 +117,8 @@ class NetworkDriver(BaseDriver):
             try:
                 if self._now() >= until:
                     raise PointFailed(f"the device was too slow: more than {self.config.timeout_s:g} s for all its points")
-                value, raw = self.point(c, until)
+                with plain_words():
+                    value, raw = self.point(c, until)
                 out.append(RawReading(channel_id=c.channel_id, value=value, raw=raw))
             except PointFailed as e:
                 out.append(RawReading(channel_id=c.channel_id, value=None, error=str(e)))
@@ -114,5 +132,6 @@ class NetworkDriver(BaseDriver):
         if not self.numbered:
             if self._now() >= until:
                 raise TimeoutError(f"the device was too slow: more than {self.config.timeout_s:g} s for all its points")
-            self.in_step(until)
+            with plain_words():
+                self.in_step(until)
         return out
