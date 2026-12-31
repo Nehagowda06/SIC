@@ -1,5 +1,5 @@
 # How the app looks into a fault by itself (api/investigate.py). No language model is involved.
-#   ask       which specialists look: sensor, equipment, air (central unit), power (meter), building (all homes and devices), memory (repairs that worked)
+#   ask       which specialists look: sensor, equipment, air (central unit), power (meter), wear (its strength over months), building (all homes and devices), memory (repairs that worked)
 #   signs     what each finding says about a cause. 3: speaks clearly for it. 1: a little. Below 0: against it.
 #             These weights are our judgement and not measured frequencies. `python -m eval.causes` checks them.
 #   do        the first thing a person should do
@@ -25,6 +25,13 @@ findings:
   load_everywhere: "Other rooms got {way} at the same time: {names}."
   doubted: "Our network says {percent}% chance that the temperature sensor is wrong."
   sensor_flagged: The checks found a problem with the temperature sensor itself.
+  strength_recorded: The runs that this rests on come from a recording, not from equipment here.
+  weaker_slowly: "It got weaker little by little: {now}% less than usual now, {before}% less in the starts before."
+  weaker_at_once: "It got weaker within a few starts: {now}% less than usual now, {before}% less in the starts before."
+  starts_harder: "Its runs begin in a room that is harder to change than it was: {now} °C, usually {usual} °C."
+  starts_easier: "Its runs begin closer to the goal than they used to: {now} °C, usually {usual} °C."
+  weaker_too: "Other equipment of this building got weaker as well: {names}."
+  others_strong: The other equipment of this building did not get weaker.
   flat: "The temperature hardly moved while it ran ({change} °C in {minutes} min)."
   wrong_way: "The temperature moved the wrong way while it ran ({change} °C in {minutes} min)."
   too_little: "The temperature moved the right way, but only a little ({change} °C in {minutes} min)."
@@ -198,3 +205,29 @@ faults:
         label: "The building is used more, or the weather changed"
         signs: {power_grew: 2, power_day_too: 3, power_at_once: -1}
         do: Compare with how many people were there, and with the weather of those days.
+  # The temperature of the room cannot tell a dirty filter from lost refrigerant, so those two stay close together on purpose.
+  equipment_weaker:
+    ask: [wear, sensor, building, memory]
+    causes:
+      dirty:
+        label: "A dirty filter, or an outdoor unit that cannot breathe"
+        manual: How do I clean the filter?
+        signs: {weaker_slowly: 3, others_strong: 1, weaker_too: -2, sensor_flagged: -2}
+        do: Clean the filter, and take away leaves and dust from the outdoor unit.
+      worn:
+        label: Refrigerant is leaking, or a part is worn
+        signs: {weaker_slowly: 2, weaker_at_once: 1, others_strong: 1, comes_back: 2, weaker_too: -2, sensor_flagged: -2}
+        do: Call the service and ask them to check the refrigerant, the fan and the compressor.
+      room_changed:
+        label: "The room changed: more people or machines, a door that stays open, or another setting"
+        signs: {weaker_at_once: 3, starts_easier: 2, starts_harder: 1, weaker_too: -1}
+        do: Ask what changed in this room since then.
+      weather:
+        label: The weather makes the work harder
+        signs: {weaker_too: 5, starts_harder: 1, others_strong: -2}
+        do: Compare with the other rooms, and look again when the weather has changed.
+      sensor_wrong:
+        label: The temperature sensor is wrong or was moved
+        manual: Where should the temperature sensor be?
+        signs: {sensor_flagged: 5, same_value: 5, doubted: 1}
+        do: Hold a second thermometer next to the sensor and compare.
