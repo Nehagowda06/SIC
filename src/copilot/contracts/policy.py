@@ -109,9 +109,25 @@ class CertaintyRule(_Strict):
     wide: float = Field(default=2.5, ge=1)                   # times the datasheet's own range
 
 
+class WearRule(_Strict):
+    """When equipment counts as weaker than it was (quality/wear.py)."""
+
+    rest_min: float = Field(default=60, gt=0)           # so long it must have rested before a run that counts
+    run_min: float = Field(default=30, gt=5)            # and so long it must run without a break
+    around_min: float = Field(default=5, gt=0)          # readings of this many minutes make one temperature
+    learn_starts: int = Field(default=40, ge=5)         # good starts that say what is usual
+    learn_days: int = Field(default=10, ge=0)           # and they lie at least this far apart
+    recent_starts: int = Field(default=6, ge=3)
+    recent_days: int = Field(default=30, gt=0)
+    weaker: float = Field(default=0.25, gt=0, lt=1)     # share of the usual strength that is gone
+    least_c: float = Field(default=0.5, gt=0)           # a room that usually moves less cannot be judged
+    most_spread: float = Field(default=0.3, gt=0)       # nor one where the good starts differ by more than this share
+
+
 class Rules(_Strict):
     trend: TrendRule = TrendRule()
     certainty: CertaintyRule = CertaintyRule()
+    wear: WearRule = WearRule()
     auto_explain: AutoExplain = AutoExplain()
     max_recommendations: int = 3
     conditions: dict[str, Condition]
