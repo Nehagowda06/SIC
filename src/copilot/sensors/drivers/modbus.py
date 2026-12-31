@@ -31,7 +31,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from ..network import NetworkDriver, PointFailed, Strict, building_address
+from ..network import NetworkDriver, PointFailed, Strict, building_address, plain_words
 
 READ = {"coil": 1, "discrete": 2, "holding": 3, "input": 4}
 TYPES = {"int16": ">h", "uint16": ">H", "int32": ">i", "uint32": ">I", "int64": ">q", "uint64": ">Q", "float32": ">f", "float64": ">d"}
@@ -258,7 +258,8 @@ class Driver(NetworkDriver):
         self._client: Client | None = None
 
     def open(self) -> None:
-        self._client = Client(self.bus, self.config.timeout_s, self._now)
+        with plain_words():
+            self._client = Client(self.bus, self.config.timeout_s, self._now)
 
     @property
     def numbered(self) -> bool:
