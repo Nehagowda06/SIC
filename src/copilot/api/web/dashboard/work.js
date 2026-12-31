@@ -9,7 +9,7 @@ const when = (utc) => new Date(utc).toLocaleString([], { day: "numeric", month: 
 const LEVEL = { 1: "People are less protected", 2: "Not working", 3: "In doubt", 4: "To do later" };
 const STATE = { proposed: "Waits for a yes", approved: "Approved", declined: "Declined", gone: "Gone by itself", done: "Done" };
 const SURE = { likely: "Most likely cause", possible: "Possible cause", open: "The evidence does not favour one cause" };
-const WHO = { sensor: "The sensor", equipment: "The equipment", air: "The air unit", power: "The electricity meter", wear: "Its strength over the months", building: "The rest of the building", memory: "Earlier repairs" };
+const WHO = { sensor: "The sensor", equipment: "The equipment", air: "The air unit", power: "The electricity meter", wear: "Its strength over the months", camera: "The camera", building: "The rest of the building", memory: "Earlier repairs" };
 const stateOf = (o) => (o.result === "fixed" ? "Repaired" : o.result === "still_there" ? "Did not help" : o.state === "done" ? "Done, being checked" : STATE[o.state]);
 const KINDS = [["proposed", "Needs your yes", (o) => o.state === "proposed"], ["approved", "To do", (o) => o.state === "approved"],
   ["checked", "Being checked", (o) => o.state === "done" && !o.result], ["past", "Finished", (o) => ["declined", "gone"].includes(o.state) || Boolean(o.result)]];
