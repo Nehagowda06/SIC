@@ -38,6 +38,18 @@ sensor_silent:
   board:
     causes: [The part was switched off or changed on the board]
     steps: [Look at the part on the virtual board, Stop the board and press Run again]
+network_silent:
+  level: 2
+  title: A device on the building network does not answer
+  means: Its values are not known. Pages and answers say "not known" and never fill the gap.
+  causes: [The device has no power, The network or its cable is down, The address in the inventory file is wrong]
+  steps: ["Look at the device: is its display on?", Check its network cable and the switch it goes to, "Ask it directly: python -m copilot.sensors.look", Compare its address with the one under Sensors, Note what you did in the service log]
+network_point:
+  level: 2
+  title: A device on the building network has no usable value for one point
+  means: The device answers, but its number does not come from a working sensor or does not fit our set-up. So it is not used.
+  causes: [The sensor at the device is broken, Somebody took the point out of service or set it by hand, The entry in the inventory file is wrong]
+  steps: ["Read what the device said, in the line above", Look at the point on the display of the device, "If somebody set it by hand, ask why before you change it back", "If the entry is wrong, compare it with: python -m copilot.sensors.look"]
 out_of_range:
   level: 2
   title: Readings outside what the sensor can measure
