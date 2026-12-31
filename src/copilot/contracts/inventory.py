@@ -10,6 +10,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .air_unit import TEMPERATURES, AirUnitConfig
+from .camera import CameraConfig
 
 
 class _Strict(BaseModel):
@@ -233,6 +234,7 @@ class Inventory(_Strict):
     switches: list[SwitchConfig] = []
     air_units: list[AirUnitConfig] = []          # central units that are only watched
     meters: list[MeterConfig] = []
+    cameras: list[CameraConfig] = []             # shared places only. The edge process never opens one
 
     @model_validator(mode="after")
     def _unique_and_known(self):
@@ -263,6 +265,11 @@ class Inventory(_Strict):
             if w.zone_id not in self.zones:
                 raise ValueError(f"{w.switch_id}: unknown zone_id {w.zone_id!r}")
         self._air_units_fit()
+        for c in self.cameras:
+            if c.zone_id not in self.zones:
+                raise ValueError(f"{c.camera_id}: unknown zone_id {c.zone_id!r}")
+        if len({c.camera_id for c in self.cameras}) != len(self.cameras):
+            raise ValueError("duplicate camera_id")
         for m in self.meters:
             c = next((c for c in self.channels if c.channel_id == m.channel_id), None)
             if c is None or c.measurand != "electricity_used" or c.unit != "kWh":
