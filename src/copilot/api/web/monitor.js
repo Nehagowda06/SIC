@@ -779,9 +779,11 @@ async function havePage() {
   ];
 }
 async function limitsPage() {
-  const list = await api("api/home/limits");
+  const [list, cameras] = await Promise.all([api("api/home/limits"), api("api/home/cameras")]);
   return [h("p", { class: "quiet" }, "If you ask about one of these, I will say that I do not know."),
-    h("div", { class: "card list" }, list.map((x) => h("div", {}, sign("", "unknown"), h("span", { class: "what" }, h("b", {}, x.label), h("small", {}, x.reason)))))];
+    h("div", { class: "card list" }, list.map((x) => h("div", {}, sign("", "unknown"), h("span", { class: "what" }, h("b", {}, x.label), h("small", {}, x.reason))))),
+    cameras.length > 0 && h("div", { class: "card" }, h("h3", {}, "Cameras in this building"), cameras.map((c) => h("p", {}, `${c.where}: ${c.on ? "on" : "off"}.${c.recording ? " It plays a recording." : ""}`)),
+      h("p", { class: "quiet" }, "They are only in shared places, never in a home. They notice when a place stays changed. They do not recognise people, and pictures are kept only when nobody seems to be in them."))];
 }
 function aboutPage() {
   return h("div", { class: "card" },
