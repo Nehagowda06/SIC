@@ -272,7 +272,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
 
     def with_demo(home: Home) -> dict:
         data = snapshot(home, Service.home)
-        if data["state"] and controls and data["health"]["mode"] == "demo":
+        if data["state"] and controls and data["health"]["mode"] == "demo" and home.base.can_be_tried():
             data["state"]["demo"] = home.base.held(controls.hold_s)
         return data
 
@@ -281,6 +281,8 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         if home.mode != "demo" or controls is None:
             raise HTTPException(409, f"{home.label} is not on the on-screen demo, so its values come from its sensors.")
         service = home.base
+        if not service.can_be_tried():
+            raise HTTPException(409, "The values of this home come from devices, so they cannot be changed here.")
         try:
             if c.reset:
                 service.hold("all", None, controls.hold_s)
