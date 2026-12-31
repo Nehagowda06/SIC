@@ -1,0 +1,28 @@
+# Cameras in shared places of the building (api/cameras.py). Which cameras there are stands in the inventory, under `cameras`.
+# The numbers were chosen on trial pictures, before the test on others: see eval/camera.py.
+view:
+  frames: 12          # pictures behind one still picture. Whoever walks past is not in it
+  apart: 0.40         # how different a spot must look, beyond what the whole picture changed
+  light: 1.0          # added for each 1.0 that the whole picture changed, because shadows move with the light
+  strange: 0.25       # a spot that is not as it was, light included
+  everywhere: 0.5     # when more of the picture than this is strange, the camera itself was moved
+  lasts: 3            # so many still pictures in a row must show a change
+  blind_lasts: 3
+  moves: 20           # brightness that a block changes by when something moves in it
+  moves_in: 4         # in so many of the frames: somebody may stay there, so nothing of that place is kept
+  dark: 16
+  flat: 6
+  blurred: 0.3
+  person: 0.3         # low on purpose: rather wait once too often than keep a picture of somebody
+  named: 0.5          # below this the app only says that something changed
+  known: 6            # pictures of the normal view
+  keep_h: 72          # then the two pictures of a change are deleted
+
+# What the picture model may say, with its own numbers for these things (COCO). Nothing else ever reaches a screen. Its number for
+# people is not in the list: it is only used to wait until nobody is there.
+things:
+  bag: {label: a bag or suitcase, classes: [24, 26, 28]}
+  furniture: {label: a chair or sofa, classes: [56, 57]}
+  bicycle: {label: a bicycle, classes: [1]}
+  plant: {label: a plant, classes: [58]}
+  other: {label: another thing}
