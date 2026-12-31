@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from copilot.contracts import Investigation, ManualNote
 from copilot.store import ApiStore, utc_now
 
-from . import air_units, engineer, meters, wear
+from . import air_units, cameras, engineer, meters, wear
 from .building import Building, Home
 from .investigate import Case, investigate
 from .service import EdgeNotReady, Service
@@ -72,6 +72,8 @@ class Caretaker:
         for home in self.building.homes.values():
             meters.keep(home.service)
             wear.keep(home.service)
+        if self.building.cameras:
+            self.building.cameras.keep({h.home_id: h.service for h in self.building.homes.values()})
         faults = {h.home_id: engineer.faults(h) for h in self.building.homes.values()}
         for home in self.building.homes.values():
             self._home(home, faults)
@@ -89,6 +91,8 @@ class Caretaker:
                         service, s, service.edge(s).inventory, o["equipment_id"], o["updated_utc"]):
                     continue
                 gone = o["place"] not in here and not (blind and o["kind"] not in WHOLE_HOME)
+                if o["kind"] == cameras.CHANGED and o["state"] == "proposed" and cameras.another(service.cameras, service.home_id, o["equipment_id"], o["created_utc"]):
+                    gone = True                  # that change is over, and what the camera shows now is a new one
                 if o["state"] == "proposed" and gone:
                     s.change_work_order(o["id"], ("proposed",), "app", "The app does not see this fault any more.", state="gone")
                 elif o["state"] == "done" and o["result"] is None and now >= _after(o["updated_utc"], CHECK_AFTER_S):
@@ -117,6 +121,8 @@ class Caretaker:
         until the room was as wanted, or for as long as it may take to help."""
         if order["equipment_id"] is None or order["kind"] == meters.KIND:       # _home waited for a whole day of the meter
             return True
+        if order["kind"] in (cameras.CHANGED, cameras.BLIND):
+            return cameras.looked_since(service.cameras, service.home_id, order["equipment_id"], order["updated_utc"])
         if order["kind"] == wear.KIND:
             return wear.watched_long_enough(service, s, service.edge(s).inventory, order["equipment_id"])
         if order["kind"] == air_units.KIND:
