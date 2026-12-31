@@ -1,0 +1,8 @@
+# A place under different light, and then with a backpack that WE put into the pictures. Played in a circle.
+# Photographs: "A Dataset of Multi-Illumination Images in the Wild", Murmann, Gharbi, Aittala and Durand, 2019,
+# https://projects.csail.mit.edu/illumination/ (CC BY), scenes marlborough_living15 and marlborough_living17, cut and made smaller.
+- {picture: empty.jpg, for_s: 120}
+- {picture: other-light.jpg, for_s: 90}
+- {picture: with-bag.jpg, for_s: 600}
+- {picture: with-bag-other-light.jpg, for_s: 600}
+- {picture: empty.jpg, for_s: 180}
