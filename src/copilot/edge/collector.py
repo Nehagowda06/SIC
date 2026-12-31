@@ -457,8 +457,8 @@ class Edge:
         for row in self.store.injections_after(self._injection_id):
             self._injection_id = row["id"]
             ch = self._channels.get(row["channel_id"])
-            if ch is None or ch.origin is not Origin.SIM:
-                log.warning("injection ignored: %s is not a simulated channel", row["channel_id"])
+            if ch is None or ch.origin is not Origin.SIM or not registry.can_be_moved(ch.device.driver):
+                log.warning("injection ignored: %s cannot be changed from here", row["channel_id"])
                 continue
             try:
                 self._drivers[ch.device.device_id].inject(
