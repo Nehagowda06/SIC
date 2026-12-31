@@ -1,0 +1,78 @@
+{
+ "recordings": {
+  "bacnet": {
+   "files": 102,
+   "files_with_answers": 59,
+   "answers": 7375,
+   "values": 18475,
+   "values_same": 18475,
+   "larger_parts": 225,
+   "answers_same": 7375,
+   "about_a_point": 3095,
+   "about_a_point_same": 3095
+  },
+  "modbus": {
+   "files": 2,
+   "answers": 19,
+   "same": 7,
+   "refused_by_the_device": 12
+  },
+  "bacnet_not_in_dev": {
+   "answers": 5762,
+   "about_a_point": 2697,
+   "about_a_point_same": 2697
+  }
+ },
+ "devices": {
+  "modbus": {
+   "devices": 40,
+   "closed: no answer": 2145,
+   "closed: no value": 396,
+   "closed: right": 414,
+   "closed: rightly refused": 165,
+   "damaged: no answer": 1937,
+   "damaged: right": 138,
+   "damaged: rightly refused": 31,
+   "good network: right": 2592,
+   "good network: rightly refused": 528,
+   "late: no answer": 1573,
+   "late: no value": 211,
+   "late: right": 1082,
+   "late: rightly refused": 254,
+   "lost: no answer": 2236,
+   "lost: no value": 419,
+   "lost: right": 325,
+   "lost: rightly refused": 140,
+   "twice: no answer": 2054,
+   "twice: right": 42,
+   "twice: rightly refused": 10,
+   "commands": 9336,
+   "commands_that_do_not_read": 0,
+   "ms_for_13_points": {
+    "median": 18.9,
+    "p95": 1009.5
+   }
+  },
+  "bacnet": {
+   "devices": 40,
+   "good network: right": 1992,
+   "good network: rightly refused": 1128,
+   "late: no value": 110,
+   "late: right": 1882,
+   "late: rightly refused": 1128,
+   "lost: no answer": 39,
+   "lost: no value": 280,
+   "lost: right": 1686,
+   "lost: rightly refused": 1115,
+   "twice: right": 1992,
+   "twice: rightly refused": 1128,
+   "commands": 20850,
+   "commands_that_do_not_read": 0,
+   "ms_for_13_points": {
+    "median": 125.7,
+    "p95": 1505.4
+   }
+  }
+ },
+ "note": "bacnet_not_in_dev: counted after the run. 1,613 of the 7,375 answers also stand word for word in the recordings the driver was written with, so report these numbers."
+}
