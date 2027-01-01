@@ -318,7 +318,7 @@ Good to know:
 |---|---|
 | Google Gemini (online) | `COPILOT_PROVIDER=gemini` and `GEMINI_API_KEY` |
 | Our own fine-tuned language model | `COPILOT_PROVIDER=own`. The model file is too large for this repository: [training/README.md](training/README.md) says how to make it. |
-| A model on your own machine, through `llama-server` | `COPILOT_PROVIDER=local`, `LOCAL_LLM_URL` and `LOCAL_LLM_MODEL` |
+| A model on your own machine, through `llama-server` | `COPILOT_PROVIDER=local`, `LOCAL_LLM_URL` and `LOCAL_LLM_MODEL`. It also puts the findings of work orders into sentences. Tested with Qwen3.5-2B |
 
 With several, such as `own,gemini`, the next one is asked only when the one before fails. Photos stay off for online models unless you set `COPILOT_HOSTED_PHOTOS=yes`.
 
