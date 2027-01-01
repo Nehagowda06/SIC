@@ -1,5 +1,5 @@
 # How the app looks into a fault by itself (api/investigate.py). No language model is involved.
-#   ask       which specialists look: sensor, equipment, air (central unit), power (meter), wear (its strength over months), camera (what it sees), building (all homes and devices), memory (repairs that worked)
+#   ask       which specialists look: sensor, equipment, air (central unit), power (meter), wear (its strength over months), camera (what it sees), sound (what a microphone beside a machine hears), building (all homes and devices), memory (repairs that worked)
 #   signs     what each finding says about a cause. 3: speaks clearly for it. 1: a little. Below 0: against it.
 #             These weights are our judgement and not measured frequencies. `python -m eval.causes` checks them.
 #   do        the first thing a person should do
@@ -34,6 +34,18 @@ findings:
   not_named: No picture model could say what changed.
   one_place: One place in the view changed, and the rest is as it was.
   many_places: "{n} places in the view changed."
+  sound_recorded: What the microphone hears is a recording, not a machine in this building.
+  hears_nothing: The microphone gives no sound at all, not even noise.
+  hears_too_much: The sound is stronger than the microphone can take.
+  microphone_silent: No recording arrives from the microphone.
+  sound_stopped: "It is {db} dB quieter, as if it stood still."
+  sound_louder: "It is {db} dB louder than usual."
+  sound_quieter: "It is {db} dB quieter than usual."
+  sound_high: The high tones got stronger most.
+  sound_low: The low tones got stronger most.
+  sound_tone: "A tone near {hz} Hz stands out more than before."
+  sounds_too: "Another microphone in the same room hears a change as well: {names}."
+  sounds_alone: The other microphones in the same room hear no change.
   doubted: "Our network says {percent}% chance that the temperature sensor is wrong."
   sensor_flagged: The checks found a problem with the temperature sensor itself.
   strength_recorded: The runs that this rests on come from a recording, not from equipment here.
@@ -255,6 +267,47 @@ faults:
         label: Things were moved or the place was changed on purpose
         signs: {many_places: 3, not_named: 1}
         do: "Go and look. If it should be like this now, press This is normal now on the page Cameras."
+  microphone_deaf:
+    ask: [sound, building, memory]
+    causes:
+      unplugged:
+        label: The microphone is unplugged or broken
+        signs: {microphone_silent: 5, comes_back: 1}
+        do: Check its cable. Then look if the computer lists it.
+      switched_off:
+        label: The microphone is switched off or not allowed in the settings of the computer
+        signs: {hears_nothing: 5}
+        do: Look at the sound settings of the computer, and at a switch on the microphone.
+      too_near:
+        label: The microphone is too near to the machine or set too strong
+        signs: {hears_too_much: 5}
+        do: Hang it further away or turn it down. Then press Start again on the page Sounds.
+  # From a sound alone nobody can say which part it is, and we have not measured it. So only a machine that seems to stand still
+  # and a noise that other microphones hear too can be called likely.
+  sounds_different:
+    ask: [sound, memory]
+    causes:
+      stands_still:
+        label: The machine stands still
+        signs: {sound_stopped: 5}
+        do: Look if it runs, and if it should run now.
+      bearing:
+        label: A worn bearing or a dry shaft
+        signs: {sound_high: 1, sound_tone: 1, sounds_alone: 1, sounds_too: -2, sound_stopped: -3}
+        do: Listen close to the motor, and feel if it is hot or shakes. Call the service if it does.
+      loose:
+        label: "A loose part, or a fan wheel that is dirty or unbalanced"
+        signs: {sound_low: 1, sound_louder: 1, sounds_alone: 1, sounds_too: -2, sound_stopped: -3}
+        do: "Switch the machine off at its own switch, and look for loose screws and dirt on the wheel."
+      air:
+        label: "Something blocks the air or the water, or it runs at another speed"
+        manual: How do I clean the filter?
+        signs: {sound_quieter: 1, sounds_alone: 1, sounds_too: -2, sound_stopped: -3}
+        do: Look at filters, flaps and valves, and at the speed it is set to.
+      other:
+        label: "Another noise nearby, or the microphone was moved"
+        signs: {sounds_too: 4, sound_louder: 1}
+        do: "Look what else runs there now. If it may sound like this, press This is normal now on the page Sounds."
   equipment_weaker:
     ask: [wear, sensor, building, memory]
     causes:
