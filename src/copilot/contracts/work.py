@@ -76,6 +76,7 @@ class WordingRules(_Strict):
     """What a model may do with the findings of an investigation. In config/wording.yaml."""
 
     filler: frozenset[str]
+    small: frozenset[str]
     may_drop: frozenset[str]
     same: list[list[str]]
     likely: list[str]
@@ -87,7 +88,7 @@ class WordingRules(_Strict):
     max_sentences: int = Field(ge=1)
     max_sources: int = Field(ge=1, le=3)
 
-    @field_validator("filler", "may_drop", mode="before")
+    @field_validator("filler", "small", "may_drop", mode="before")
     @classmethod
     def _split(cls, v):
         return frozenset(v.split()) if isinstance(v, str) else v
