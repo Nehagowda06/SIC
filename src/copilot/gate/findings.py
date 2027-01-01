@@ -69,6 +69,7 @@ def _source(text: str, cause: bool) -> tuple[tuple[str, int], ...]:
 class _Words:
     def __init__(self, rules: WordingRules):
         self.filler, self.may_drop = rules.filler, rules.may_drop | rules.filler
+        self.light = self.may_drop | rules.small
         self.same = {w: group[0] for group in rules.same for w in group}
 
     def equal(self, a: str, b: str) -> bool:
@@ -80,8 +81,9 @@ def _fits(words: list[str], pieces: list[tuple[tuple[str, int], ...]], cause_at:
     of the cause. `extra` are the places of words that only this kind of sentence may add."""
     counts = [[t not in w.may_drop for t, _ in p] for p in pieces]
     # Enough must be left to mean something: the first part of a cause, or half of a finding.
+    full = [[t not in w.light for t, _ in p] for p in pieces]
     needs = [sum(c for c, (_, part) in zip(cs, piece) if part == 0) if p == cause_at else (sum(cs) + 1) // 2
-             for p, (cs, piece) in enumerate(zip(counts, pieces))]
+             for p, (cs, piece) in enumerate(zip(full, pieces))]
 
     @lru_cache(maxsize=None)
     def ok(i: int, p: int, j: int, used: int, doubted: bool) -> bool:
@@ -96,7 +98,7 @@ def _fits(words: list[str], pieces: list[tuple[tuple[str, int], ...]], cause_at:
                 return True
             if not counts[p][j] and ok(i, p, j + 1, used, doubted):
                 return True
-            if i < len(words) and i != doubt and w.equal(words[i], piece[j][0]) and ok(i + 1, p, j + 1, used + counts[p][j], doubted):
+            if i < len(words) and i != doubt and w.equal(words[i], piece[j][0]) and ok(i + 1, p, j + 1, used + full[p][j], doubted):
                 return True
         if i < len(words):
             if i == doubt:
@@ -207,7 +209,7 @@ def _sources(s: Sentence, n: int, given: dict[str, str], weights: dict[str, int]
 def _right_sources(s: Sentence, n: int, given: dict[str, str], weights: dict[str, int], said: set[str], verdict: str, rules: WordingRules, w: _Words) -> Sentence | None:
     """A model often uses two findings and names one. Its text must be made of findings anyway, so the app looks up which."""
     words = set(tokens(s.text))
-    near = [h for h in weights if 2 * len(words & (own := {t for t, _ in _source(given[h], False)} - w.may_drop)) >= len(own)]
+    near = [h for h in weights if 2 * len(words & (own := {t for t, _ in _source(given[h], False)} - w.light)) >= len(own)]
     first = ["C1"] if "C1" in s.uses else []
     for k in range(1, rules.max_sources - len(first) + 1):
         for some in combinations(near, k):
