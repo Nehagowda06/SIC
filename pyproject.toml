@@ -23,6 +23,7 @@ dependencies = [
 [project.optional-dependencies]
 pi = ["gpiozero>=2", "lgpio"]
 cameras = ["opencv-python-headless>=4.10", "numpy"]      # cameras in shared places. The models: python -m copilot.api.eyes get
+sounds = ["sounddevice>=0.5"]      # microphones beside machines
 plans = ["ifcopenshell>=0.8", "shapely>=2", "opencv-python-headless>=4.10"]
 voice = ["sherpa-onnx>=2", "certifi"]
 serial = ["pyserial>=3.5"]
