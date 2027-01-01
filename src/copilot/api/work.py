@@ -1,7 +1,8 @@
 """Looks after every home by itself: finds a fault, investigates it, proposes the work, and checks afterwards if it helped.
 
 What the app does alone is reading and writing its own list. It never repairs, switches or sets anything: a work order asks a
-person, and a person in the dashboard approves it. While gas is suspected in a home nobody is sent there.
+person, and a person in the dashboard approves it. A language model on our own machine may put the findings into sentences
+afterwards, in a thread of its own. It changes no cause, no step and no date, and nothing waits for it. While gas is suspected in a home nobody is sent there.
 """
 
 from __future__ import annotations
@@ -12,6 +13,8 @@ import time
 from datetime import datetime, timedelta
 
 from copilot.contracts import Investigation, ManualNote
+from copilot.gate.findings import built_in
+from copilot.llm.findings import word, writers
 from copilot.store import ApiStore, utc_now
 
 from . import air_units, cameras, engineer, meters, sounds, wear
@@ -24,6 +27,7 @@ log = logging.getLogger("copilot.api")
 LOOK_S = 20.0
 LASTS_LOOKS = 2                  # a fault that is gone at the next look needs no work
 CHECK_AFTER_S = 300.0            # how long after a repair the app looks whether it helped
+WRITE_S, NO_ANSWER_S = 5.0, 60.0                     # how often it looks for an order to put into words, and its rest after a silent model
 OPEN = ("proposed", "approved")
 WHOLE_HOME = ("edge_stopped", "board_silent")        # while one of these holds, nothing is known about the other faults
 SURE = {"likely": "Most likely cause", "possible": "Possible cause", "open": "The evidence does not favour one cause. First thing to check"}
@@ -45,16 +49,17 @@ class Caretaker:
     def __init__(self, building: Building):
         self.building = building
         self._seen: dict[tuple[str, str], int] = {}       # (database, place) -> looks in a row
-        self._stop, self._thread = threading.Event(), None
+        self._stop, self._threads = threading.Event(), []
 
     def start(self) -> None:
-        self._thread = threading.Thread(target=self._run, name="caretaker", daemon=True)
-        self._thread.start()
+        self._threads = [threading.Thread(target=run, name=name, daemon=True) for name, run in (("caretaker", self._run), ("work-writer", self._write))]
+        for t in self._threads:
+            t.start()
 
     def stop(self) -> None:
         self._stop.set()
-        if self._thread:
-            self._thread.join(timeout=5)
+        for t in self._threads:
+            t.join(timeout=5)
 
     def _run(self) -> None:
         while not self._stop.wait(LOOK_S):
@@ -64,6 +69,36 @@ class Caretaker:
             except Exception:
                 log.exception("caretaker")
             self._stop.wait(5 * (time.monotonic() - started))      # on a slow machine, never more than a sixth of the time
+
+    def _write(self) -> None:
+        wait = WRITE_S
+        while not self._stop.wait(wait):
+            try:
+                wait = NO_ANSWER_S if self.write() is False else WRITE_S
+            except Exception:
+                log.exception("putting findings into words")
+                wait = NO_ANSWER_S
+
+    def write(self) -> bool | None:
+        """Lets a model word one order. None: there is nothing to do. False: no model answered, so it is tried again later."""
+        for home in self.building.homes.values():
+            service = home.service
+            models = writers(service.providers)
+            if not models:
+                continue
+            with service.open() as s:
+                order = s.unworded_order()
+            plan = service.policy.causes.faults.get(order["kind"]) if order else None
+            if plan is None:
+                continue
+            out = word(models, Investigation.model_validate_json(order["found"]), plan, service.policy)
+            if not out.attempts:
+                return False
+            with service.open() as s:
+                s.add_work_words(order["id"], words=out.wording.model_dump_json(), provider=out.provider, model=out.model, raw=out.raw_text,
+                                 attempts=out.attempts, first_pass_ok=out.first_pass_ok, latency_ms=out.latency_ms)
+            return True
+        return None
 
     # --------------------------------------------------------------- what it does alone
 
@@ -225,6 +260,10 @@ class Caretaker:
             except EdgeNotReady:
                 gas, orders = False, []
             for o in orders:
+                if o["found"] and o["words"] is None and o["kind"] in causes:
+                    o["words"] = built_in(Investigation.model_validate(o["found"]), causes[o["kind"]], h.service.policy.wording).model_dump()
+                if o["words"]:                   # what the checks stopped belongs on the page AI
+                    del o["words"]["decisions"]
                 o["causes"] = {k: c.label for k, c in causes[o["kind"]].causes.items()} if o["kind"] in causes else {}
             homes.append({"home_id": h.home_id, "home": h.label, "mode": h.mode, "simulated": h.service.simulated(), "gas": gas, "orders": orders})
         return {"homes": homes, "record": record([o for h in homes for o in h["orders"]]), "check_after_s": CHECK_AFTER_S}
