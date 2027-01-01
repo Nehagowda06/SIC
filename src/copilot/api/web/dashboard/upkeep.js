@@ -173,7 +173,7 @@ export async function drawAi(RULE) {
       tile(a.by_model ? share(a.first_try / a.by_model) : "None", "in the right format at the first try"), tile(seconds(a.median_ms), `usual time of a model. Slowest: ${seconds(a.slowest_ms)}`),
       tile(String(a.blocked), "statements stopped by the checks"), tile(String(a.reworded), "statements shown in our words")),
     Object.keys(a.rules).length > 0 && h("details", { class: "card more" }, h("summary", {}, "Which checks stepped in"), h("div", { class: "scroll" }, h("table", { class: "points" }, h("thead", {}, h("tr", {}, ["Check", "What it means", "Stopped", "Reworded"].map((t) => h("th", { scope: "col" }, t)))),
-      h("tbody", {}, Object.entries(a.rules).map(([r, n]) => h("tr", {}, h("th", { scope: "row" }, r), h("td", {}, RULE[r]), h("td", { class: "number" }, n.reject), h("td", { class: "number" }, n.accept_templated)))))),
+      h("tbody", {}, Object.entries(a.rules).map(([r, n]) => h("tr", {}, h("th", { scope: "row" }, r), h("td", {}, RULE[r]), h("td", { class: "number" }, n.reject), h("td", { class: "number" }, n.accept_templated))))))),
     a.worded.orders > 0 && h("div", { class: "card" }, h("h2", {}, "Findings of work orders, put into sentences"),
       h("p", {}, `A model worded ${a.worded.by_model} of ${plural(a.worded.orders, "work order")}. Usual time: ${seconds(a.worded.median_ms)}. Where too little passed the checks, the page Work shows our own words.`),
       a.worded.stopped.length > 0 && h("details", { class: "more" }, h("summary", {}, `Sentences that the checks stopped: ${a.worded.stopped.length}`), h("p", { class: "quiet" }, "This is unchecked text of a model. Nobody else sees it."),
