@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from .air_unit import TEMPERATURES, AirUnitConfig
 from .camera import CameraConfig
+from .sound import MicrophoneConfig
 
 
 class _Strict(BaseModel):
@@ -235,6 +236,7 @@ class Inventory(_Strict):
     air_units: list[AirUnitConfig] = []          # central units that are only watched
     meters: list[MeterConfig] = []
     cameras: list[CameraConfig] = []             # shared places only. The edge process never opens one
+    microphones: list[MicrophoneConfig] = []     # the same, beside a machine
 
     @model_validator(mode="after")
     def _unique_and_known(self):
@@ -270,6 +272,11 @@ class Inventory(_Strict):
                 raise ValueError(f"{c.camera_id}: unknown zone_id {c.zone_id!r}")
         if len({c.camera_id for c in self.cameras}) != len(self.cameras):
             raise ValueError("duplicate camera_id")
+        for m in self.microphones:
+            if m.zone_id not in self.zones:
+                raise ValueError(f"{m.microphone_id}: unknown zone_id {m.zone_id!r}")
+        if len({m.microphone_id for m in self.microphones}) != len(self.microphones):
+            raise ValueError("duplicate microphone_id")
         for m in self.meters:
             c = next((c for c in self.channels if c.channel_id == m.channel_id), None)
             if c is None or c.measurand != "electricity_used" or c.unit != "kWh":
