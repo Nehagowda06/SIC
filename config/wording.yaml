@@ -3,9 +3,9 @@
 # source in their order. Only the words below may be added or left out. So a "not", a "hardly", a number or a doubt cannot get lost.
 # Before adding a word, ask how it could turn a true sentence into a false one, and run `python -m eval.words gate`.
 
-filler: >-           # may be added anywhere, and left out anywhere
-  a an the this that these it its is are was were be been has have had of in on at to for from with by and as also there here
-  which we app found while but
+filler: >-           # may be added anywhere, and left out anywhere. No "to", "from", "for" or "was": "moved to 12 points" is not "moved 12 points"
+  a an the that it its is are be as also there here which we app found while but and
+small: of on at in to for from with by this these was were been have has had      # never added or left out alone, but they say little by themselves
 may_drop: [exactly, itself, about, all, time]
 same:                # may stand for each other
   - [hardly, barely]
