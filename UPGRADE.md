@@ -20,24 +20,24 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 8 | BACnet and Modbus sensors, reading only | 2 | **Done 2026-12-31.** All goals met, on public recordings of real devices and on practice devices that others programmed. **No real device has been connected** |
 | 9 | Condition of equipment over time: a warning before it fails | 4 | **Done 2026-12-31.** It warns early enough, but **too often without a reason: that goal was not met.** The wear in the test was added by us. Remaining life stays out until we have failure data |
 | 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | **Done 2027-01-01.** 4 of 5 goals met on places never seen. When the picture model names a thing, it is right in 74.0%, and the goal was 90%. No real camera has been connected |
-| 11 | Machine sounds: does this fan sound different? | 1, 4 | Next. Needs a microphone |
-| 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | Open |
+| 11 | Machine sounds: does this fan sound different? | 1, 4 | **Done 2027-01-01.** All 5 goals met on machines never heard, from public recordings. It also reports another machine that starts nearby. No real microphone has been connected |
+| 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | Next |
 | 13 | Control that plans ahead (MPC), in a simulator only | 5, 7 | Open |
 | 14 | All KPIs of section 6 in `config/kpis.yaml` and `KPIS.md` | 12 | Open |
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (29 after task 10). The table is kept up to date after each task.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (30 after task 11). The table is kept up to date after each task.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
-| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents, spoken questions in English, and what changed in the view of a fixed camera | Other languages, sounds that are not speech, understanding what happens in a video, pictures and scans in documents |
+| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents, spoken questions in English, what changed in the view of a fixed camera, and if a machine sounds different | Other languages, other sounds such as an alarm or water, understanding what happens in a video, pictures and scans in documents |
 | 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is. **New:** readers for BACnet and Modbus, so controllers and meters of a building can be sensors. They cannot command anything | A real device connected. Occupancy. A whole building management system: we read single points that a person listed |
-| 3 | Fault detection | Partly | 23 kinds of fault. **New:** 18 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a real air unit on the new readers |
-| 4 | Predictive maintenance | Partly | **New:** work orders with a level and a date. A warning when equipment changes its room less than it used to | Fewer false warnings, a test on real failures, remaining life. Fans and central units are not watched for wear |
+| 3 | Fault detection | Partly | 25 kinds of fault. **New:** 20 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a real air unit on the new readers |
+| 4 | Predictive maintenance | Partly | **New:** work orders with a level and a date. A warning when equipment changes its room less than it used to, or when a fan or a pump sounds different | Fewer false warnings, a test on real failures, remaining life. A sound is compared with the usual one, and not followed over months |
 | 5 | Energy optimisation | Partly | Auto stops equipment in the middle of the saved range. Run times are counted. **New:** hourly use from a meter, a forecast of the next 24 hours with a range, and loads that never go off | A real meter on the new Modbus reader, weather, use of each device, prices, lower peaks, measured savings. The forecast steers nothing |
 | 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists. **New:** asking by voice | Patterns over weeks |
-| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with eight specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
+| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with nine specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
 | 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes. **New:** cameras in shared places notice things that are new or gone, and when a camera cannot see | Security events: a camera waits while somebody is there, so it sees no break-in. Fire or smoke in a picture. Not a certified alarm |
 | 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick, and import of building models (IFC) and pictures of floor plans, with sizes, equipment and neighbours | A plan of our own building. Several files for one building. Using neighbours to find causes |
 | 10 | Building memory | Partly | A week of room history, service log. **New:** every repair with its cause and whether it helped, and manuals with their pages | History over years |
@@ -77,6 +77,11 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | [COCO](https://cocodataset.org) (data used) | 2014, 2017 | Things and people, cut out by hand | Each photograph has its own licence, so for tests only | Task 10: what we put into the rooms |
 | [DINOv2](https://arxiv.org/abs/2304.07193) (used) | 2023 | A network that describes each spot of a picture, trained without labels. Apache-2.0 | Says that something differs, not what | Task 10: compares two pictures of a place |
 | [YOLOX](https://github.com/opencv/opencv_zoo) from OpenCV's collection (used) | 2021 | Finds 80 kinds of things and people. Apache-2.0 | Knows only those 80 kinds | Task 10: may somebody be there, and what is the thing? |
+| [MIMII](https://arxiv.org/abs/1909.09347) **A** (data used) | 2019 | Sounds of fans, pumps, valves and slide rails, as they should be and damaged on purpose. Factory noise is mixed in | Few machines, recorded close to them. CC BY-SA 4.0 | Task 11: the example in the app |
+| [DCASE 2020, task 2](https://arxiv.org/abs/2006.05822) **A** (data used) | 2020 | The same machines and more, as a contest: only healthy sounds may be used to learn. 117 entries | CC BY-NC-SA 4.0, so for tests only | Task 11: 8 machines to choose with, 6 sealed |
+| [MIMII DG](https://arxiv.org/abs/2205.13879) **A** (data used) | 2022 | Machines whose speed or surroundings change. Such changes lower the results | Five kinds of machines | Task 11: 1 fan to choose with, 2 sealed |
+| [One weighted spectrum for each recording (TWFR-GMM)](https://arxiv.org/abs/2305.03328) **A** | 2023 | A simple statistical method did better than recent deep ones on DCASE 2022, and was the core of the third place | One recording at a time | The idea behind task 11. We judge 24 recordings together |
+| [AST](https://arxiv.org/abs/2104.01778) **A** (tried) | 2021 | A large network for sounds of all kinds | Made to name sounds, not to compare machines | Tried and not chosen: see 4 |
 | [Quantised Whisper](https://arxiv.org/abs/2503.09905) **S** | 2025 | Speech to text on small devices. Others report about 4 to 5% wrong words for `base.en` | Clean English speech. Indian accents not checked | We tried three sizes ourselves. Not chosen: see 4 |
 | [SLURP](https://arxiv.org/abs/2011.13205) (data used) | 2020 | Commands to a home assistant, spoken by many people, with microphones near and far | Many recordings begin in the middle of a word. CC BY-NC 4.0, so for tests only | Task 6. Split by speaker: 39 to choose with, 78 sealed |
 | [CMU ARCTIC](http://www.festvox.org/cmu_arctic/) (data used) | from 2003 | Sentences read aloud, also by Indian speakers | Clean, read, few speakers | Task 6: 2 Indian speakers to choose with, 3 sealed |
@@ -111,6 +116,7 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | Nothing noticed slow wear | A trained model for remaining life, run time a day, how fast the room changes in a run | **How far the room moves in the first half hour,** against the first 40 good runs of the same unit. There are no failures to train on, run time follows the weather, and this needs nothing but the thermometer |
 | Nothing watched the shared places | Difference in brightness, a local comparison of patterns, a network that describes each spot | **The network** (DINOv2-small). In other light, on our trial rooms and with one known picture, all three set to be wrong in 10%: it found 89% of the things, and the others 1.7% and 2.5% |
 | What is the new thing? | A language model that sees (Qwen3.5 0.8B, 2B, 4B), a detector with a fixed list | **The detector** (YOLOX-S). On trial pictures the largest language model named 71% rightly in 15 s each. The detector takes 0.15 s, says nothing when it is not sure, and cannot write a sentence. When it did name one, 86% were right there |
+| Nobody listened to the machines | A large network for sounds (AST), loudness alone, the level of each tone against what is usual | **The level of each tone,** of 24 recordings together. On our trial fans the network was clearly worse, and on trial pumps a little better. Loudness alone found 58% there. It needs no sound to be stored, and a person can see in a chart which tones changed |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -120,7 +126,7 @@ edge process ─► readings, flags ─► faults (engineer.py) ─► caretaker
                                                               │ lasted for two looks?
      plan for this kind of fault (config/causes.yaml) ◄───────┘
               │
-   sensor ─ equipment ─ air unit ─ meter ─ wear ─ camera ─ building ─ memory      specialists: they only read, each finding names its readings
+   sensor ─ equipment ─ air unit ─ meter ─ wear ─ camera ─ microphone ─ building ─ memory      specialists: they only read, each finding names its readings
               └───────► causes ranked ─► work order: proposed
                                               │ a person approves (never while gas is suspected)
                                               │ a person does it, and says what it was
@@ -187,7 +193,12 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | Cameras: notices that it cannot see | The same places, with the camera covered, blurred, turned or dark in software | No such ability | 95% | **97.1%** (covered 100%, blurred 91.0%, turned 97.5%, dark 100%). Met. Nothing was reported wrongly |
 | **Cameras: pictures kept while somebody stays** | 52 acted clips from a shopping centre, 416 still pictures, 262 of them with somebody who stays | No such ability | **0** | **0 of 262.** Met. The price: only 22 of the 154 others were usable |
 | **Cameras: the thing and "new" or "gone" are named rightly** | 379 noticed changes. It named 131 | No such ability | 90% of those it names | **74.0%** (97 of 131). **Not met.** The thing alone 76.3%, new or gone alone 89.3% |
-| Pictures and sounds | Labelled staged photos, recorded fans | Never measured | 90% for photos | Not measured (photos of tenants, and task 11) |
+| **Sounds:** a broken machine is noticed | 8 fans and pumps that nothing was chosen on, 24 recordings judged together, mean over the machines. Broken on purpose by the authors. Run once. `python -m eval.sound new` | Loudness alone: 30.5% | 90% | **93.8%** (62 of 63 groups of recordings). Met. One fan was noticed in only 1 of 2 |
+| **Sounds:** reported although nothing is broken | The same machines | Loudness alone: 1.5% | At most 2% | **0.8%** (2 of 261). Met. Both from one fan |
+| Sounds: reported because somebody talks | The same. A voice as loud as the machine in every fourth recording, mixed in by us | No such ability | At most 2% | **0.8%** (2 of 261). Met |
+| Sounds: reported because another machine runs now and then | The same. Another machine, 6 dB quieter, in every fourth recording | No such ability | At most 5% | **0.8%** (2 of 261). Met. **When it runs in all of them: 78.9%** |
+| Sounds: recordings until it is noticed | The same. The machine breaks at once | No such ability | At most 24, in the middle case | **9.** Met. At one recording in 10 minutes that is an hour and a half |
+| Photos of tenants | Labelled staged photos | Never measured | 90% | Not measured |
 | Model of the building | Things in the export that differ from the running set-up | No export | 0 | 0 by construction: both come from one file (test) |
 | Uptime | Share of minutes with a heartbeat over 30 days | Never measured | 99.5% | Not measured |
 | Satisfaction, cost, less manual work | People asked, hours noted | Never measured | None set without a real building | Not measured |
@@ -296,5 +307,17 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - Consent, signs and the law are up to the owner. The app asks for a written "people were told", and cannot check it.
 - One look took 1.8 s on our laptop. Not tried on a Raspberry Pi.
 - The laptop slept for hours during the test. The test went on afterwards, and its results do not depend on time.
+
+**Machine sounds (task 11)**
+- **No real microphone has been connected.** The app plays recordings of a real fan and says so. Opening a microphone was tried only with a stand-in. A cheap one may hear less than those in the test.
+- **The machines were broken on purpose,** and at once. Real wear comes slowly. If it comes within the days in which the app learns, it counts as usual.
+- **How a healthy machine changes over weeks was not tested.** Nobody says how far apart in time the recordings were made. So wrong reports in a month are not known.
+- **It reports anything that stays different.** Another machine that keeps running nearby was reported in 78.9% of the cases. Two healthy fans in other working conditions or surroundings were reported in all 4 groups. A person has to listen and can press "This is normal now".
+- It never knows which part it is. The causes in a work order come from rules that we wrote, and their order was not measured.
+- 93.8% is a mean over 8 machines. Two of them had only two groups of recordings of a broken machine, so one more miss would bring it to 87.5%.
+- The microphone stood close to the machine, and the noise of a factory was mixed in by the authors of the recordings. Valves, compressors and lifts were not tested.
+- A machine that stands still most of the time takes longer to learn: 200 recordings of it running are needed.
+- It is no alarm, and no evidence for an answer. Consent, signs and the law are up to the owner.
+- Not tried on a Raspberry Pi.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.
