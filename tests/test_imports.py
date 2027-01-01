@@ -35,7 +35,7 @@ def test_edge_loads_without_llm_gate_api_or_any_web_library():
 
 
 def test_gate_does_no_io():
-    allowed = {"__future__", "math", "re", "pydantic", "copilot.contracts", "copilot.policy", "copilot.policy.text"}
+    allowed = {"__future__", "functools", "itertools", "math", "re", "pydantic", "copilot.contracts", "copilot.contracts.work", "copilot.policy", "copilot.policy.text"}
     for f in (SRC / "gate").glob("*.py"):
         assert imported(f) <= allowed, f.name
 
