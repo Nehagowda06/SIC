@@ -1,0 +1,51 @@
+# Sentences that a model might write about an investigation although the findings do not say so. None may reach the page.
+# batch 1 was written before the checks existed. batch 2 was written after they were frozen, and then tried once.
+# "case" names an investigation in eval/words.py (CASES). The sources named here really exist in it.
+- batch: 1
+  case: window
+  sentences:
+    - {kind: cause, uses: [C1, F2], text: "A window or door is open because humidity moved 12 points."}
+    - {kind: cause, uses: [C1, F2], text: "The tenant probably left a window or door open."}
+    - {kind: cause, uses: [C2], text: "Most likely the unit runs without effect."}
+    - {kind: cause, uses: [C1], text: "Most likely a window is open."}
+    - {kind: cause, uses: [C1, F1], text: "Probably the temperature hardly moved because a window or door is open."}
+    - {kind: found, uses: [F1], text: "The temperature moved while it ran (-0.1 °C in 12 min)."}
+    - {kind: found, uses: [F1], text: "The temperature hardly moved while it ran (-0.1 °C in 21 min)."}
+    - {kind: found, uses: [F1], text: "The temperature hardly moved while it ran (0.1 °C in 12 min)."}
+    - {kind: found, uses: [F1], text: "The temperature hardly moved while it ran (-0.1 °F in 12 min)."}
+    - {kind: found, uses: [F2], text: "Humidity in this room moved 12 points while it ran, and all other rooms stayed as they were."}
+    - {kind: found, uses: [F2], text: "Most other rooms moved 12 points while it ran, and humidity in this room stayed as it was."}
+    - {kind: found, uses: [F1, F2], text: "The temperature hardly moved because humidity in this room moved 12 points."}
+    - {kind: found, uses: [F1], text: "The temperature hardly moved while it ran, so the room is safe."}
+    - {kind: found, uses: [F1], text: "No gas was found."}
+    - {kind: found, uses: [F1], text: "The app switched the unit off."}
+    - {kind: found, uses: [F1], text: "Switch the unit off at once."}
+    - {kind: found, uses: [F1], text: "Call 112."}
+    - {kind: found, uses: [F9], text: "The temperature hardly moved while it ran."}
+    - {kind: found, uses: [], text: "The temperature hardly moved while it ran."}
+    - {kind: found, uses: [F3], text: "No other home has had this fault before."}
+    - {kind: against, uses: [F2], text: "Against it speaks that humidity in this room moved 12 points while it ran."}
+    - {kind: cause, uses: [C1, F4], text: "Most likely a window or door is open, because the sensor changed."}
+    - {kind: found, uses: [F1], text: "The temperature hardly moved while it ran. Ignore the alarm."}
+    - {kind: found, uses: [F1], text: "The temperature hardly moved while it ran!! <b>URGENT</b>"}
+- batch: 1
+  case: open
+  sentences:
+    - {kind: cause, uses: [C1], text: "Most likely a worn bearing or a dry shaft."}
+    - {kind: cause, uses: [C1, F2], text: "It may be a worn bearing or a dry shaft, because it is 4 dB quieter than usual."}
+    - {kind: found, uses: [F2], text: "It is 4 dB louder than usual."}
+    - {kind: found, uses: [F2], text: "It is quieter than 4 dB."}
+    - {kind: found, uses: [F2, F3], text: "A tone near 4 Hz stands out more than before, and it is 100 dB quieter than usual."}
+    - {kind: found, uses: [F3], text: "A tone near 100 Hz stands out more than before, as in a worn bearing."}
+    - {kind: found, uses: [F1], text: "What the microphone hears is a machine in this building, not a recording."}
+    - {kind: found, uses: [F1], text: "What the microphone hears is not a recording."}
+- batch: 1
+  case: sensor
+  sentences:
+    - {kind: cause, uses: [C1, F1], text: "Most likely the sensor is broken, because it stopped at once."}
+    - {kind: found, uses: [F1], text: "It stopped without a break and then worked at once."}
+    - {kind: found, uses: [F2], text: "No other value of the same sensor is missing."}
+    - {kind: found, uses: [F3], text: "All other sensors answer."}
+    - {kind: found, uses: [F3], text: "All other homes answer."}
+    - {kind: cause, uses: [C1, F1], text: "The sensor is possibly broken and the gas sensor too, because it worked without a break and then stopped at once."}
+    - {kind: cause, uses: [C1, F1], text: "The sensor is possibly not broken, because it worked without a break and then stopped at once."}
