@@ -1,9 +1,11 @@
 """The import rules of DESIGN.md section 4."""
 
 import ast
+import shutil
 import subprocess
 import sys
 
+import pytest
 from conftest import ROOT
 
 SRC = ROOT / "src" / "copilot"
@@ -50,3 +52,12 @@ def test_scorer_never_loads_the_gate():
 def test_the_product_never_imports_eval():
     for f in SRC.rglob("*.py"):
         assert not [n for n in imported(f) if n.split(".")[0] in ("eval", "training")], f.name
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js, only to check the scripts")
+def test_every_script_of_the_pages_can_be_read_by_a_browser():
+    """One missing bracket empties a whole page, and no other test would notice."""
+    for f in sorted((SRC / "api" / "web").rglob("*.js")):
+        if "vendor" not in f.parts:
+            r = subprocess.run(["node", "--input-type=module", "--check"], input=f.read_bytes(), capture_output=True)
+            assert r.returncode == 0, f"{f.name}: {r.stderr.decode('utf-8', 'replace')[:300]}"
