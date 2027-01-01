@@ -22,7 +22,7 @@ export async function loadWork() {
   const again = () => loadWork().catch(fail), wait = all.filter(KINDS[0][2]).length;
   const draw = () => {
     put($("work-now"), wait ? sign("tool", "warm") : sign("check", "right"), h("h2", {}, wait ? `${wait} work ${wait === 1 ? "order needs" : "orders need"} your yes` : "Nothing waits for you"),
-      h("p", { class: "quiet" }, `The app looks into every fault that lasts, by fixed rules and without a language model. It repairs and switches nothing itself. ${recordOf(x.record)}`),
+      h("p", { class: "quiet" }, `The app looks into every fault that lasts, by fixed rules. A language model on this machine may only put the result into sentences, and each one is checked. It repairs and switches nothing itself. ${recordOf(x.record)}`),
       h("button", { type: "button", class: "pill solid", onclick: again }, "Look again"));
     put($("work-tabs"), KINDS.map(([key, label, test]) => h("button", { type: "button", "aria-pressed": String(key === kind), onclick: () => { kind = key; draw(); } }, `${label} ${all.filter(test).length}`)));
     const list = all.filter(KINDS.find(([key]) => key === kind)[2]).sort((a, b) => (kind === "past" ? b.updated_utc.localeCompare(a.updated_utc) : a.due_utc.localeCompare(b.due_utc)));
@@ -41,7 +41,7 @@ function row(o, again, check) {
   const el = h("details", { class: "fault", open: opened.has(key) }, h("summary", {}, sign("tool", o.level === 1 ? "gas" : o.level === 4 ? "" : "warm"),
     h("span", { class: "what" }, h("b", {}, o.title), h("small", {}, `${o.home}${o.simulated ? " (simulated)" : ""}. ${o.where_}. ${o.found ? `${SURE[o.found.verdict]}${o.found.verdict === "open" ? "" : `: ${o.found.causes[0].label.toLowerCase()}`}.` : ""}`)),
     h("span", { class: `level l${late ? 1 : o.level}` }, kind === "past" || kind === "checked" ? stateOf(o) : late ? "Late" : LEVEL[o.level]), icon("next")),
-  h("div", { class: "inside" }, h("p", {}, h("b", {}, "First thing to do: "), o.task, ` Look at it before ${when(o.due_utc)}.`),
+  h("div", { class: "inside" }, o.words && h("p", { class: "in-short" }, o.words.sentences.map((s) => s.text).join(" "), h("small", {}, o.words.by_model ? ` Worded by a model (${o.words.provider}), and checked against the findings below.` : " Built-in wording.")), h("p", {}, h("b", {}, "First thing to do: "), o.task, ` Look at it before ${when(o.due_utc)}.`),
     o.found && h("div", {}, h("h3", {}, "What the app found"), o.found.findings.length ? h("ul", { class: "found" }, o.found.findings.map((f) => h("li", {}, f.text, h("small", {}, ` ${WHO[f.by]}${f.readings ? `, readings ${f.readings[0]} to ${f.readings[1]} of ${f.channel_id}` : f.channel_id ? `, ${f.channel_id}` : ""}.`)))) : h("p", { class: "quiet" }, "Nothing that speaks for one cause.")),
     o.found && h("div", {}, h("h3", {}, "Causes, best supported first"), h("ol", {}, o.found.causes.map((c) => h("li", {}, c.label, h("small", {}, ` ${c.points} ${Math.abs(c.points) === 1 ? "point" : "points"}.`)))),
       h("p", { class: "quiet" }, "Points come from rules that we wrote. They are not a probability.")),
