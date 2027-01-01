@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from .access import TooManyTries, Tries
 from .archive import Archive
 from .cameras import Cameras
+from .sounds import Sounds
 from .library import Library
 from .plans import Plans
 from .voice import Ears
@@ -101,12 +102,14 @@ def _digest(token: str) -> str:
 class Building:
     def __init__(self, name: str, homes: list[Home], now: Callable[[], float] = time.monotonic,
                  pool: ThreadPoolExecutor | None = None, archive: Archive | None = None, library: Library | None = None, ears: Ears | None = None,
-                 plans: Plans | None = None, cameras: Cameras | None = None):
+                 plans: Plans | None = None, cameras: Cameras | None = None, sounds: Sounds | None = None):
         self.name, self.archive, self.library, self.ears, self.plans, self.cameras = name, archive, library, ears, plans, cameras
+        self.sounds = sounds
         self.homes = {h.home_id: h for h in homes}
         for h in homes:
             for side in h.sides:
                 side.library, side.home_id, side.ears, side.plans, side.cameras = library, h.home_id, ears, plans, cameras
+                side.sounds = sounds
         self._now, self._pool = now, pool
         self._codes: dict[str, tuple[str, float]] = {}       # code -> (home, until). In memory: they live ten minutes.
         self._tries = Tries(now)
@@ -129,6 +132,8 @@ class Building:
     def close(self) -> None:
         if self.cameras:
             self.cameras.stop()
+        if self.sounds:
+            self.sounds.stop()
         for h in self.homes.values():
             for side in h.sides:
                 side.close()
