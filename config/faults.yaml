@@ -134,6 +134,18 @@ view_changed:
   means: The view of the camera has looked different for some minutes, with nobody in it. It may be a thing that somebody left or took, or something moved. The camera cannot tell if that is a problem.
   causes: [Somebody left something there, Something was taken away or moved, It was changed on purpose]
   steps: ["Compare the two pictures on the page Cameras", Go and look, "Clear the way if it blocks a door, stairs or an escape route", "If it should be like this now, press This is normal now"]
+microphone_deaf:
+  level: 3
+  title: A microphone does not hear its machine
+  means: Changes in the sound of this machine are not noticed until it does. Nothing else depends on it, and no alarm does.
+  causes: [It is unplugged, It is switched off in the computer, It is too near to the machine]
+  steps: [Check its cable, Look at the sound settings of the computer, "If it hangs elsewhere now, press Start again on the page Sounds"]
+sounds_different:
+  level: 3
+  title: A machine sounds different than usual
+  means: The newest recordings together are not like the ones that the app learned from. It may be the start of a damage, or only another speed or another noise nearby. The app cannot tell which part it is, and it is no alarm.
+  causes: [A worn bearing, A loose or dirty part, A blocked filter or another speed, Another noise nearby]
+  steps: [Go there and listen, "Feel if the motor is hot or shakes, without touching what turns", See on the page Sounds which tones changed, "If it may sound like this, press This is normal now"]
 power_stays_on:
   level: 3
   title: Something uses electricity all the time
