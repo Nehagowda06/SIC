@@ -12,7 +12,7 @@ from pydantic import TypeAdapter
 from copilot.contracts.camera import CameraRules
 from copilot.contracts.sound import SoundRule
 from copilot.contracts import (
-    Actions, AirUnitRules, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
+    Actions, AirUnitRules, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario, WordingRules,
 )
 
 from .conditions import limits_valid
@@ -32,6 +32,7 @@ class Policy:
     message_kinds: dict[str, MessageKind]      # what a tenant may write to the manager about
     faults: dict[str, FaultKind]               # what can be wrong with the system, for the Engineer pages
     causes: CausesConfig                      # what can be behind a fault, and which findings speak for it
+    wording: WordingRules                     # what a model may do with the findings of an investigation
     air_unit: AirUnitRules                    # when a rule about a central air unit counts
 
     def quantity_label(self, quantity: str) -> str:
@@ -73,6 +74,7 @@ def load_policy(directory: str | Path | None = None) -> Policy:
         message_kinds=TypeAdapter(dict[str, MessageKind]).validate_python(read_yaml(d / "messages.yaml")),
         faults=TypeAdapter(dict[str, FaultKind]).validate_python(read_yaml(d / "faults.yaml")),
         causes=CausesConfig.model_validate(read_yaml(d / "causes.yaml")),
+        wording=WordingRules.model_validate(read_yaml(d / "wording.yaml")),
         air_unit=AirUnitRules.model_validate(read_yaml(d / "air_unit.yaml")),
     )
     _check_policy(policy)
@@ -86,6 +88,8 @@ def _check_policy(p: Policy) -> None:
             raise ConfigError(f"causes.yaml: {kind} is not a fault in faults.yaml")
         if unknown := {s for c in plan.causes.values() for s in c.signs} - set(p.causes.findings):
             raise ConfigError(f"causes.yaml: {kind} uses findings that are not described: {sorted(unknown)}")
+    if unknown := {*p.wording.always, *p.wording.instead} - set(p.causes.findings):
+        raise ConfigError(f"wording.yaml: these findings do not exist: {sorted(unknown)}")
     quantities, actions = p.lexicon.quantities, p.actions.actions
     if "smell" not in p.message_kinds:
         raise ConfigError("messages.yaml: the kind 'smell' is needed for reports of a gas smell")
