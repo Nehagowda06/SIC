@@ -10,6 +10,7 @@ import yaml
 from pydantic import TypeAdapter
 
 from copilot.contracts.camera import CameraRules
+from copilot.contracts.sound import SoundRule
 from copilot.contracts import (
     Actions, AirUnitRules, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
 )
@@ -149,6 +150,10 @@ def load_demo(directory: str | Path | None = None) -> DemoConfig:
 
 def load_cameras(directory: str | Path | None = None) -> CameraRules:
     return CameraRules.model_validate(read_yaml(config_dir(directory) / "cameras.yaml"))
+
+
+def load_sounds(directory: str | Path | None = None) -> SoundRule:
+    return SoundRule.model_validate(read_yaml(config_dir(directory) / "sounds.yaml"))
 
 
 def load_kpis(directory: str | Path | None = None) -> dict[str, KpiDefinition]:
