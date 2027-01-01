@@ -1,0 +1,7 @@
+# A simulated flat, and a plant room of the building with a microphone beside a fan, to try the sound check:
+#   $env:COPILOT_HOMES_FILE = "homes.sound.yaml"; python -m copilot.dev up --homes
+# The microphone plays a RECORDING of a fan, which was broken on purpose by those who made it. It is off until you turn it on.
+name: Our building
+homes:
+  flat-101: {label: Flat 101, floor: First floor, inventory: inventory.sim-flat.yaml}
+  shared: {label: Shared rooms, floor: Cellar, inventory: inventory.sound-shared.yaml}
