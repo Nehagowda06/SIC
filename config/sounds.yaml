@@ -1,0 +1,12 @@
+# Microphones beside machines in shared rooms (api/sounds.py). Which ones there are stands in the inventory, under `microphones`.
+# The numbers were chosen on trial recordings, before the test on others: see eval/sound.py.
+listen_s: 10       # one recording. Its sound is thrown away at once, and only 64 levels are kept
+known: 200         # recordings of the running machine that say what is usual: a day and a half at one in 10 minutes
+together: 24       # the newest ones, judged together: 4 hours. Fewer miss small changes
+shrink: 0.05
+over: 1.3          # so many times what the known recordings reach themselves
+stands: 6          # dB between running and standing still. Recordings of a standing machine are left out
+deaf_lasts: 3
+louder: 2          # dB from which the app says louder or quieter
+stopped: 10        # dB quieter: it may stand still
+tone: 6            # dB by which one narrow band must stand out to be called a tone
