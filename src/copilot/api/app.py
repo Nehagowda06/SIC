@@ -38,7 +38,9 @@ from .archive import Archive, Unavailable
 from . import air_units, engineer, meters
 from .building import Board, Building, Home, RealAlert
 from .demo import TenantAddresses
-from .cameras import Cameras, NotNow, cameras_of, notice, page as camera_page
+from .cameras import Cameras, cameras_of, notice, page as camera_page
+from . import sounds as sound_pages
+from .sounds import Sounds, microphones_of
 from .library import ManualInfo, Library
 from .plans import MAX_BYTES as MAX_PLAN, BadPlan, InUse, Plans, ready as can_read_plans
 from .voice import LONGEST_S, BadSound, Busy, Ears
@@ -163,24 +165,25 @@ def _found(value):
 
 def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMProvider],
                     data_dir: str | None = None, clock=None, boards: bool = False, archive: Archive | None = None, library: Library | None = None,
-                    ears: Ears | None = None, plans: Plans | None = None, cameras: Cameras | None = None) -> Building:
+                    ears: Ears | None = None, plans: Plans | None = None, cameras: Cameras | None = None,
+                    sounds: Sounds | None = None) -> Building:
     """`boards` adds the virtual boards of each home. `archive` keeps the history of the rooms elsewhere."""
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
     side = lambda name: Service(home_db(name, data_dir), policy, providers, clock, pool, name, archive)  # noqa: E731
     return Building(config.name, [
         Home(home_id, h.label, h.floor, side(home_id), side(f"{home_id}.live") if h.live else None,
              {k: Board(side(f"{home_id}.{k}"), b.link) for k, b in h.boards.items()} if boards else {}, fed=h.live_from == "pi")
-        for home_id, h in config.homes.items()], pool=pool, archive=archive, library=library, ears=ears, plans=plans, cameras=cameras)
+        for home_id, h in config.homes.items()], pool=pool, archive=archive, library=library, ears=ears, plans=plans, cameras=cameras, sounds=sounds)
 
 
 def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
                scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
                demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None,
                boards=None, library: Library | None = None, ears: Ears | None = None, plans: Plans | None = None,
-               cameras: Cameras | None = None) -> FastAPI:
+               cameras: Cameras | None = None, sounds: Sounds | None = None) -> FastAPI:
     """`where` is a building, or the database file of a single home. `demo` opens every home to everyone (demo.py)."""
     building = where if isinstance(where, Building) else Building(
-        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))], library=library, ears=ears, plans=plans, cameras=cameras)
+        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))], library=library, ears=ears, plans=plans, cameras=cameras, sounds=sounds)
     access = Access(passcode)
     scenarios = scenarios or {}
     tick_s = 2 if demo else 1            # the online demo runs on a tenth of a processor
@@ -360,6 +363,11 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     def cameras_here(service: Own):
         """Everybody who lives here may know which cameras there are, and if they are on. No picture is in it."""
         return notice(building, building.cameras)
+
+    @resident.get("/home/microphones")
+    def microphones_here(service: Own):
+        """The same for the microphones beside machines. Nothing that they heard is in it."""
+        return sound_pages.notice(building, building.sounds)
 
     @resident.post("/home/ask")
     def home_ask(service: Own, q: Question):
@@ -567,7 +575,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     def may_change() -> None:
         """The passcode of the open demo is on its sign-in page, so there anybody could put words into the answers."""
         if demo:
-            raise HTTPException(403, "In the open demo nobody can change documents, plans or cameras.")
+            raise HTTPException(403, "In the open demo nobody can change documents, plans, cameras or microphones.")
 
     Shelf = Annotated[Library, Depends(shelf)]
 
@@ -732,6 +740,43 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         one_camera(home_id, camera_id)
         return FileResponse(_found(cameras.picture(home_id, camera_id, which, change)), media_type="image/jpeg",
                             headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+    # Microphones beside machines. There is no address for a sound, because none is ever stored.
+
+    def listeners() -> Sounds:
+        if building.sounds is None:
+            raise HTTPException(404, "This app has no microphones.")
+        return building.sounds
+
+    Listeners = Annotated[Sounds, Depends(listeners)]
+
+    def one_microphone(home_id: str, microphone_id: str):
+        known([home_id])
+        return _found(next((m for m in microphones_of(building.homes[home_id].service) if m.microphone_id == microphone_id), None))
+
+    @staff.get("/building/microphones")
+    def all_microphones(sounds: Listeners):
+        return sound_pages.page(building, sounds) | {"can_change": not demo}
+
+    @staff.put("/building/microphones/{home_id}/{microphone_id}", dependencies=[Depends(may_change)])
+    def turn_microphone(sounds: Listeners, home_id: str, microphone_id: str, new: PlanUse):
+        try:
+            sounds.turn(home_id, one_microphone(home_id, microphone_id), new.on)
+        except NotNow as e:
+            raise HTTPException(409, str(e)) from None
+        return {"on": new.on}
+
+    @staff.post("/building/microphones/{home_id}/{microphone_id}/{what}", dependencies=[Depends(may_change)])
+    def tell_microphone(sounds: Listeners, home_id: str, microphone_id: str, what: Literal["normal", "again"]):
+        one_microphone(home_id, microphone_id)
+        listener = sounds.listeners.get((home_id, microphone_id))
+        if listener is None:
+            raise HTTPException(409, "This microphone is off.")
+        try:
+            listener.normal_now() if what == "normal" else listener.start_again()
+        except NotNow as e:
+            raise HTTPException(409, str(e)) from None
+        return {"done": True}
 
     @staff.get("/building/model.ttl")
     def building_model():
