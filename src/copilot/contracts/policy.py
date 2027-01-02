@@ -36,7 +36,7 @@ class OccupantReport(_Strict):
     together: list[list[list[str]]] = []             # or: one word from each group, anywhere in the sentence
     unless: list[str] = []                           # words with which it is something else: "sick of this heat"
     unless_first: list[str] = []                     # a sentence that begins like this only asks: "Is there a gas leak?"
-    urgent: Literal["gas", "fire", "unwell"] | None = None   # shows fixed steps instead of any answer (policy/hazard.py)
+    urgent: Literal["gas", "fire", "unwell", "fuel"] | None = None   # shows fixed steps instead of any answer (policy/hazard.py)
     outranks_range: bool = False # how the person feels now counts for more than the range they once saved
 
 
@@ -46,6 +46,7 @@ class Lexicon(_Strict):
     trend_terms: list[str] = []
     follow_up_terms: list[str] = []              # "and", "what about": the question leans on the one before
     advice_terms: list[str] = []
+    equipment_terms: list[str] = []              # "Is the AC working?" is about what was set, and if it helps
     manual_terms: list[str] = []                 # "How do I clean the filter?" is for a manual, not for a sensor
     people: list[str] = []                       # "Is my baby okay?" is no question about readings
     rooms: list[list[str]] = []                  # names of rooms a home may have. Each list is one kind of room.
@@ -124,7 +125,16 @@ class WearRule(_Strict):
     most_spread: float = Field(default=0.3, gt=0)       # nor one where the good starts differ by more than this share
 
 
+class Extreme(_Strict):
+    """Heat and cold that an answer never passes over in silence."""
+
+    hot_c: float = 35
+    fan_up_to_c: float = 40
+    cold_c: float = 12
+
+
 class Rules(_Strict):
+    extreme: Extreme = Extreme()
     trend: TrendRule = TrendRule()
     certainty: CertaintyRule = CertaintyRule()
     wear: WearRule = WearRule()
