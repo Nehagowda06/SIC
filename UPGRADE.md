@@ -22,12 +22,12 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | **Done 2027-01-01.** 4 of 5 goals met on places never seen. When the picture model names a thing, it is right in 74.0%, and the goal was 90%. No real camera has been connected |
 | 11 | Machine sounds: does this fan sound different? | 1, 4 | **Done 2027-01-01.** All 5 goals met on machines never heard, from public recordings. It also reports another machine that starts nearby. No real microphone has been connected |
 | 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | **Done 2027-01-01.** Nothing false was shown, but 78.7% of the investigations kept the words of the model, and the goal was 80%. 7 of 34 new trick sentences got through at first. It needs a second model, Qwen3.5-2B |
-| 13 | Control that plans ahead (MPC), in a simulator only | 5, 7 | Next |
-| 14 | All KPIs of section 6 in `config/kpis.yaml` and `KPIS.md` | 12 | Open |
+| 13 | Control that plans ahead (MPC), in a simulator only | 5, 7 | **Done 2027-01-02.** 4 of 6 goals met. Running cost was 17.0% below today's Auto, but **4.1% above the control that the simulated buildings come with, and the goal was 13% below it.** The test also showed a dangerous mistake, which is fixed. Refused for real equipment |
+| 14 | All KPIs of section 6 in `config/kpis.yaml` and `KPIS.md` | 12 | Next |
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (31 after task 12). The table is kept up to date after each task.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (33 after task 13). The table is kept up to date after each task.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
@@ -35,9 +35,9 @@ Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries,
 | 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is. **New:** readers for BACnet and Modbus, so controllers and meters of a building can be sensors. They cannot command anything | A real device connected. Occupancy. A whole building management system: we read single points that a person listed |
 | 3 | Fault detection | Partly | 25 kinds of fault. **New:** 20 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a real air unit on the new readers |
 | 4 | Predictive maintenance | Partly | **New:** work orders with a level and a date. A warning when equipment changes its room less than it used to, or when a fan or a pump sounds different | Fewer false warnings, a test on real failures, remaining life. A sound is compared with the usual one, and not followed over months |
-| 5 | Energy optimisation | Partly | Auto stops equipment in the middle of the saved range. Run times are counted. **New:** hourly use from a meter, a forecast of the next 24 hours with a range, and loads that never go off | A real meter on the new Modbus reader, weather, use of each device, prices, lower peaks, measured savings. The forecast steers nothing |
+| 5 | Energy optimisation | Partly | Auto stops equipment in the middle of the saved range. Run times are counted. **New:** hourly use from a meter, a forecast of the next 24 hours with a range, and loads that never go off. In simulated homes only, Auto plans a day ahead by weather and price | A real meter on the new Modbus reader, real weather and prices, use of each device, lower peaks, planning for real equipment, measured savings. The forecast of electricity steers nothing |
 | 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists. **New:** asking by voice | Patterns over weeks |
-| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with nine specialists, plans the first step, asks for approval, checks the result. A model puts what it found into sentences | Actions other than temperature and switches |
+| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with nine specialists, plans the first step, asks for approval, checks the result. A model puts what it found into sentences. Auto can plan ahead, for simulated equipment | Actions other than temperature and switches |
 | 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes. **New:** cameras in shared places notice things that are new or gone, and when a camera cannot see | Security events: a camera waits while somebody is there, so it sees no break-in. Fire or smoke in a picture. Not a certified alarm |
 | 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick, and import of building models (IFC) and pictures of floor plans, with sizes, equipment and neighbours | A plan of our own building. Several files for one building. Using neighbours to find causes |
 | 10 | Building memory | Partly | A week of room history, service log. **New:** every repair with its cause and whether it helped, and manuals with their pages | History over years |
@@ -69,7 +69,8 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | [BIM questions by exploration](https://arxiv.org/abs/2605.01698) **S** | 2026 | 1,027 questions on 37 IFC models. The quality of the model file mattered more than the language model | Needs a large model | Task 7: check the file first |
 | [IFC-Bench](https://huggingface.co/datasets/ifc-bench/ifc-bench) (data used) | 2026 | 50 open building models of 22 projects, CC BY 4.0. Its [paper](https://doi.org/10.1016/j.autcon.2026.107260) tests language models on them, and we did not read that | Few projects. Many models have no rooms | Task 7: 8 projects to write the reader with, 14 sealed |
 | [CubiCasa5K](https://arxiv.org/abs/1904.01920) with corrected rooms, [skv4](https://huggingface.co/datasets/Tristan12138/cubicasa5k-skv4) (data used) | 2019, 2026 | 5,000 Finnish floor plans with their rooms drawn in | For non-commercial use, so for tests only: a network trained on them could not go into the product | Task 7: 188 plans to choose with, 168 sealed |
-| [SINERGYM](https://arxiv.org/abs/2412.08293) **A** | Dec 2024 | Open simulator for building control, on EnergyPlus | Simulation | Task 13 |
+| [SINERGYM](https://arxiv.org/abs/2412.08293) **A** | Dec 2024 | Open simulator for building control, on EnergyPlus | Simulation | Looked at for task 13. We took BOPTEST |
+| [BOPTEST](https://github.com/ibpsa/project1-boptest) (used) | 2021, version 0.9.0 | Simulated buildings made to compare controls, each with its own usual control, prices, weather forecasts with errors, fixed test weeks and measures | Simulation. Its usual control does not always keep the range | Task 13: three of its buildings |
 | [DCASE 2025, machine sounds](https://arxiv.org/abs/2506.10097) **A** | 2025 | 119 entries for finding odd sounds of unknown machines. Several approaches can compete, small models too | Clean recordings help a lot | Task 11 |
 | [EventVAD](https://arxiv.org/abs/2504.13092) **A** | 2025 | Finds unusual events in video without training. 82.0% AUC on UCF-Crime (**S**) | Research. Heavy for our hardware. A score like this gives many false alarms | Task 10 starts smaller |
 | [Multi-Illumination](https://projects.csail.mit.edu/illumination/) (data used) | 2019 | Photographs of real rooms, each in many kinds of light with an unmoved camera. CC BY | Empty rooms, tidy pictures, no changes in them | Task 10: 120 places to choose the limits with, 200 sealed, from other buildings |
@@ -118,6 +119,7 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | What is the new thing? | A language model that sees (Qwen3.5 0.8B, 2B, 4B), a detector with a fixed list | **The detector** (YOLOX-S). On trial pictures the largest language model named 71% rightly in 15 s each. The detector takes 0.15 s, says nothing when it is not sure, and cannot write a sentence. When it did name one, 86% were right there |
 | Nobody listened to the machines | A large network for sounds (AST), loudness alone, the level of each tone against what is usual | **The level of each tone,** of 24 recordings together. On our trial fans the network was clearly worse, and on trial pumps a little better. Loudness alone found 58% there. It needs no sound to be stored, and a person can see in a chart which tones changed |
 | Findings were a list of points | A model that writes freely and a second one that judges it, our own 0.8B model, a ready 2B or 4B model that may only join our findings | **The 2B model, with fixed checks.** On 13 trial investigations our own model kept 2, 4B kept 11 in 17 s each, and 2B all 13 in 8 s, after we changed the prompt for it. 4B was not tried with that prompt. A model that judges another can be talked round. Fixed checks cannot, but stop good sentences too |
+| Auto looks only at this minute | Reinforcement learning, a plan from a detailed building model, a plan from a small model that learns the room | **The small model that learns the room** from one to three weeks of its past: air, walls, sun, weather, habits. Then the cheapest plan for 24 hours, found by our own solver in numpy. A learning agent must try things out on people, and nobody has a detailed model of a rented flat |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -205,6 +207,12 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | Wording: the strongest sign for the cause is said | The same, where the model named a cause | No such ability | 90% | **100%.** Met |
 | Wording: right format at the first try | The same | No such ability | 98% | **100%.** Met. The server allows no other format |
 | Wording: time | The same, on our laptop | No such ability | At most 10 s, in the middle case | **9.2 s.** Met. 1 in 20 took over 25 s |
+| **Planning ahead: running cost against the usual control** | 9 periods of two weeks in 3 simulated buildings (BOPTEST), one of them never tried before. Changing prices, and weather forecasts with large errors. Run once. `python -m eval.ahead` | The control that each building comes with | 13% less, the middle of careful field tests | **4.1% more. Not met.** Office 20.4% more, house with a heat pump 34.8% less, house with a boiler 2.5% more |
+| Planning ahead: running cost against our own Auto | The same | Today's Auto | 10% less | **17.0% less.** Met. 24.8%, 10.6% and 4.0% in the three buildings |
+| Planning ahead: discomfort | The same. Degrees outside the range, times hours | Usual control 10.33, Auto 7.00 | In no period more than 1 above the usual control | **1.46.** Met |
+| Planning ahead: highest use of power | The same, middle of the 9 periods | The usual control | Not higher | **7.6% higher. Not met.** Against Auto 6.8% lower |
+| Planning ahead: commands that are not allowed | 6,048 steps | None | **0**, and no step without a plan | 0 and 0. Met. **But this goal was too weak:** in another run of the same test, with perfect forecasts, it heated a house that was already too warm for about 7 hours, up to 32 °C. Fixed, see 7 |
+| Planning ahead: time for a plan | The same | None | 95% within 1 s | **0.1 s.** Met. Learning a room takes about 20 s, once a day less |
 | Photos of tenants | Labelled staged photos | Never measured | 90% | Not measured |
 | Model of the building | Things in the export that differ from the running set-up | No export | 0 | 0 by construction: both come from one file (test) |
 | Uptime | Share of minutes with a heartbeat over 30 days | Never measured | 99.5% | Not measured |
@@ -337,5 +345,16 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - While it writes, a question of a tenant may have to wait if both use the same model. Each work order is worded once, and is not worded again when the findings are looked at later.
 - English only. Not tried on a Raspberry Pi, and not in the online version, which has no model.
 - The laptop slept during the test, so the time of one investigation was thrown out of what we say about time. The middle value does not change by it.
+
+**Planning ahead (task 13)**
+- **Everything about it is simulated:** the buildings, the weather, the prices and the equipment. The app refuses it for real equipment or a real sensor, and no saving has been measured anywhere.
+- **It did not beat the usual control on cost.** That control lets rooms leave the range more (10.33 against 1.46), and keeping them in costs energy. How much of the difference that explains, we did not measure. Much of the gain in the house with the heat pump comes from running it fully or not at all, which is better there than at part load. So the fair picture of planning itself is the comparison with our Auto.
+- **The test found a dangerous mistake.** It learned in cold weather that a heat pump gets weaker or stronger with the temperature outside. Carried on to a day of 23 °C, that line said that heating cools. So it heated a house at 25 °C for about 7 hours, up to 32 °C, in one of 27 runs. Now heating can never count as cooling, and a room that is too warm is never heated, whatever the plan says. The app also hands over to the usual Auto when a room is 0.5 °C outside its range.
+- We ran the same periods again with the fix: 4.3% more cost than the usual control, 16.9% less than Auto, and no step of heating in a room that was too warm. **That is no new test.** The numbers above are from the first run.
+- On our trial periods it had cost 11.6% less than the usual control. Those were 7 other periods, with fewer winter weeks of the office.
+- **The example home shows the plan and proves nothing.** Its room, weather and prices are made up by us (`sensors/drivers/house.py`), and so is the past that it learns from.
+- A real home would need a weather forecast, its prices, a meter or the power of the equipment, and one to three weeks of readings. None of that is connected.
+- It keeps the temperature close to the edge of the range, because that is cheapest. Nobody has said if that feels good.
+- Not tried on a Raspberry Pi.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.
