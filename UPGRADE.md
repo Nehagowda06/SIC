@@ -15,8 +15,8 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 3 | Fault detection for central air handling units, tested on the public LBNL data | 3 | **Done 2026-12-30.** Target not met: see 6. No unit is connected, only a recording |
 | 4 | Energy: meter readings as a quantity, forecast against simple baselines, waste found | 5 | **Done 2026-12-30.** All three goals met on homes never seen. No meter is connected, only recordings, and no saving is measured |
 | 5 | Documents: manuals searched with page numbers as evidence for answers and work orders | 1, 10, 11 | **Done 2026-12-30.** 3 of 4 goals met on manuals never seen. The right page comes first in 79.2%, and the goal was 90% |
-| 6 | Voice questions, understood on our own machine | 1, 6 | Next |
-| 7 | Floor plan and IFC import into the building model | 1, 9 | Open |
+| 6 | Voice questions, understood on our own machine | 1, 6 | **Done 2026-12-31.** 2 of 4 goals met on speakers never heard. 11.9% wrong words near the microphone, and the goal was 10%. No real person has asked our questions yet |
+| 7 | Floor plan and IFC import into the building model | 1, 9 | Next |
 | 8 | BACnet and Modbus sensors, reading only | 2 | Open |
 | 9 | Condition of equipment over time: a warning before it fails | 4 | Open. Remaining life stays out until we have failure data |
 | 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | Open. Needs a camera and people's consent |
@@ -27,16 +27,16 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files. The table is kept up to date after each task.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
-| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents | Voice, sound, live video, floor plans, BIM/IFC, pictures and scans in documents |
+| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents, and spoken questions in English | Other languages, sounds that are not speech, live video, floor plans, BIM/IFC, pictures and scans in documents |
 | 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is | Occupancy, whole-building systems, links to a building management system |
 | 3 | Fault detection | Partly | 18 kinds of fault. **New:** 13 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a link to a real air unit (task 8) |
 | 4 | Predictive maintenance | Missing | **New:** work orders with a level and a date | Predictions and remaining life |
 | 5 | Energy optimisation | Partly | Auto stops equipment in the middle of the saved range. Run times are counted. **New:** hourly use from a meter, a forecast of the next 24 hours with a range, and loads that never go off | A real meter (task 8), weather, use of each device, prices, lower peaks, measured savings. The forecast steers nothing |
-| 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists | Voice, patterns over weeks |
+| 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists. **New:** asking by voice | Patterns over weeks |
 | 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with six specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
 | 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes | Security events, cameras. Not a certified alarm |
 | 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick | Import of real plans |
@@ -70,7 +70,10 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | [SINERGYM](https://arxiv.org/abs/2412.08293) **A** | Dec 2024 | Open simulator for building control, on EnergyPlus | Simulation | Task 13 |
 | [DCASE 2025, machine sounds](https://arxiv.org/abs/2506.10097) **A** | 2025 | 119 entries for finding odd sounds of unknown machines. Several approaches can compete, small models too | Clean recordings help a lot | Task 11 |
 | [EventVAD](https://arxiv.org/abs/2504.13092) **A** | 2025 | Finds unusual events in video without training. 82.0% AUC on UCF-Crime (**S**) | Research. Heavy for our hardware. A score like this gives many false alarms | Task 10 starts smaller |
-| [Quantised Whisper](https://arxiv.org/abs/2503.09905) **S** | 2025 | Speech to text on small devices. Others report about 4 to 5% wrong words for `base.en` | Clean English speech. Indian accents not checked | Task 6 |
+| [Quantised Whisper](https://arxiv.org/abs/2503.09905) **S** | 2025 | Speech to text on small devices. Others report about 4 to 5% wrong words for `base.en` | Clean English speech. Indian accents not checked | We tried three sizes ourselves. Not chosen: see 4 |
+| [SLURP](https://arxiv.org/abs/2011.13205) (data used) | 2020 | Commands to a home assistant, spoken by many people, with microphones near and far | Many recordings begin in the middle of a word. CC BY-NC 4.0, so for tests only | Task 6. Split by speaker: 39 to choose with, 78 sealed |
+| [CMU ARCTIC](http://www.festvox.org/cmu_arctic/) (data used) | from 2003 | Sentences read aloud, also by Indian speakers | Clean, read, few speakers | Task 6: 2 Indian speakers to choose with, 3 sealed |
+| [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (used) | 2025 | An open English speech model of NVIDIA, CC BY 4.0, and an engine that runs it without internet | English only. It may have seen public recordings in training | Task 6 |
 | [Remaining life of building assets](https://papers.phmsociety.org/index.php/phme/article/download/4993/2831) **S** | 2025 | Fan coils with little failure history: running data alone did not show the wear | One pilot building | Why we do not promise remaining life |
 | [Brick 1.4.4](https://github.com/BrickSchema/Brick) (file read) | 2025 | The open vocabulary for sensors, equipment and places | No class for a dehumidifier or a fresh air fan. 1.5.0 is out since October 2026, and we have not checked it | Used in task 2 |
 | [Security of building protocols](https://par.nsf.gov/servlets/purl/10639844) **S** | not checked | Survey of 7 protocols. Plain BACnet/IP and Modbus accept commands from anyone who reaches them | | Task 8 only reads |
@@ -88,6 +91,7 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | No forecast of electricity | A large trained model, a neural network, a weighted mix of the same hour in earlier days and weeks | **The weighted mix,** 19 inputs fitted on 1,250 homes. It works on a Pi, needs no weather, and can be read. The simplest rule, the usual hour of four weeks, was already close |
 | Waste was not seen | One limit in watts for all, a trained classifier, compare the quietest hours with the weeks before | **The quietest hours against the weeks before.** Nobody labelled waste in homes, so nothing can be trained on it |
 | Manuals were not read | A language model that summarises, word vectors in a database, plain search, plain search plus a small ranking of our own | **Our own ranking,** 7 numbers for each page, and the passage is quoted word for word. On the 21 manuals for trying, plain search had the right page first in 67.7% and ours in 77.5%. Small ready-made word models gave 77.6% and 78.0%, too little for a new part. Text in a manual never reaches a language model, so it cannot steer one |
+| Nobody could ask by voice | The browser's own speech service (sends the sound to a company), a hosted model, an open model on our machine | **An open model on our machine.** We tried 8 on the same recordings. Parakeet 0.6B had the fewest wrong words near the microphone: 12.8%, against 15.2% for Whisper `small.en`, which also took about six times as long |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -135,7 +139,13 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | **Waste found:** a load of 100 W that never goes off | Added in software to 690 of those homes | The plain alarm (three days above 1.5 times the usual use) found 22.7%, with 2.45 alarms a year | 80%, with at most 1 alarm for each home and year when nothing was added | **82.9%, with 0.98 alarms a year.** Met, but only just. 50 W: 32.3%. 200 W: 93.2%. It takes 3 days |
 | Energy saved | Same weeks with and without, corrected for weather | No meter | 10%, below the 13 to 16% of careful field tests | Not measured |
 | Remaining life | Error in days | No failure data | None set. A target without data would be made up | Not measured |
-| Spoken questions | Wrong words, and questions that got the right answer, with our own voices | No such ability | 10% wrong words, 90% right answers | Not measured (task 6) |
+| **Spoken questions:** wrong words, near the microphone | 1,000 commands to a home assistant, 60 people that nothing was chosen on, run once. `python -m eval.voice new` | No such ability | 10% | **11.9%** (95% interval 10.3 to 13.9). **Not met** |
+| Spoken questions: wrong words, across the room | 1,000 more, microphone far away | No such ability | None | 22.8% |
+| Spoken questions: wrong words, Indian English | 750 sentences read aloud by 3 people | No such ability | None | 2.8%. Reading aloud is much easier than talking |
+| Spoken questions: our own questions go the same way as when typed | 148 questions by 2 computer voices with an Indian accent, quiet room. **Not real people** | No such ability | 90% | **98.6%.** Met. With fan noise 85.1% |
+| Spoken questions: emergencies understood | 174 sentences and look-alikes, the same voices | No such ability | None | 97.1%. **With fan noise only 78.7%** |
+| Spoken questions: wrongly taken for an emergency | The 2,750 recordings above | No such ability | At most 1 in 1,000 | **7 of 2,750, so 2.5 in 1,000. Not met.** Three were an appointment with "Doctor Smith" |
+| Spoken questions: words heard when nobody spoke | 60 recordings of silence and noise | No such ability | 0 | **0.** Met |
 | **Documents:** the right page comes first | 3,925 questions on 42 manuals that nothing was made on, opened once. `python -m eval.manuals new` | Plain search: 68.6% | 90% | **79.2%. Not met** |
 | Documents: the right page is among the three named | The same | Plain search: 87.9% | 90% | **92.2%.** Met |
 | Documents: refuses when the answer is not there | The same questions, asked of another manual | Plain search always gives a page | 95%, while it still answers 75% of the questions that do belong | **96.0% refused, 79.7% answered.** Both met. Of those answers, 86.3% had the right page first |
@@ -187,5 +197,17 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - Which pages are named in a work order was tried with a small manual that we made, and not measured. They never change the order of the causes.
 - English only. The questions were about consumer products, not about buildings.
 - Staff decide if tenants may see a document. A repair manual that is shared by mistake would be quoted to them.
+
+**Spoken questions (task 6)**
+- **No real person has asked our own questions.** They were spoken by computer voices of Windows, which are clearer than people at home. Our goal said "with our own voices", so that test is still to do.
+- **Do not rely on it in an emergency.** With a fan running, about 1 in 5 of the sentences in our emergency test went the wrong way. "I'm choking" was once heard as "I'm joking". The button "I smell gas or smoke" and the number to call stay the safer way.
+- **It says words that sound right but are wrong,** and is sometimes sure of them. Of the commands near the microphone that it asked at once, 7.0% of the words were wrong. So the screen always shows the question above the answer.
+- English only. Hindi words that we understand in writing were not tested in speech.
+- The Indian speakers read aloud. An open set of Indian English talk (Svarah) needs a sign-in, so we did not use it.
+- SLURP cuts off the first word of many commands. That raises its numbers, but we did not remove those recordings.
+- **On a phone it works fully only over https.** With plain http, as at home, the button opens the phone's recorder. We tested that with a file in a browser, not on a phone.
+- The microphone was tested with a recording played into the page, not with a person talking to the laptop.
+- It is off in the online version, because the speech model needs about 0.8 GB of memory. It was not tried on a Raspberry Pi. There is a smaller model (`--small`), which we compared but did not test on the sealed speakers.
+- Half the recordings were understood within 0.46 s on our laptop, and 19 in 20 within 0.64 s.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.

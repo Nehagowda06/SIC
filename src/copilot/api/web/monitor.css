@@ -99,7 +99,7 @@ button.tile { padding: .7rem 1rem .75rem; display: grid; align-content: start; }
 }
 #hello p { color: var(--ink-2); }
 #hello #online { margin-top: .5rem; color: var(--ink); font-weight: 560; }
-#ask { position: sticky; bottom: .2rem; }
+#asking { position: sticky; bottom: .2rem; display: grid; gap: .5rem; }
 #questions .pill { background: var(--card); box-shadow: var(--lift); font-weight: 560; }
 #answer { display: grid; gap: .7rem; scroll-margin: .5rem; }
 #answer:focus { outline: none; }
@@ -118,7 +118,7 @@ button.tile { padding: .7rem 1rem .75rem; display: grid; align-content: start; }
 
 /* Someone smells gas: the steps get the whole width, and nothing else competes with them. */
 body[data-tab="ask"][data-urgent] main { grid-template-columns: minmax(0, 1fr); }
-body[data-tab="ask"][data-urgent] :is(.map, #ask) { display: none; }
+body[data-tab="ask"][data-urgent] :is(.map, #asking) { display: none; }
 body[data-tab="ask"][data-urgent] .pane { padding-left: 1.4rem; }
 
 /* -------------------------------------------------------------------- menu */
@@ -164,7 +164,7 @@ dialog .buttons .pill { flex: 1; }
   #answer { scroll-margin-top: 3rem; }
   header { padding-inline: 1rem; }
   body[data-tab="ask"] .map, body[data-tab="menu"] .map { display: none; }
-  #ask { bottom: 5.6rem; }
+  #asking { bottom: 5.6rem; }
   footer { display: block; padding: 1rem 1.4rem 6.4rem; }
   #bar { position: fixed; left: 1rem; right: 1rem; bottom: max(.8rem, env(safe-area-inset-bottom)); z-index: 5; max-width: 30rem; margin: 0 auto; }
 }

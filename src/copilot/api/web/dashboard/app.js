@@ -8,6 +8,7 @@ import { UPKEEP, setUpkeep } from "./upkeep.js";
 import { WORK, setWork } from "./work.js";
 import { MANUALS } from "./manuals.js";
 import { at, choose, homeId, withHome } from "./here.js";
+import { voice } from "../shared/voice.js";
 
 const $ = (id) => document.getElementById(id);
 let state = null, health = null, building = null, profile = null, overview = null, series = {}, lastEventAsk = null, streamUp = false, source = null;
@@ -264,6 +265,7 @@ const ATTENTION = { gas: ["warning", "gas"], unknown: ["", "unknown"], comfort: 
 let attentionKey = "";
 function drawAttention() {
   const items = [];
+  $("speak").hidden = health.voice !== "on";
   if (health.edge === "lost") items.push(["unknown", "This page has lost contact with the system", "What you see is old. Alerts on the device itself still work."]);
   else if (health.edge !== "running") items.push(["unknown", "The sensors have stopped", "Nothing is being measured, and gas is not being watched. Restart the edge process on the device."]);
   for (const a of state.alerts) {
@@ -419,9 +421,12 @@ async function refresh() {
 /* ---------------------------------------------------------------- questions */
 const SUGGESTIONS = ["How are the rooms?", "What is the CO₂ level?", "Is there a gas leak?", "Is the living room humidity changing?"];
 put($("suggestions"), SUGGESTIONS.map((q) => h("button", { type: "button", class: "pill", onclick: () => ask(q) }, q)));
-$("ask").querySelector("button").append(icon("send"));
+$("send").append(icon("send"));
+const talk = voice({ button: $("speak"), note: $("speak-note"), path: () => withHome("api/voice"), ask: (q) => ask(q),
+  check: (q) => { $("question").value = q; $("question").focus(); $("question").setSelectionRange(0, 0); } });
 $("ask").addEventListener("submit", (e) => {
   e.preventDefault();
+  talk.cancel();
   const q = $("question").value.trim();
   if (q) { ask(q); $("question").value = ""; }
 });

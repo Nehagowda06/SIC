@@ -15,7 +15,7 @@ Team AVEXA, Samsung SIC hackathon. This file is the source of truth for the proj
 | LLM | **Our own model is trained and answers in the app on a laptop,** with simulated sensors. On 120 questions about homes it had not seen, every answer had the right format, the gate stopped no statement, and it gave 97% of the facts we wanted (`training/README.md`). Not run on the Pi. No hosted model has been tried. |
 | Results | **25 KPIs, measured on simulated sensors with real answers of our own model** (`KPIS.md`). 18 of 20 goals are met. Not met: numbers when a sensor lies unnoticed (50.4%), and warnings about wrong readings (65.1%, the goal is 80%). The network before warned about 84.3%, but also about 59.4% of the right readings, now 29.0%. We kept the goal. The run of 2026-12-30 was on battery for a part and the laptop slept in between, so its answer times are longer than before. Advice and broken air conditioners were fixed on 2026-12-29, and then also held on 12 new simulated sessions (336 pieces of advice, 24 broken air conditioners). Nothing has been measured with real sensors, and nobody has rated an answer. |
 
-**On the branch `feat/smart-building` only (2026-12-30):** the app investigates faults by itself, proposes work orders that a person approves, checks if a repair helped, and exports the building in Brick. On 200 simulated faults its first cause was right in 97.5%. It also finds faults in **central air units**. On a simulated year that it had never seen, F1 was 0.721, against 0.515 for a plain alarm. **On 40 days of real units in laboratories it was worse than the plain alarm** (0.651 against 0.714). We own no such unit: the app can only show a recording. It also reads **electricity meters**, forecasts the next 24 hours and says when something seems to stay on. On 901 London homes that it had never seen, its hourly error was 26.0% lower than with last week's values. It found 82.9% of the 100 W loads that we added in software. No meter is connected either: the app shows recordings, and no saving has been measured. It also searches **manuals** and quotes them word for word, with the page. On 42 manuals that it had never seen, the right page came first in 79.2% (goal 90%, not met) and was among three in 92.2%. It refused 96.0% of the questions about another manual, but only 72.3% when ten manuals were searched at once. The plan, the sources and what is still missing are in [UPGRADE.md](UPGRADE.md).
+**On the branch `feat/smart-building` only (2026-12-30):** the app investigates faults by itself, proposes work orders that a person approves, checks if a repair helped, and exports the building in Brick. On 200 simulated faults its first cause was right in 97.5%. It also finds faults in **central air units**. On a simulated year that it had never seen, F1 was 0.721, against 0.515 for a plain alarm. **On 40 days of real units in laboratories it was worse than the plain alarm** (0.651 against 0.714). We own no such unit: the app can only show a recording. It also reads **electricity meters**, forecasts the next 24 hours and says when something seems to stay on. On 901 London homes that it had never seen, its hourly error was 26.0% lower than with last week's values. It found 82.9% of the 100 W loads that we added in software. No meter is connected either: the app shows recordings, and no saving has been measured. It also searches **manuals** and quotes them word for word, with the page. On 42 manuals that it had never seen, the right page came first in 79.2% (goal 90%, not met) and was among three in 92.2%. It refused 96.0% of the questions about another manual, but only 72.3% when ten manuals were searched at once. And it takes **spoken questions**, turned into text on our own machine. On speakers it had never heard, 11.9% of the words were wrong with a near microphone (goal 10%, not met), 22.8% from across the room, and 2.8% for Indian speakers who read aloud. No real person has asked it our questions. The plan, the sources and what is still missing are in [UPGRADE.md](UPGRADE.md).
 
 Known weaknesses, found by our own tests:
 
@@ -107,6 +107,13 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
   - A work order names the pages about its two best causes, only from documents about that equipment. A page never changes the order of the causes.
   - **No language model gets the text of a document,** because a document could hold orders for it.
   - In the open demo nobody can add or remove one, because its passcode is public. One guide of the US EPA (public domain) comes with the app.
+- **Spoken questions** (`api/voice.py`, `shared/voice.js`), on the home monitor and on the dashboard. A speech model on the same machine writes down what it heard. The text then goes the same way as a typed question, so all rules hold.
+  - **No sound is stored,** and none is sent to an online service. The microphone is on only after a tap, and stops after 1.6 s of silence or 20 s.
+  - When it is not sure, the person sees the words first and sends them. **A report of gas, fire or illness is asked at once,** also when it is not sure.
+  - Speaking alone switches nothing. An offer still needs a tap on its button (rule 12).
+  - It listens for the words of a home and of an emergency a little more, from `lexicon.yaml`.
+  - Without a speech model there is no button. So it is off in the online version.
+  - A browser gives a page the microphone only over https or on the same machine. On other phones the button opens the phone's own recorder.
 - **The building model** (`api/twin.py`) is the inventory as a graph, and can be downloaded in Brick 1.4.
 - **Modes: where readings come from, for each home.** The manager chooses one of four on the Modes page, for one home or all. The server keeps it, so every screen of that home follows, wherever it is.
 
@@ -191,6 +198,7 @@ SQLite in WAL mode is the only link between them, with `busy_timeout` set. Each 
 | Virtual boards | paho-mqtt, and PyRasp as the lab | A simulated Pi 4 that runs the usual Pi libraries and can reach the internet. Wokwi has no Raspberry Pi 4. |
 | Room history | Postgres, with psycopg | A free host loses its files at every restart. Any Postgres works. |
 | Reading PDFs | pypdf | Pure Python, so it runs on a Pi. It runs in its own process with a time limit, because a PDF comes from outside. Limits: 30 MB, 800 pages. |
+| Speech to text | sherpa-onnx with NVIDIA's Parakeet 0.6B (CC BY 4.0), an optional extra | Best of 8 models that we tried, and fast without a graphics card. The api process then uses about 0.8 GB. Not tried on a Pi. `certifi` comes with it, because Windows can hold an expired root certificate. |
 | Search in manuals | Our own ranking of pages, 7 numbers each, with numpy | Ready-made word models gave 0.1 to 0.5 points more, and would be a new part to carry (`UPGRADE.md`). |
 | Photos | Pillow | Checks the type, shrinks the photo and drops its EXIF data |
 | 3D view | three.js 0.188.0, bundled once into `web/vendor/three.js` | Real 3D that loads offline. `web/vendor/README.md` says how to rebuild it. Without WebGL the monitor falls back to text. |
@@ -233,14 +241,14 @@ src/copilot/
   llm/         base.py  pipeline.py  prompt.py  template.py  openai_compat.py  gemini.py
                scripted.py  baseline.py (requests for systems A and B)  prompts/
   gate/        gate.py  render.py     Pure functions, no I/O.
-  api/         app.py  service.py  building.py (all homes)  access.py  demo.py (tenants' addresses)  boards.py  proposals.py  archive.py  home.py  photos.py  engineer.py (faults, equipment, system)  investigate.py  work.py (work orders)  air_units.py  meters.py  library.py  pdf_text.py (documents)  twin.py (building model)
+  api/         app.py  service.py  building.py (all homes)  access.py  demo.py (tenants' addresses)  boards.py  proposals.py  archive.py  home.py  photos.py  engineer.py (faults, equipment, system)  investigate.py  work.py (work orders)  air_units.py  meters.py  library.py  pdf_text.py (documents)  voice.py (spoken questions)  twin.py (building model)
     web/       index.html  monitor.js  home3d.js  climate.js  messages.js  offscreen.js   the home monitor
       dashboard/  shared/  vendor/
   relay.py     a Pi sends its live readings to a dashboard elsewhere
   dev.py       laptop helper: up, inject, export
 eval/       run.py  traces.py  world.py  systems.py  said.py  scorer.py  standalone.py
             questions.yaml  situations.yaml  rubric.yaml  attacks.yaml
-            more.py  causes.py  air_unit.py  energy.py  manuals.py  privacy.py  load.py  report.py
+            more.py  causes.py  air_unit.py  energy.py  manuals.py  voice.py  privacy.py  load.py  report.py
 results/    the last published KPIs: kpi.json  load.json        KPIS.md  every KPI, how to explore it, and the models' tests
 training/   build.py  homes.py  answers.py  phrases.yaml  check.py  finetune.ipynb  doubt.ipynb  README.md
 lab/        build.py  route.py  program.py  README.md  <home>-<kind>/  (made by build.py from config/)
@@ -592,6 +600,7 @@ This is a prototype for decision support, not a certified gas alarm. The UI says
 | `GET /api/home`, `/api/home/stream` | Rooms in plain words, live updates (SSE) |
 | `GET /api/home/history`, `/api/home/limits` | Look back in time, up to a week with a history database; what cannot be measured |
 | `POST /api/home/ask`, `GET /api/home/ask/{id}` | Question in, gated answer out, with "How do you know?" |
+| `POST /api/home/voice` | A recording in, its text out. Nothing is asked or stored yet |
 | `POST /api/home/alerts/{id}/ack` | "I have seen this" |
 | `PUT /api/home/climate/{zone}` | Set a room's temperature, or switch it off |
 | `PUT /api/home/switch/{switch}` | Switch a fan on or off |
@@ -617,6 +626,7 @@ With several homes, every endpoint about one home needs `?home=<id>`.
 | `GET /api/building/faults`, `/building/equipment`, `/building/air-units`, `/building/electricity`, `/building/system` | Engineer pages about every home |
 | `GET /api/building/work`, `POST /api/work/{id}/approve`, `/decline`, `/done` | Work orders |
 | `GET`/`POST /api/building/manuals`, `POST …/search`, `GET …/{id}/file`, `DELETE …/{id}` | Documents. Adding and removing are refused in the open demo |
+| `POST /api/voice` | The same as `/api/home/voice`, for the dashboard |
 | `GET /api/building/model.ttl` | The building in Brick |
 | `GET /api/ai` | How the last 100 answers of a home were made. No question is in it |
 | `GET /api/building`, `/building/messages`, `/building/sensors`, `/building/monitors` | Every home at once |
@@ -703,6 +713,7 @@ That is 25: 3 from the brief, 7 from the proposal, 2 from our design review, 5 a
 - `python -m eval.air_unit lab|new` tests the rules for central air units on public data (`results/air_unit.json`). `dev` is the part the rules were written on, so never report it. Both others have been seen now: a new claim needs new data.
 - `python -m eval.energy new` tests the forecast and the waste rule on public data (`results/energy.json`). `dev` made the method, so never report it. `new` has been seen now.
 - `python -m eval.manuals new|shelf|pdf` tests the search in manuals on public data (`results/manuals.json`). `dev` made the method, so never report it. The other three have been seen now.
+- `python -m eval.voice new <folder>` tests spoken questions on public recordings (`results/voice.json`). `dev` chose the model, so never report it. `new` has been heard now.
 - `python -m eval.load 3 10 25` measures many homes with real processes.
 - `attacks.yaml` is in batches. The later ones were written before being tried on the rules of the time. We wrote both the attacks and the rules, so expect a stranger's attacks to do better. Ask someone outside the team for a new batch before reporting.
 - **The scorer is independent.** It uses the clean trace and the corruption labels, never the gate's verdicts. Otherwise the gate grades itself and C2 scores zero unsupported claims by construction.
@@ -817,6 +828,7 @@ All six references were checked and exist. The proposal's ASHRAE statement and i
 - Rules for central air units: NISTIR 6964, https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6964.pdf and NISTIR 7365, https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir7365.pdf. Test data: LBNL FDD Data Sets, https://doi.org/10.25984/1881324 (CC BY 4.0)
 - Electricity: smart meters of 5,567 London homes, 2011 to 2014, UK Power Networks, Low Carbon London, https://data.london.gov.uk/dataset/smartmeter-energy-use-data-in-london-households (CC BY 4.0)
 - Manuals: PM209, https://github.com/AIM3-RUC/MPMQA, and MMLongBench-Doc, https://arxiv.org/abs/2407.01523 (CC BY-NC 4.0, tests only). The guide that comes with the app: US EPA, A Guide to Energy-Efficient Heating and Cooling, 430-K-09-004, August 2009
+- Spoken questions: SLURP, https://arxiv.org/abs/2011.13205 (sound CC BY-NC 4.0, tests only), and CMU ARCTIC, http://www.festvox.org/cmu_arctic/. Engine and model: https://github.com/k2-fsa/sherpa-onnx and https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2
 - Smart-home screens we looked at for layout and flow: https://news.samsung.com/my/samsung-introduces-smartthings-now-in-new-platform-update-that-brings-more-intuitive-user-experiences, https://developer.samsung.com/one-ui/largescreen-and-foldable/large_screen_layout.html and https://www.samsung.com/us/business/industries/smartthings-pro
 - Pi 5 local model speeds: https://mjrovai.com/articles/slm-on-raspberry-pi-mtp/
 - Gemini pricing and terms: https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/terms
