@@ -77,13 +77,19 @@ export const barButtons = (items, current, pick, news = {}) => items.map(([id, l
     news[id] > 0 && h("i", { class: "badge", "aria-label": `${news[id]} new` }, String(news[id]))));
 
 let timer;
-export function toast(text, lasting = false) {
+// A small pop-up. `done` says that an action was completed, `toast` says anything else, such as why it was not.
+export function toast(text, lasting = false, mark = null) {
   const el = document.getElementById("toast");
   clearTimeout(timer);
-  el.textContent = text;
+  el.replaceChildren(...[mark && icon(mark), text].filter(Boolean));
   el.hidden = !text;
+  // An open window lies above the page, so there the pop-up has to go into the same layer.
+  if (el.matches(":popover-open")) el.hidePopover();
+  if (text && document.querySelector("dialog[open]")) { el.popover = "manual"; el.showPopover(); } else el.removeAttribute("popover");
   if (text && !lasting) timer = setTimeout(() => { el.hidden = true; }, 5000);
 }
+
+export const done = (text) => toast(text, false, "check");
 
 // A small window over the page, so people keep the place they came from.
 export function popup(title, content, { wide = false } = {}) {
