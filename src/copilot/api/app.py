@@ -541,6 +541,10 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     def all_messages():
         return building.messages()
 
+    @staff.get("/building/readings")
+    def all_readings():
+        return building.each("rooms", engineer.live)
+
     @staff.get("/building/sensors")
     def all_sensors():
         return building.each("sensors", engineer.points)

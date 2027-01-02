@@ -134,3 +134,15 @@ def test_every_step_that_names_a_page_names_one_that_exists(policy):
         for text in (*k.steps, *(k.board.steps if k.board else ())):
             for name in re.findall(r"the page (\w+)", text):
                 assert f'"{name}"' in script, (name, text)
+
+
+def test_live_readings_have_their_unit_and_a_lost_sensor_has_no_number(home, clock):
+    building, stores = home
+    rooms = {r["zone_label"]: r for r in engineer.live(building.homes["flat-101"].service)}
+    t = next(x for x in rooms["Living room"]["sensors"] if x["quantity"] == "air_temperature")
+    assert (t["value"], t["unit"]) == (24.0, "°C")
+    assert rooms["Living room"]["dew_point"] == 12.9                 # 24 °C and 50%, by the Magnus formula
+    clock.now_s += 60
+    stores["flat-101"].beat()
+    rooms = {r["zone_label"]: r for r in engineer.live(building.homes["flat-101"].service)}
+    assert all(x["value"] is None for x in rooms["Living room"]["sensors"]) and rooms["Living room"]["dew_point"] is None

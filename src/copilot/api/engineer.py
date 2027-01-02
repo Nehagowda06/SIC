@@ -12,6 +12,7 @@ import statistics
 import time
 from datetime import datetime, timedelta
 
+from copilot.policy.climate import dew_point_c
 from copilot.policy.needs import NO_HELP
 from copilot.sensors import registry
 from copilot.sensors.network import what_it_said
@@ -102,6 +103,23 @@ def names(service: Service, of: str | None = None) -> list[str]:
             *((m.microphone_id, [m.label]) for m in inv.microphones),
             *((c.channel_id, [d.model]) for d in inv.devices for c in d.channels)]
     return list(dict.fromkeys(name for id_, found in here if of in (None, id_) for name in found))
+
+
+LIVE = ("channel_id", "quantity", "label", "unit", "decimals", "accuracy", "value", "state_label", "status", "reason", "flags", "certainty", "age_s", "hazard")
+
+
+def live(service: Service) -> list[dict]:
+    """The newest value of every sensor, room by room, as an instrument panel shows it. Cheap enough to ask for every few seconds."""
+    with service.open() as s:
+        running = service.edge(s).running
+    now, rooms = service.state(), []
+    for z in now["zones"]:
+        here = [c for c in now["channels"] if c["zone_id"] == z["zone_id"] and not c.get("private") and c["quantity"] != "air_unit_point"]
+        known = {c["quantity"]: c["value"] for c in here if running and c["value"] is not None and c["certainty"] != "unsure"}
+        dew = dew_point_c(known["air_temperature"], known["relative_humidity"]) if {"air_temperature", "relative_humidity"} <= known.keys() else None
+        rooms.append({"zone_label": z["label"], "dew_point": None if dew is None else round(dew, 1), "set_c": (now["climate"].get(z["zone_id"]) or {}).get("target_c"),
+                      "sensors": [{k: c[k] for k in LIVE} | ({} if running else {"value": None, "state_label": None, "status": "silent"}) for c in here]})
+    return [r for r in rooms if r["sensors"]]
 
 
 def points(service: Service) -> list[dict]:
