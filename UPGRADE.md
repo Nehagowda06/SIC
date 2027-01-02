@@ -24,6 +24,7 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | **Done 2027-01-01.** Nothing false was shown, but 78.7% of the investigations kept the words of the model, and the goal was 80%. 7 of 34 new trick sentences got through at first. It needs a second model, Qwen3.5-2B |
 | 13 | Control that plans ahead (MPC), in a simulator only | 5, 7 | **Done 2027-01-02.** 4 of 6 goals met. Running cost was 17.0% below today's Auto, but **4.1% above the control that the simulated buildings come with, and the goal was 13% below it.** The test also showed a dangerous mistake, which is fixed. Refused for real equipment |
 | 14 | All KPIs of section 6 in `config/kpis.yaml` and `KPIS.md` | 12 | **Done 2027-01-02.** 65 KPIs, and 37 of 50 goals met. The numbers are read from the saved results. They are not on the dashboard, as the team decided |
+| 15 | The copilot in real incidents, rebuilt in simulated homes ([INCIDENTS.md](INCIDENTS.md)) | 14 | **Done 2027-01-02.** 17 incidents in 18 cases, 80 questions, and 360 messages worded by another model. It showed 17 answers that left out a warning. Repaired. On messages it had never seen, 76 of 103 got the right steps, 19 only the number to call |
 
 ## 2. Audit: what the system could do before, and now
 
@@ -148,7 +149,7 @@ edge process ─► readings, flags ─► faults (engineer.py) ─► caretaker
 
 ## 6. KPIs of this phase
 
-**All of them stand in [KPIS.md](KPIS.md#the-smart-building-phase):** 65 KPIs in 13 parts, each with its meaning, how it is measured, what was possible before, the goal and the result. 50 had a goal and a result, and **37 of these goals are met.** 7 have a result and no goal, and 8 have no result at all, with the reason.
+**All of them stand in [KPIS.md](KPIS.md#the-smart-building-phase):** 69 KPIs in 14 parts, each with its meaning, how it is measured, what was possible before, the goal and the result. 50 had a goal and a result, and **37 of these goals are met.** 11 have a result and no goal, and 8 have no result at all, with the reason.
 
 - **The registry is `config/kpis.yaml`.** For each result it names the file in `results/` and the place in it. `python -m eval.registry` reads them and writes `KPIS.md`, so no result is typed by hand, and a goal counts as met only if the saved number meets it. A test fails when the pages and the saved results differ.
 - **What the brief asks for** is a table of its own at the end of `KPIS.md`: 16 wishes, the KPIs that answer each, and what they do not cover.
