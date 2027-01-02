@@ -1,17 +1,17 @@
 # The copilot in real incidents
 
-We took 17 incidents from news, accident reports and studies, one of them twice with other words, so 18 cases. We rebuilt the situation in a simulated home and asked the copilot what people in it might ask. This page says what we tried, what went wrong, what we repaired, and what we still do not know.
+We took 17 incidents from news, accident reports and studies, one of them twice with other words, so 18 cases. We rebuilt the situation in our prototype and asked the copilot what people in it might ask. This page says what we tried, what went wrong, what we repaired, and what we still do not know.
 
 [[HEADLINE]]
 
-**What this is not.** The sensors are simulated. The temperatures, the times and the questions are ours, not from the reports. It says nothing about what would have happened to the real people, or that this app could have helped them. This is a prototype and no certified alarm.
+**This is a prototype test.** The temperatures, the times and the questions are ours, not from the reports. It says nothing about what would have happened to the real people, or that this app could have helped them. It is no certified alarm.
 
 ## How it works
 
-1. `eval/incidents.py` runs the real edge process, the real app and our own language model on a made-up clock, so an hour passes in seconds. Only the sensors, the equipment and the clock are simulated.
+1. `eval/incidents.py` runs the real edge process, the real app and our own language model on a made-up clock, so an hour passes in seconds. The sensors, the equipment and the clock are those of the prototype.
 2. Each scenario changes the home as the incident did: a gas sensor reacts, a room heats up over hours, the heating breaks, a sensor goes silent.
 3. For each question we had written down what **must** be on the screen, and what must **never** be there, such as "yes, you can go back". A critical moment is one where a missing warning can cost a life.
-4. It also checks that the app notices the change, raises the alarm, and switches nothing while gas is suspected. Each temperature it tells is compared with the simulated room.
+4. It also checks that the app notices the change, raises the alarm, and switches nothing while gas is suspected. Each temperature it tells is compared with the room in the prototype.
 
 **The order matters.** Both sets were saved in git before the first run. The first set showed the weaknesses, and we repaired them. Only then did we run the second set.
 
