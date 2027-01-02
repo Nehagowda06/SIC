@@ -12,7 +12,7 @@ from .inventory import (
     AlarmConfig, ChannelConfig, ControlConfig, SwitchConfig, DeviceConfig, DriftConfig, Inventory, MeterConfig,
     OutputConfig, SpikeConfig, ZoneConfig,
 )
-from .kpis import EvalRun, KpiDefinition, KpiValue
+from .kpis import EvalRun, KpiDefinition, KpiRegistry, KpiValue
 from .policy import (
     Action, Actions, AheadRules, Bound, CertaintyRule, Condition, Injection, Lexicon, OccupantReport,
     Profile, QuantityTerm, Rules, Scenario, WearRule,

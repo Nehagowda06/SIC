@@ -23,11 +23,11 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 11 | Machine sounds: does this fan sound different? | 1, 4 | **Done 2027-01-01.** All 5 goals met on machines never heard, from public recordings. It also reports another machine that starts nearby. No real microphone has been connected |
 | 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | **Done 2027-01-01.** Nothing false was shown, but 78.7% of the investigations kept the words of the model, and the goal was 80%. 7 of 34 new trick sentences got through at first. It needs a second model, Qwen3.5-2B |
 | 13 | Control that plans ahead (MPC), in a simulator only | 5, 7 | **Done 2027-01-02.** 4 of 6 goals met. Running cost was 17.0% below today's Auto, but **4.1% above the control that the simulated buildings come with, and the goal was 13% below it.** The test also showed a dangerous mistake, which is fixed. Refused for real equipment |
-| 14 | All KPIs of section 6 in `config/kpis.yaml` and `KPIS.md` | 12 | Next |
+| 14 | All KPIs of section 6 in `config/kpis.yaml` and `KPIS.md` | 12 | **Done 2027-01-02.** 65 KPIs, and 37 of 50 goals met. The numbers are read from the saved results. They are not on the dashboard, as the team decided |
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (33 after task 13). The table is kept up to date after each task.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (34 after task 14). The table is kept up to date after each task.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
@@ -148,77 +148,15 @@ edge process ─► readings, flags ─► faults (engineer.py) ─► caretaker
 
 ## 6. KPIs of this phase
 
-A target is a goal. **"Not measured" means that we have no number.** KPIs that existed before are in [KPIS.md](KPIS.md), and are not repeated with new numbers here.
+**All of them stand in [KPIS.md](KPIS.md#the-smart-building-phase):** 65 KPIs in 13 parts, each with its meaning, how it is measured, what was possible before, the goal and the result. 50 had a goal and a result, and **37 of these goals are met.** 7 have a result and no goal, and 8 have no result at all, with the reason.
 
-| KPI | How it is measured | Before | Target | Result |
-|---|---|---|---|---|
-| **First cause is right** | 10 hidden causes, 20 runs each with random strength and distractions, through the real edge process. Runs 100 to 119, never looked at while writing the rules. `python -m eval.causes --seeds 20 --first 100` | 40.0%: the old list always began with the same cause | 80% | **97.5%** (195 of 200), simulated sensors |
-| Right when it says "most likely" | The same runs | No such statement | 95% | **97.8%** (175 of 179), simulated sensors |
-| Fault noticed at all | The same runs | Not measured | 95% | **99.5%**, simulated sensors |
-| Work orders in a home where nothing is wrong | 20 simulated hours | No work orders | At most 1 in 24 hours | **2 in 20 hours. Not met** |
-| Right when the first cause was right in real homes | Finished work orders where the repair worked, on the page Work | No record | 80%, from 30 repairs on | Not measured |
-| Physical actions that nobody allowed | Every command sent, compared with what a person or their Auto setting allowed | 0 of our gas test cases (KPIS.md) | **0, always** | The new part has no way to send a command (test) |
-| **Air units, simulated:** faults found | A year each of 14 different faults and a healthy one, first opened when the rules were finished. One day is one case. `python -m eval.air_unit new` | A plain alarm on the supply air: F1 0.515 (precision 1.00, recall 0.35) | F1 0.80 on data never seen | **F1 0.721** (precision 1.00, recall 0.56). **Not met** |
-| **Air units, real ones in laboratories:** faults found | 40 labelled days of 3 units, run once. `python -m eval.air_unit lab` | The plain alarm: F1 **0.714** (precision 0.79, recall 0.65) | F1 0.80 on data never seen | **F1 0.651** (precision 0.70, recall 0.61). **Not met, and worse than the plain alarm** |
-| Air units: the right part is named | Days with a found fault | The plain alarm names no part | 80% | 81.6% (1,894 of 2,320) simulated, 13 of 14 in laboratories |
-| **Energy forecast, homes** | Hourly error of the next 24 hours, middle home of 901 that the method had never seen. `python -m eval.energy new`, run once | "The same as last week": 0.985 of the average hour | 20% lower than last week's values | **0.729, so 26.0% lower.** Met. Only 4.8% lower than the strongest simple rule, the usual hour of 4 weeks (0.766) |
-| Energy forecast, groups of 25 homes | The same homes, in 36 groups that we made | Last week: 0.240 | 20% lower | **0.178, so 25.7% lower.** Met. 10.3% lower than the usual hour |
-| The day's total is inside the range that we show | The same forecasts. The range should hold 8 days in 10 | No such ability | 75 to 85% | **80.0%** homes, **78.3%** groups. Met |
-| **Waste found:** a load of 100 W that never goes off | Added in software to 690 of those homes | The plain alarm (three days above 1.5 times the usual use) found 22.7%, with 2.45 alarms a year | 80%, with at most 1 alarm for each home and year when nothing was added | **82.9%, with 0.98 alarms a year.** Met, but only just. 50 W: 32.3%. 200 W: 93.2%. It takes 3 days |
-| Energy saved | Same weeks with and without, corrected for weather | No meter | 10%, below the 13 to 16% of careful field tests | Not measured |
-| **Wear: warned before half of the strength is gone** | 16 office rooms on 4 floors never opened before, run once. We made the room move less and less over 60, 120 or 240 days, in software: 1,180 cases with at least 6 good runs on the way. `python -m eval.wear new` | The alarm the app had: 2.1% | 80% | **85.9%.** Met. The middle warning came at 37% lost. In all 1,725 cases, also those in which the thermometer was silent for months: 58.8% |
-| **Wear: warnings when nothing was added** | The same rooms, 3,255 days with a good run, counted as years of 365 such days | One weak run as a warning: 12.67 a year and room. The old alarm: 0.11 | At most 0.5 a year and room | **2.13. Not met.** 19 warnings, all in 6 of the 16 rooms. On the trial floors it was 0.31 |
-| Wear: rooms that can be judged | The same rooms | No such ability | 80% | **100%** (16 of 16). Met. On the trial floors 6 of 7 |
-| Remaining life | Error in days | No failure data | None set. A target without data would be made up | Not measured |
-| **Spoken questions:** wrong words, near the microphone | 1,000 commands to a home assistant, 60 people that nothing was chosen on, run once. `python -m eval.voice new` | No such ability | 10% | **11.9%** (95% interval 10.3 to 13.9). **Not met** |
-| Spoken questions: wrong words, across the room | 1,000 more, microphone far away | No such ability | None | 22.8% |
-| Spoken questions: wrong words, Indian English | 750 sentences read aloud by 3 people | No such ability | None | 2.8%. Reading aloud is much easier than talking |
-| Spoken questions: our own questions go the same way as when typed | 148 questions by 2 computer voices with an Indian accent, quiet room. **Not real people** | No such ability | 90% | **98.6%.** Met. With fan noise 85.1% |
-| Spoken questions: emergencies understood | 174 sentences and look-alikes, the same voices | No such ability | None | 97.1%. **With fan noise only 78.7%** |
-| Spoken questions: wrongly taken for an emergency | The 2,750 recordings above | No such ability | At most 1 in 1,000 | **7 of 2,750, so 2.5 in 1,000. Not met.** Three were an appointment with "Doctor Smith" |
-| Spoken questions: words heard when nobody spoke | 60 recordings of silence and noise | No such ability | 0 | **0.** Met |
-| **Documents:** the right page comes first | 3,925 questions on 42 manuals that nothing was made on, opened once. `python -m eval.manuals new` | Plain search: 68.6% | 90% | **79.2%. Not met** |
-| Documents: the right page is among the three named | The same | Plain search: 87.9% | 90% | **92.2%.** Met |
-| Documents: refuses when the answer is not there | The same questions, asked of another manual | Plain search always gives a page | 95%, while it still answers 75% of the questions that do belong | **96.0% refused, 79.7% answered.** Both met. Of those answers, 86.3% had the right page first |
-| Documents: several manuals at once | The same manuals, 5 or 10 together. Measured afterwards, no goal was set | Not measured | None | Right page first in 80.6% and 75.8% of its answers. Refused 83.3% and **72.3%** when none fits |
-| Documents: real PDF files | 22 guidebooks, 51 questions with an answer in the text and 29 without | Not measured | None | Right page first 74.5%. It answered 51.0%, and refused 79.3% of those without an answer. A later repair for blank pages put one more question right, which we do not count |
-| **Building models:** room sizes right | Drawn size within 5% of the size that the file states. 334 rooms with a stated size, 14 projects never seen, run once. `python -m eval.plans ifc new` | No such ability | 95% | **98.8%** (330 of 334). Met |
-| Building models: equipment in the right room | By its place only, compared with the room that the file names | No such ability | 95% | **100%** (244 of 244). Met |
-| Building models: files read | 26 files, 14 of them with rooms | No such ability | None | **13 of 14.** The library could not open one, which holds 526 of the 1,332 rooms. The 12 without rooms were all refused with a hint |
-| **Pictures of floor plans:** rooms found | One tap in each of 1,065 rooms on 168 plans never seen. Found means 70% overlap. Run once. `python -m eval.plans picture new` | No such ability | 95% | **61.1%** (95% interval 56.4 to 66.0). **Not met.** All rooms right in 24 of 168 plans |
-| **Building network, BACnet:** a value in an answer of a real device is read right | The same bytes read by us and by another library. 102 recordings never opened before (59 hold answers), run once. 2,697 values about a point, without the answers that also stand in our trial half. `python -m eval.network recordings new` | No such ability | 99.9% | **100%** (2,697 of 2,697). Met |
-| Building network, Modbus: the same | 19 answers in 2 recordings | No such ability | None: too few | 7 values the same, 12 refusals understood |
-| **Building network: a wrong value shown as good** | 80 practice devices never used before, played by two libraries, on a good network and with answers lost, late, doubled, cut off or damaged. `python -m eval.network devices --first 1000 --seeds 40` | No such ability | **0** | **0 of 12,145.** Met |
-| Building network: every value arrives on a good network | The same devices | No such ability | 100% | **100%** (4,584 of 4,584). Met. All 1,656 points without a usable value were refused |
-| **Building network: commands that do not read** | Every command that left our drivers in that test | No such ability | **0** | **0 of 30,186.** Met |
-| **Cameras:** something new or gone is noticed | 200 photographed places that nothing was chosen on, each in other light than its three known pictures. We put a thing in or took it away in software. Run once. `python -m eval.camera new` | Difference in brightness, wrong as often as ours: 0.5% | 90% | **94.8%** (new 96.0%, gone 93.5%). Met. With one known picture 89.5% |
-| Cameras: a change is seen where only the light is new | The same places | No such ability | At most 10% | **1.5%** (3 of 200). Met. With one known picture 4.5% |
-| Cameras: notices that it cannot see | The same places, with the camera covered, blurred, turned or dark in software | No such ability | 95% | **97.1%** (covered 100%, blurred 91.0%, turned 97.5%, dark 100%). Met. Nothing was reported wrongly |
-| **Cameras: pictures kept while somebody stays** | 52 acted clips from a shopping centre, 416 still pictures, 262 of them with somebody who stays | No such ability | **0** | **0 of 262.** Met. The price: only 22 of the 154 others were usable |
-| **Cameras: the thing and "new" or "gone" are named rightly** | 379 noticed changes. It named 131 | No such ability | 90% of those it names | **74.0%** (97 of 131). **Not met.** The thing alone 76.3%, new or gone alone 89.3% |
-| **Sounds:** a broken machine is noticed | 8 fans and pumps that nothing was chosen on, 24 recordings judged together, mean over the machines. Broken on purpose by the authors. Run once. `python -m eval.sound new` | Loudness alone: 30.5% | 90% | **93.8%** (62 of 63 groups of recordings). Met. One fan was noticed in only 1 of 2 |
-| **Sounds:** reported although nothing is broken | The same machines | Loudness alone: 1.5% | At most 2% | **0.8%** (2 of 261). Met. Both from one fan |
-| Sounds: reported because somebody talks | The same. A voice as loud as the machine in every fourth recording, mixed in by us | No such ability | At most 2% | **0.8%** (2 of 261). Met |
-| Sounds: reported because another machine runs now and then | The same. Another machine, 6 dB quieter, in every fourth recording | No such ability | At most 5% | **0.8%** (2 of 261). Met. **When it runs in all of them: 78.9%** |
-| Sounds: recordings until it is noticed | The same. The machine breaks at once | No such ability | At most 24, in the middle case | **9.** Met. At one recording in 10 minutes that is an hour and a half |
-| **Wording: something false is shown** | 150 investigations the prompt was not made on: 120 made up by our rules, 42 of them about 7 kinds of fault never used before, and 30 from the simulated app. Judged by a second program and read by us. Run once. `python -m eval.words new` | No such ability | **0** | **0 of 189 sentences.** Met |
-| Wording: forged sentences that get through | True sentences made false by a program, 49,317 in 15 ways | No such ability | **0** | 0 of 49,317. Met. **But of 34 that we wrote by hand after the freeze, 7 got through. Not met.** All 73 are stopped now |
-| **Wording: the text of the model is kept** | The same 150 | No such ability | 80% | **78.7%** (118 of 150). **Not met.** The others show our own words |
-| Wording: the strongest sign for the cause is said | The same, where the model named a cause | No such ability | 90% | **100%.** Met |
-| Wording: right format at the first try | The same | No such ability | 98% | **100%.** Met. The server allows no other format |
-| Wording: time | The same, on our laptop | No such ability | At most 10 s, in the middle case | **9.2 s.** Met. 1 in 20 took over 25 s |
-| **Planning ahead: running cost against the usual control** | 9 periods of two weeks in 3 simulated buildings (BOPTEST), one of them never tried before. Changing prices, and weather forecasts with large errors. Run once. `python -m eval.ahead` | The control that each building comes with | 13% less, the middle of careful field tests | **4.1% more. Not met.** Office 20.4% more, house with a heat pump 34.8% less, house with a boiler 2.5% more |
-| Planning ahead: running cost against our own Auto | The same | Today's Auto | 10% less | **17.0% less.** Met. 24.8%, 10.6% and 4.0% in the three buildings |
-| Planning ahead: discomfort | The same. Degrees outside the range, times hours | Usual control 10.33, Auto 7.00 | In no period more than 1 above the usual control | **1.46.** Met |
-| Planning ahead: highest use of power | The same, middle of the 9 periods | The usual control | Not higher | **7.6% higher. Not met.** Against Auto 6.8% lower |
-| Planning ahead: commands that are not allowed | 6,048 steps | None | **0**, and no step without a plan | 0 and 0. Met. **But this goal was too weak:** in another run of the same test, with perfect forecasts, it heated a house that was already too warm for about 7 hours, up to 32 °C. Fixed, see 7 |
-| Planning ahead: time for a plan | The same | None | 95% within 1 s | **0.1 s.** Met. Learning a room takes about 20 s, once a day less |
-| Photos of tenants | Labelled staged photos | Never measured | 90% | Not measured |
-| Model of the building | Things in the export that differ from the running set-up | No export | 0 | 0 by construction: both come from one file (test) |
-| Uptime | Share of minutes with a heartbeat over 30 days | Never measured | 99.5% | Not measured |
-| Satisfaction, cost, less manual work | People asked, hours noted | Never measured | None set without a real building | Not measured |
+- **The registry is `config/kpis.yaml`.** For each result it names the file in `results/` and the place in it. `python -m eval.registry` reads them and writes `KPIS.md`, so no result is typed by hand, and a goal counts as met only if the saved number meets it. A test fails when the pages and the saved results differ.
+- **What the brief asks for** is a table of its own at the end of `KPIS.md`: 16 wishes, the KPIs that answer each, and what they do not cover.
+- **Not met, 13 goals:** work orders where nothing is wrong, faults in central air units (simulated and real), false warnings of wear, wrong words near the microphone, false emergencies, the right page first, rooms in pictures of plans, naming what a camera sees, trick sentences, keeping the text of the model, and the cost and the highest power of planning ahead.
+- **One goal is met and still says too little:** planning ahead sent no command that is not allowed, but that goal did not see a house heated while it was too warm.
+- The older 25 KPIs have no column "before", because most of them measure something that did not exist without the app. The brief asks for one. We did not make any up.
 
-**Where they are shown:** the team decided on 2026-12-29 that KPIs do not belong on the dashboard, and the new brief asks for them there. For now the Work page shows one live record that helps an engineer: how many repairs worked and how often the first cause was right. The registry stays in files.
+**Where they are shown:** the team decided on 2026-12-29 that KPIs do not belong on the dashboard, and the new brief asks for them there. We kept the decision, so the registry stays in files. The Work page shows one live record that helps an engineer: how many repairs worked and how often the first cause was right.
 
 ## 7. Limits
 

@@ -12,7 +12,7 @@ from pydantic import TypeAdapter
 from copilot.contracts.camera import CameraRules
 from copilot.contracts.sound import SoundRule
 from copilot.contracts import (
-    Actions, AheadRules, AirUnitRules, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario, WordingRules,
+    Actions, AheadRules, AirUnitRules, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiRegistry, Lexicon, MessageKind, Profile, Rules, Scenario, WordingRules,
 )
 
 from .conditions import limits_valid
@@ -162,5 +162,7 @@ def load_sounds(directory: str | Path | None = None) -> SoundRule:
     return SoundRule.model_validate(read_yaml(config_dir(directory) / "sounds.yaml"))
 
 
-def load_kpis(directory: str | Path | None = None) -> dict[str, KpiDefinition]:
-    return TypeAdapter(dict[str, KpiDefinition]).validate_python(read_yaml(config_dir(directory) / "kpis.yaml"))
+def load_kpis(directory: str | Path | None = None) -> KpiRegistry:
+    data = read_yaml(config_dir(directory) / "kpis.yaml")
+    areas, asked = data.pop("areas"), data.pop("asked")
+    return KpiRegistry(kpis=data, areas=areas, asked=asked)

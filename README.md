@@ -232,6 +232,8 @@ The MQ-2 needs 48 hours of power once before its alarm counts.
 | Sensor data completeness | 99.1% on the weakest sensor | ✅ |
 | Time outside the preferred range | living.temp 31.7%, living.rh 0%, bedroom.temp 41.3%, bedroom.rh 4.8% | No goal |
 | Reading level | Grade 3.4 on average, 77.8% at grade 6 or below | ✅ |
+
+**65 more KPIs about the smart building phase, 37 of 50 goals met:** [KPIS.md](KPIS.md#the-smart-building-phase).
 <!-- KPI:END -->
 
 **Why the numbers drop with hidden faults:** in those tests we made every sensor lie on purpose. Nobody can then know the right number, so it matters that the app gives a warning.
