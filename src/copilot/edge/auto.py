@@ -17,6 +17,7 @@ from copilot.policy.needs import SWITCH_HELPS, enough, liked
 
 DOUBT = "Auto waits: I am not sure enough about the reading here."
 STOPPED = "Auto stopped: the room did not follow, and the sensor may be wrong."
+TOO_HOT_FOR_FAN = "Auto keeps the fan off: in heat like this it does not cool people."
 NOTHING = "Auto waits: there is no good reading here."
 WORDS = {("air_temperature", "above"): "warmer", ("air_temperature", "below"): "colder", ("relative_humidity", "above"): "more humid",
          ("relative_humidity", "below"): "drier", ("co2", "above"): "higher in CO₂"}
@@ -93,7 +94,11 @@ class Auto:
         goal = min(c.max_c, max(c.min_c, enough("air_temperature", side, profile)))
         return round(round((goal - c.min_c) / c.step_c) * c.step_c + c.min_c, 2), why
 
-    def switch(self, w: SwitchConfig, reading: Reading, profile: Profile) -> tuple[bool, str | None]:
+    def switch(self, w: SwitchConfig, reading: Reading, profile: Profile, fan_up_to: float | None = None) -> tuple[bool, str | None]:
+        """`fan_up_to`: above this temperature a fan warms people instead of cooling them."""
         quantity, side = SWITCH_HELPS[w.kind]
+        best = reading.value if reading.value is not None else reading.high
+        if w.kind == "fan" and fan_up_to is not None and best is not None and best > fan_up_to:
+            return False, TOO_HOT_FOR_FAN
         now, why = self._side(w.switch_id, quantity, [side], reading, profile)
         return now is not None, why
