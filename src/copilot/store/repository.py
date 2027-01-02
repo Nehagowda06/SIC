@@ -303,6 +303,11 @@ class Store:
                               (since_utc,)).fetchone()
         return row[0]
 
+    def recent_gas(self, since_utc: str) -> bool:
+        """A gas alert ended, or a person reported a smell that nobody has closed, since then."""
+        row = self.db.execute("SELECT 1 FROM alerts WHERE kind = 'GAS_RESPONSE_ELEVATED' AND (state = 'active' OR cleared_utc >= ?)", (since_utc,)).fetchone()
+        return row is not None or self.open_smell_report(since_utc) is not None
+
     def messages(self, limit: int = 100, *, private: bool) -> list[dict]:
         """Newest first. `private` adds the notes staff wrote for themselves."""
         found = [dict(r) for r in self.db.execute("SELECT * FROM messages ORDER BY id DESC LIMIT ?", (limit,))]

@@ -12,6 +12,9 @@ from copilot.policy import Policy
 from .base import LLMRequest, RawResult
 
 
+MOST = 16            # statements in one answer (contracts/claims.py)
+
+
 class TemplateProvider:
     name = "template"
     trained = False
@@ -22,7 +25,12 @@ class TemplateProvider:
         self._policy = policy
 
     def generate(self, request: LLMRequest) -> RawResult:
-        claims = [*self._facts(request.pack), *self._advice(request.pack)][:16]
+        facts, advice = list(self._facts(request.pack)), list(self._advice(request.pack))
+        # With several rooms the readings alone can fill an answer. Then the trends go first, and never the advice.
+        room = MOST - len(advice)
+        if len(facts) > room:
+            facts = [c for c in facts if c.type != "trend"]
+        claims = [*facts[:room], *advice]
         return RawResult(text=CopilotResponse(claims=claims).model_dump_json(), model="template-1")
 
     def _claim(self, item: EvidenceItem, type_: str, **kw) -> Claim:

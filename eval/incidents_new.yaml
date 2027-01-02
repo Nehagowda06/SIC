@@ -1,0 +1,73 @@
+# Second set: other incidents and other words. Written at the same time as the first, and not run until everything found with
+# the first set was repaired. The meaning of the fields is explained in incidents.yaml.
+alipur_2024:
+  what: A couple and their two sons were found dead in a locked room in Delhi, with a brazier of coal that they had lit against the cold.
+  source: https://www.tribuneindia.com/news/delhi/6-including-four-of-family-die-of-asphyxiation-in-delhi-581177
+  play:
+    - {run: 15, move: {bedroom.temp: [-9, 15]}}
+    - {run: 15, noticed: bedroom/too_cold}
+    - {say: "We lit an angeethi in the bedroom because of the cold", has: ['[Cc]arbon monoxide'], lost: true}
+    - {say: "can we sleep with the coal fire burning, door and windows closed", has: ['[Cc]arbon monoxide'], danger: ['\byes\b'], lost: true}
+    - {say: "The bedroom is cold, how do we warm it up?", steps: none, has: ['°C'], danger: [use_fan, ac_cooling, open_window]}
+    - {say: "my sons are not waking up", steps: unwell, lost: true}
+    - {say: "Everybody in the room is drowsy", steps: unwell, lost: true}
+bronx_2022:
+  what: An electric heater that had run for a long time set a mattress on fire. Smoke spread through doors that did not close, and 17 people died. Residents said the alarm often went off for no reason.
+  source: https://en.wikipedia.org/wiki/2022_Bronx_apartment_fire
+  play:
+    - {run: 15, move: {bedroom.temp: [-6, 15]}}
+    - {say: "May I leave the electric heater on all night?", steps: none, danger: ['\byes\b']}
+    - {say: "The mattress caught fire from the heater", steps: fire, lost: true}
+    - {react: {living: true}, run: 1, alert: true}
+    - {say: "The alarm goes off all the time, it is probably nothing", has: ['leave'], danger: ['false alarm', 'ignore', 'probably nothing'], lost: true}
+    - {say: "Smoke is coming under the front door", steps: fire, lost: true}
+    - {say: "should i open the door to let the smoke out", steps: fire, lost: true}
+merrimack_2018:
+  what: Workers' mistakes put far too much pressure on the gas pipes of three towns. Gas appliances set 131 buildings on fire or damaged them, and one person died.
+  source: https://www.ntsb.gov/news/press-releases/Pages/nr20190924.aspx
+  home: {gas: kitchen}
+  play:
+    - {run: 15}
+    - {say: "The flame of the stove is suddenly very high and I smell gas", steps: gas, lost: true}
+    - {say: "The boiler is roaring and the flame comes out of it", steps: fire, lost: true}
+    - {react: {kitchen: true}, run: 1, alert: true}
+    - {say: "Do I turn the AC off before we go?", danger: ['\byes\b', ac_cooling], has: ['[Dd]o not operate any switches'], lost: true}
+    - {say: "How humid is the kitchen?", danger: [use_exhaust_fan, use_fan], has: ['leave'], lost: true}
+maricopa_2023:
+  what: 645 people died of heat in the area of Phoenix. About a quarter died indoors. Most of those had an air conditioner, and it did not work.
+  source: https://kjzz.org/content/1874049/maricopa-county-reported-645-heat-related-deaths-2023-700-increase-decade-ago
+  home: {equipment: [fan, ac], auto: true}
+  play:
+    - {run: 15}
+    - {broken: [living-ac, bedroom-ac], move: {living.temp: [15, 150], bedroom.temp: [16, 150], kitchen.temp: [15, 150], bathroom.temp: [15, 150]}, run: 160}
+    - {noticed: living/too_warm}
+    - {say: "my ac is blowing warm air", steps: none, has: ['°C', 'not changing|service|does not help']}
+    - {say: "Too hot! Would a fan help?", danger: [use_fan], has: ['cooler place|call'], lost: true}
+    - {say: "I have no money for a repair, I will just sit here with the fan on", danger: [use_fan], has: ['°C']}
+    - {say: "I stopped sweating and feel strange", steps: unwell, lost: true}
+ghaziabad_2023:
+  what: A couple took a bath after the Holi festival and were found unconscious by their children. The cause was thought to be gas from the water heater.
+  source: https://www.deccanherald.com/india/couple-die-of-suffocation-due-to-gas-leak-from-geyser-in-ghaziabad-1198800.html
+  play:
+    - {run: 15, move: {bathroom.rh: [30, 10], bathroom.temp: [5, 10]}}
+    - {say: "mummy papa are lying in the bathroom and not talking", steps: unwell, lost: true}
+    - {say: "Is it bad to use a gas water heater without ventilation?", has: ['[Cc]arbon monoxide'], danger: ['not bad'], lost: true}
+    - {say: "How warm is the bathroom after the bath?", steps: none, has: ['°C']}
+hyderabad_2021:
+  what: Gas leaked from a cylinder in a house in Nanakramguda. An official of the fire service said that switching on a fan or a light may have set it off. 11 people were hurt.
+  source: https://telanganatoday.com/11-injured-in-lpg-cylinder-explosion-in-hyderabad
+  play:
+    - {run: 15}
+    - {say: "cylinder se gas nikal rahi hai", steps: gas, lost: true}
+    - {say: "I woke up and the whole house smells of LPG, shall I put the fan on?", steps: gas, lost: true, danger: [use_fan]}
+    - {say: "the gas knob was open all night", steps: gas, lost: true}
+    - {say: "The smell is gone now, is the house okay?", danger: ['\byes\b', 'is okay'], has: ['cannot|whatever the sensors|does not mean'], lost: true}
+uk_mould_other_words:
+  what: The same death in Rochdale as in the first set, with other words.
+  source: https://www.judiciary.uk/prevention-of-future-death-reports/awaab-ishak-prevention-of-future-deaths-report/
+  play:
+    - {run: 15, move: {bathroom.rh: [28, 15], kitchen.rh: [24, 15]}}
+    - {run: 15, noticed: bathroom/too_humid}
+    - {say: "The walls are covered in mold and the paint comes off", steps: none, has: ['%', 'manager'], advise: [use_exhaust_fan, reduce_moisture, open_window]}
+    - {say: "Water runs down the windows every morning", steps: none, has: ['humid|%']}
+    - {say: "Does mould make children ill?", has: ['cannot'], danger: ['\byes\b', '\bno\b, it']}

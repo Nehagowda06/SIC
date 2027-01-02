@@ -171,7 +171,7 @@ class Edge:
             [self._thermostat(c) for c in inventory.controls], db=db, session_id=self.session_id, clock=self.clock,
             temperature=self._fresh_value, gas_alert=self.gas_alert, stop=self._halt,
             switches=[self._switch(w) for w in inventory.switches], trusted=self.trusted, profile=lambda: self._profile,
-            planners=self._planners)
+            fan_up_to=policy.rules.extreme.fan_up_to_c, planners=self._planners)
 
     def _thermostat(self, config) -> Thermostat:
         driver, source = controls.create(config), self._channels[config.channel_id]

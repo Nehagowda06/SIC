@@ -170,13 +170,13 @@ occupant_reports:
     actions: [use_fresh_air, open_window, use_fan]
   too_hot:
     label: You feel too hot
-    terms: [too hot, too warm, feels hot, feel hot, boiling, sweating]
+    terms: [too hot, too warm, so hot, so warm, feels hot, feel hot, boiling, sweating, sweltering, roasting, unbearable heat, in this heat]
     related: [air_temperature, relative_humidity]
     actions: [use_fan, ac_cooling, shade_windows]
     outranks_range: true
   too_cold:
     label: You feel too cold
-    terms: [too cold, feels cold, feel cold, chilly, freezing]
+    terms: [too cold, so cold, feels cold, feel cold, chilly, freezing]
     related: [air_temperature]
     actions: [use_heater]
     outranks_range: true
@@ -185,6 +185,13 @@ occupant_reports:
     terms: [damp, clammy, muggy, sticky, too humid]
     related: [relative_humidity, air_temperature]
     actions: [ac_dry, use_dehumidifier, use_exhaust_fan, reduce_moisture]
+    outranks_range: true
+  mould:
+    # The cause is moisture, and somebody has to repair it. The text about the manager is in policy/hazard.py.
+    label: You see mould or wet walls
+    terms: [mould, mouldy, mold, moldy, mildew, fungus, wet wall, wet walls, damp wall, damp walls, damp patch, damp patches, condensation on, black spots]
+    related: [relative_humidity]
+    actions: [use_exhaust_fan, reduce_moisture, use_dehumidifier, open_window]
     outranks_range: true
   dry_air:
     label: The air feels dry
@@ -196,9 +203,12 @@ occupant_reports:
   # sentence, and forgive one letter too many or too few. Tried on tests/fixtures/emergencies.yaml.
   fire:
     label: You see fire or smoke
-    terms: [on fire, caught fire, catching fire, there's a fire, there is a fire, there is fire, fire in the, flames, full of smoke, lots of smoke, so much smoke, too much smoke, thick smoke, black smoke, smoke coming, smoke is coming, smoke comes, smoke everywhere, sparks from, is sparking, house is burning, flat is burning, building is burning, room is burning, home is burning, there is smoke, there's smoke, i see smoke, can see smoke, aag lagi, aag lag, dhuan, dhuaan, dhua, आग, धुआं, धुआँ]
-    together: [[[something, sofa, bed, curtain, curtains, wire, wires, socket, plug, stove, kitchen, pan, oven], [burning, is burning, sparking]]]
-    unless: [fireplace, fire alarm, smoke alarm, smoke detector, fire drill]
+    terms: [on fire, caught fire, catching fire, there's a fire, there is a fire, there is fire, fire in the, flames, full of smoke, lots of smoke, so much smoke, too much smoke, thick smoke, black smoke, smoke coming, smoke is coming, smoke comes, smoke everywhere, sparks from, sparks coming, sparks are coming, is sparking, in flames, blew up, smoke under, smoke in the corridor, smoke in the hallway, smoke in the stairs, smoke in the building, let the smoke out, house is burning, flat is burning, building is burning, room is burning, home is burning, there is smoke, there's smoke, i see smoke, can see smoke, aag lagi, aag lag, dhuan, dhuaan, dhua, आग, धुआं, धुआँ]
+    together:
+      - [[something, sofa, bed, mattress, pillow, carpet, curtain, curtains, clothes, wire, wires, cable, cables, socket, plug, switchboard, fuse box, stove, kitchen, pan, oven, toaster, microwave, fridge, freezer, refrigerator, ac, air conditioner, aircon, fan, heater, boiler, geyser, washing machine, dryer, tv, television, charger, battery, phone, laptop, lamp, scooter, bin, rubbish, roof, balcony],
+         [burning, sparking, sparks, smoking, smouldering, smoldering, melting, exploded, caught fire, flames]]
+      - [[flame, flames], [comes out, coming out, shooting, leaping, out of control]]
+    unless: [smoking hot, fireplace, fire alarm, smoke alarm, smoke detector, fire drill]
     unless_first: [is, are, does, do, can, could, did, was, how, which, why, will, would]
     related: [gas_response_ratio, gas_threshold_output]
     urgent: fire
@@ -208,6 +218,8 @@ occupant_reports:
     together:
       - [[smell, smells, smelled, smelling, stink, stinks, stinking, odour, odor, reeks, whiff, badboo, बदबू], [gas, lpg, propane, butane, petrol, fuel, kerosene, cylinder, smoke, smoky, burning, burnt, burned, rotten egg, rotten eggs, weird, strange, odd, chemical, chemicals, गैस]]
       - [[broken, cracked, cut, loose, open, came off], [gas pipe, gas hose, gas line, gas tap, gas knob]]
+      - [[gas, lpg, cylinder, regulator], [coming out, comes out, escaping, escapes, leaked, blowing out, nikal, nikal rahi, phat gaya]]
+      - [[gas knob, gas tap, gas stove, gas burner, burner, the gas], [left open, was open, left on, open all night, on all night]]
       - [[left, stove, burner, hob], [without a flame, no flame, flame went out]]
       - [[leak, leaks, leaking, leakage, hissing, hiss], [gas, lpg, cylinder, stove, hob, cooker, pipe, regulator]]
     unless: [no smell, does not smell, doesn't smell]
@@ -224,13 +236,32 @@ occupant_reports:
       - [[feel, feeling, felt], [sick, ill, weird, strange, shaky, confused, sleepy, drowsy, weak, numb, funny, terrible, awful]]
       - [[confused, sleepy, drowsy, shivering, weird, strange, shaky, shaking, trembling, sweating a lot], [she, he, they, everyone, everybody, mother, father, mom, mum, dad, son, daughter, baby, child, wife, husband, grandma, grandpa, grandmother, grandfather]]
       - [[fell, fallen], [she, he, mother, father, mom, mum, dad, son, daughter, baby, child, wife, husband, grandma, grandpa, grandmother, grandfather]]
+      - [[answer, answering, answers, respond, responds, react, reacting, reacts, talking, talk, speak, speaking, waking], [not, no longer, doesn't, isn't, won't, can't, stopped, never], [mother, father, mom, mum, mummy, papa, dad, son, sons, daughter, daughters, baby, child, children, kid, kids, wife, husband, brother, sister, grandma, grandpa, grandmother, grandfather, uncle, aunt, patient, patients, resident, residents, neighbour, neighbor, friend, guest, guests, people, she, he, they, everyone, everybody, someone, somebody]]
+      - [[breathing, breathes, breath], [badly, strangely, strange, fast, heavily, heavy, slowly, shallow, funny, weird, hard, noisy]]
+      - [[confused, drowsy, shivering], [mother, father, mom, mum, mummy, papa, dad, son, sons, daughter, daughters, baby, child, children, kid, kids, wife, husband, brother, sister, grandma, grandpa, grandmother, grandfather, uncle, aunt, patient, patients, resident, residents, neighbour, neighbor, friend, guest, guests, people, she, he, they, everyone, everybody, someone, somebody]]
       - [[ate, drank], [battery, bleach, pills, poison, detergent, something]]
       - [[hurt, dying, dead], [someone, somebody, she, he, i'm, i am, me, mother, father, baby, child]]
-    unless: [sick of, sick and tired, fell asleep, temperature fell, humidity fell, throat hurts]
+    unless: [sick of, sick and tired, fell asleep, temperature fell, humidity fell, throat hurts, sensor not respond, sensor not responding, sensor isn't responding, sensor does not respond, sensor doesn't respond]
     urgent: unwell
+
+  burning_fuel:
+    # Not ill yet, and nothing is on fire. But this is how whole families die of carbon monoxide (eval/incidents.yaml).
+    label: You burn fuel indoors, or want to
+    terms: [angeethi, angithi, angeethee, sigri, अंगीठी, सिगड़ी, generator inside, generator indoors, grill inside, grill indoors, charcoal inside, charcoal indoors]
+    together:
+      - [[charcoal, coal, coals, coal fire, brazier, barbecue, bbq, grill, hibachi, generator, genset, camping stove, camp stove, gas cooker, kerosene heater, paraffin heater, kerosene stove, gas heater, wood fire, bonfire, firewood],
+         [inside, indoors, in here, room, bedroom, living room, house, home, flat, apartment, garage, tent, warm, warmth, heat, heating, cold, sleep, overnight, all night, closed, shut]]
+      - [[car, engine, scooter, motorbike, motorcycle, generator], [garage], [run, running, engine, idle, idling, started, warm up, warming up, heat up, charge my phone]]
+      - [[geyser, gas geyser, gas water heater, water heater, gas boiler, boiler], [window, windows, ventilation, ventilated, vent, vents, chimney, flue, shut, closed, no air]]
+      - [[oven, gas oven, stove, gas stove, hob, burner, burners], [heat, heating, warm, warming, warmth], [room, rooms, house, flat, home, us, bedroom, living room, apartment, studio]]
+    unless: [grill pan, room heater, electric heater, electric oven, barbecue area, bbq area, grill area]
+    urgent: fuel
 
 # A question about a person that names nothing we measure. It is not answered with readings.
 people: [baby, child, children, kid, kids, son, daughter, mother, father, mom, mum, mummy, dad, daddy, parents, wife, husband, brother, sister, grandma, grandpa, granny, grandmother, grandfather, uncle, aunt, neighbour, neighbor, she, he]
+
+# These words ask about what heats or cools a room. The answer then says what was set, and if the room follows.
+equipment_terms: [ac, air conditioner, air conditioning, aircon, heating, heat pump, thermostat, i set it, set it to]
 
 # These words ask how something works or is looked after. Then the manuals are searched, not only the sensors.
 manual_terms: [clean, cleaning, filter, filters, reset, install, installed, replace, replaced, manual, manuals, instructions, user guide, error code, error message, blinking, flashing, blinks, maintenance, maintain, refrigerant, thermostat, descale, warranty, button, leaking, leaks, insulation, ducts, contractor]

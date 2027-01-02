@@ -107,6 +107,10 @@ def route(question: str, inventory: Inventory, lexicon: Lexicon, before: Route |
             asked |= set(report.related) & available
             asked |= set(report.unmeasured)
 
+    # "Is the heating working?" is about what was set, and if it helps.
+    if has_any(text, lexicon.equipment_terms) and "set_temperature" in available and not _is_command(text, lexicon):
+        asked.add("set_temperature")
+
     if r.no_sensors:
         if not named_zones:
             asked -= installed           # "no sensors there" already says why

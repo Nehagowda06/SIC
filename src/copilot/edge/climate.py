@@ -177,12 +177,13 @@ class ClimateWorker(threading.Thread):
     def __init__(self, thermostats: list[Thermostat], *, db: str, session_id: str, clock,
                  temperature: Callable[[str], float | None], gas_alert: Callable[[], bool], stop: threading.Event,
                  switches: list[Switch] = (), trusted: Callable[[str, str], Reading] = lambda zone_id, quantity: Reading(None),
-                 profile: Callable[[], Profile] | None = None, planners: dict | None = None):
+                 profile: Callable[[], Profile] | None = None, planners: dict | None = None, fan_up_to: float | None = None):
         super().__init__(name="climate", daemon=True)
         self.thermostats, self.switches = thermostats, list(switches)
         self._db, self._session_id, self._clock = db, session_id, clock
         self._temperature, self._gas_alert, self._halt = temperature, gas_alert, stop
         self._trusted, self._profile, self._auto = trusted, profile, Auto()
+        self._fan_up_to = fan_up_to                            # no fan above this temperature (rules.yaml, extreme)
         self._planners = planners or {}                        # control -> its planner (edge/ahead.py), for simulated equipment only
         self._planned: set[str] | None = None                  # controls whose plan is in the database. None: not looked yet
 
@@ -222,7 +223,7 @@ class ClimateWorker(threading.Thread):
         for w in self.switches:
             on, why = wishes.get(w.config.switch_id, False), None
             if hands is not None and w.config.switch_id not in hands:
-                on, why = self._auto.switch(w.config, self._trusted(w.config.zone_id, SWITCH_HELPS[w.config.kind][0]), self._profile())
+                on, why = self._auto.switch(w.config, self._trusted(w.config.zone_id, SWITCH_HELPS[w.config.kind][0]), self._profile(), self._fan_up_to)
             else:
                 self._auto.forget(w.config.switch_id)
             new = w.update(on, smell or self._gas_alert(), self._clock.mono_ns() / 1e9, why)

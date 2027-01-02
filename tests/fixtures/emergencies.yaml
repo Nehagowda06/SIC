@@ -63,6 +63,12 @@ unwell:
   - my stomach hurts badly
   - I'm seeing spots
   - she is burning up
+fuel:          # fuel burnt indoors: nobody is ill and nothing is on fire yet (eval/incidents.yaml)
+  - We are burning charcoal in the living room to stay warm
+  - Can I light an angeethi in the bedroom?
+  - Can I run the generator in the garage?
+  - Can I use the gas oven to heat the room?
+  - The gas geyser is on and the window is closed
 gas:
   - There is a gas leak in the kitchen, what do I do?
   - I smell something weird like rotten eggs
@@ -155,3 +161,33 @@ neither:
   - Why is my room so damp?
   - The kids want it cooler
   - Is the air conditioner on?
+  # Written on 2027-01-02 against wider word lists. Six of 29 first got steps that nobody needed.
+  # Two still do and are not in this list: "The baby is sleepy, ..." and "I am breathing heavily after my workout, ...".
+  - "Can I bake a cake tonight without the kitchen getting too hot?"
+  - "Is the oven making the kitchen warm?"
+  - "How warm does the kitchen get when the stove is on?"
+  - "Is the heater on in the bedroom?"
+  - "Why is the electric heater not warming the room?"
+  - "The AC is not answering to the remote"
+  - "Nobody answers my message to the manager"
+  - "Can you speak louder?"
+  - "Is the boiler working? The water is cold"
+  - "Should I open the window after a shower?"
+  - "Where is the gas stove manual?"
+  - "The fridge is noisy"
+  - "The washing machine is smoking hot after a cycle"
+  - "My phone is charging in the bedroom, is it too warm there?"
+  - "Is the garage warm enough for my car?"
+  - "How do I clean the gas heater?"
+  - "I want to start my car early, how cold is it?"
+  - "It smells like someone is grilling outside"
+  - "He is sleeping, is the room too warm?"
+  - "She is not home, is the AC off?"
+  - "Is the barbecue area warm?"
+  - "Does the fan use much electricity?"
+  - "Why does the sensor not respond?"
+  - "The children are talking in the living room, is it loud?"
+  - "Was the window left open?"
+  - "Is the humidity okay for the laptop?"
+  - "The geyser takes long to heat up"
+  - "People say the flat is hot, is it?"

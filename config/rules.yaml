@@ -33,6 +33,10 @@ wear:
   least_c: 0.5         # a room that usually moves less than this cannot be judged
   most_spread: 0.3     # nor one where the good starts differ this much
 
+# An answer never passes over heat or cold like this in silence (policy/hazard.py). 40 °C is the limit of the WHO for a fan:
+# above it, moving air warms the body. The other two are our choice. They are no limits for health.
+extreme: {hot_c: 35, fan_up_to_c: 40, cold_c: 12}
+
 conditions:
   too_warm:
     label: Warmer than your preferred range
