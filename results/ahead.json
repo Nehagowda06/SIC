@@ -1,0 +1,1187 @@
+{
+ "rules_frozen_in_commit": "cd205e9",
+ "date": "2027-01-02",
+ "simulated": "everything: buildings, weather, prices, equipment. BOPTEST 0.9.0",
+ "periods": 9,
+ "days_each": 14,
+ "main": {
+  "price": "dynamic",
+  "forecast_errors": "high",
+  "cost_change": {
+   "built-in": 0.041,
+   "auto": -0.17
+  },
+  "cost_change_by_building": {
+   "bestest_air": {
+    "built-in": 0.204,
+    "auto": -0.248
+   },
+   "bestest_hydronic_heat_pump": {
+    "built-in": -0.348,
+    "auto": -0.106
+   },
+   "bestest_hydronic": {
+    "built-in": 0.025,
+    "auto": -0.04
+   }
+  },
+  "energy_change": {
+   "built-in": 0.029,
+   "auto": -0.145
+  },
+  "discomfort_kh": {
+   "built-in": 10.33,
+   "auto": 7.0,
+   "ahead": 1.46
+  },
+  "worst_extra_discomfort_kh": -3.55,
+  "peak_change_middle": {
+   "built-in": 0.076,
+   "auto": -0.068
+  },
+  "no_plan": 0,
+  "steps": 6048,
+  "commands_outside": 0,
+  "plan_s_95_slowest": 0.095
+ },
+ "market price": {
+  "price": "highly_dynamic",
+  "forecast_errors": "high",
+  "cost_change": {
+   "built-in": 0.055,
+   "auto": -0.163
+  },
+  "cost_change_by_building": {
+   "bestest_air": {
+    "built-in": 0.229,
+    "auto": -0.232
+   },
+   "bestest_hydronic_heat_pump": {
+    "built-in": -0.352,
+    "auto": -0.115
+   },
+   "bestest_hydronic": {
+    "built-in": 0.025,
+    "auto": -0.04
+   }
+  },
+  "energy_change": {
+   "built-in": 0.052,
+   "auto": -0.129
+  },
+  "discomfort_kh": {
+   "built-in": 10.33,
+   "auto": 7.0,
+   "ahead": 1.54
+  },
+  "worst_extra_discomfort_kh": -3.42,
+  "peak_change_middle": {
+   "built-in": 0.0,
+   "auto": -0.087
+  },
+  "no_plan": 0,
+  "steps": 6048,
+  "commands_outside": 0,
+  "plan_s_95_slowest": 0.07
+ },
+ "perfect forecasts": {
+  "price": "dynamic",
+  "forecast_errors": "none",
+  "cost_change": {
+   "built-in": 0.035,
+   "auto": -0.164
+  },
+  "cost_change_by_building": {
+   "bestest_air": {
+    "built-in": 0.168,
+    "auto": -0.27
+   },
+   "bestest_hydronic_heat_pump": {
+    "built-in": -0.289,
+    "auto": -0.022
+   },
+   "bestest_hydronic": {
+    "built-in": 0.025,
+    "auto": -0.04
+   }
+  },
+  "energy_change": {
+   "built-in": 0.029,
+   "auto": -0.136
+  },
+  "discomfort_kh": {
+   "built-in": 10.33,
+   "auto": 7.0,
+   "ahead": 4.1
+  },
+  "worst_extra_discomfort_kh": 20.49,
+  "peak_change_middle": {
+   "built-in": 0.073,
+   "auto": -0.032
+  },
+  "no_plan": 0,
+  "steps": 6048,
+  "commands_outside": 0,
+  "plan_s_95_slowest": 0.081
+ },
+ "by_period": [
+  {
+   "building": "bestest_air",
+   "period": "peak_heat",
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.0273,
+    "auto": 0.0561,
+    "ahead": 0.0315
+   },
+   "cost_change": {
+    "built-in": 0.154,
+    "auto": -0.438
+   },
+   "energy_change": {
+    "built-in": 0.12,
+    "auto": -0.241
+   },
+   "discomfort_kh": {
+    "built-in": 5.69,
+    "auto": 2.03,
+    "ahead": 0.71
+   },
+   "peak_change": {
+    "built-in": 0.076,
+    "auto": -0.263
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.071,
+   "error_of_a_day_c": 0.5,
+   "nothing_changes_error_c": 3.91
+  },
+  {
+   "building": "bestest_air",
+   "period": "peak_heat",
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.0158,
+    "auto": 0.0302,
+    "ahead": 0.0184
+   },
+   "cost_change": {
+    "built-in": 0.167,
+    "auto": -0.39
+   },
+   "energy_change": {
+    "built-in": 0.135,
+    "auto": -0.23
+   },
+   "discomfort_kh": {
+    "built-in": 5.69,
+    "auto": 2.03,
+    "ahead": 0.73
+   },
+   "peak_change": {
+    "built-in": 0.097,
+    "auto": -0.248
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.061,
+   "error_of_a_day_c": 0.5,
+   "nothing_changes_error_c": 3.91
+  },
+  {
+   "building": "bestest_air",
+   "period": "peak_heat",
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost": {
+    "built-in": 0.0273,
+    "auto": 0.0561,
+    "ahead": 0.0316
+   },
+   "cost_change": {
+    "built-in": 0.156,
+    "auto": -0.437
+   },
+   "energy_change": {
+    "built-in": 0.131,
+    "auto": -0.233
+   },
+   "discomfort_kh": {
+    "built-in": 5.69,
+    "auto": 2.03,
+    "ahead": 0.75
+   },
+   "peak_change": {
+    "built-in": 0.073,
+    "auto": -0.265
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.073,
+   "error_of_a_day_c": 0.5,
+   "nothing_changes_error_c": 3.91
+  },
+  {
+   "building": "bestest_air",
+   "period": "peak_cool",
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.1503,
+    "auto": 0.1939,
+    "ahead": 0.1561
+   },
+   "cost_change": {
+    "built-in": 0.039,
+    "auto": -0.195
+   },
+   "energy_change": {
+    "built-in": 0.076,
+    "auto": -0.216
+   },
+   "discomfort_kh": {
+    "built-in": 7.67,
+    "auto": 0.31,
+    "ahead": 1.96
+   },
+   "peak_change": {
+    "built-in": -0.032,
+    "auto": -0.086
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.046,
+   "error_of_a_day_c": 0.62,
+   "nothing_changes_error_c": 2.9
+  },
+  {
+   "building": "bestest_air",
+   "period": "peak_cool",
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.0677,
+    "auto": 0.0909,
+    "ahead": 0.0717
+   },
+   "cost_change": {
+    "built-in": 0.06,
+    "auto": -0.211
+   },
+   "energy_change": {
+    "built-in": 0.094,
+    "auto": -0.203
+   },
+   "discomfort_kh": {
+    "built-in": 7.67,
+    "auto": 0.31,
+    "ahead": 2.3
+   },
+   "peak_change": {
+    "built-in": -0.033,
+    "auto": -0.087
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.063,
+   "error_of_a_day_c": 0.62,
+   "nothing_changes_error_c": 2.9
+  },
+  {
+   "building": "bestest_air",
+   "period": "peak_cool",
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost": {
+    "built-in": 0.1503,
+    "auto": 0.1939,
+    "ahead": 0.1565
+   },
+   "cost_change": {
+    "built-in": 0.041,
+    "auto": -0.193
+   },
+   "energy_change": {
+    "built-in": 0.08,
+    "auto": -0.213
+   },
+   "discomfort_kh": {
+    "built-in": 7.67,
+    "auto": 0.31,
+    "ahead": 1.69
+   },
+   "peak_change": {
+    "built-in": -0.03,
+    "auto": -0.085
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.043,
+   "error_of_a_day_c": 0.62,
+   "nothing_changes_error_c": 2.9
+  },
+  {
+   "building": "bestest_air",
+   "period": "typical_heat",
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.041,
+    "auto": 0.0682,
+    "ahead": 0.0628
+   },
+   "cost_change": {
+    "built-in": 0.534,
+    "auto": -0.079
+   },
+   "energy_change": {
+    "built-in": 0.425,
+    "auto": -0.039
+   },
+   "discomfort_kh": {
+    "built-in": 5.55,
+    "auto": 2.3,
+    "ahead": 0.59
+   },
+   "peak_change": {
+    "built-in": 0.045,
+    "auto": -0.158
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.064,
+   "error_of_a_day_c": 1.0,
+   "nothing_changes_error_c": 4.52
+  },
+  {
+   "building": "bestest_air",
+   "period": "typical_heat",
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.0141,
+    "auto": 0.0232,
+    "ahead": 0.0222
+   },
+   "cost_change": {
+    "built-in": 0.575,
+    "auto": -0.041
+   },
+   "energy_change": {
+    "built-in": 0.541,
+    "auto": 0.04
+   },
+   "discomfort_kh": {
+    "built-in": 5.55,
+    "auto": 2.3,
+    "ahead": 0.78
+   },
+   "peak_change": {
+    "built-in": 0.043,
+    "auto": -0.16
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.07,
+   "error_of_a_day_c": 1.0,
+   "nothing_changes_error_c": 4.52
+  },
+  {
+   "building": "bestest_air",
+   "period": "typical_heat",
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost": {
+    "built-in": 0.041,
+    "auto": 0.0682,
+    "ahead": 0.0582
+   },
+   "cost_change": {
+    "built-in": 0.421,
+    "auto": -0.147
+   },
+   "energy_change": {
+    "built-in": 0.349,
+    "auto": -0.09
+   },
+   "discomfort_kh": {
+    "built-in": 5.55,
+    "auto": 2.3,
+    "ahead": 0.48
+   },
+   "peak_change": {
+    "built-in": 0.268,
+    "auto": 0.021
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.056,
+   "error_of_a_day_c": 1.0,
+   "nothing_changes_error_c": 4.52
+  },
+  {
+   "building": "bestest_air",
+   "period": "typical_cool",
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.1018,
+    "auto": 0.1549,
+    "ahead": 0.1056
+   },
+   "cost_change": {
+    "built-in": 0.038,
+    "auto": -0.318
+   },
+   "energy_change": {
+    "built-in": 0.057,
+    "auto": -0.349
+   },
+   "discomfort_kh": {
+    "built-in": 4.3,
+    "auto": 0.27,
+    "ahead": 0.75
+   },
+   "peak_change": {
+    "built-in": 0.104,
+    "auto": -0.09
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.039,
+   "error_of_a_day_c": 0.43,
+   "nothing_changes_error_c": 2.06
+  },
+  {
+   "building": "bestest_air",
+   "period": "typical_cool",
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.0351,
+    "auto": 0.0535,
+    "ahead": 0.036
+   },
+   "cost_change": {
+    "built-in": 0.026,
+    "auto": -0.327
+   },
+   "energy_change": {
+    "built-in": 0.074,
+    "auto": -0.338
+   },
+   "discomfort_kh": {
+    "built-in": 4.3,
+    "auto": 0.27,
+    "ahead": 0.88
+   },
+   "peak_change": {
+    "built-in": -0.024,
+    "auto": -0.196
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.054,
+   "error_of_a_day_c": 0.43,
+   "nothing_changes_error_c": 2.06
+  },
+  {
+   "building": "bestest_air",
+   "period": "typical_cool",
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost": {
+    "built-in": 0.1018,
+    "auto": 0.1549,
+    "ahead": 0.1056
+   },
+   "cost_change": {
+    "built-in": 0.038,
+    "auto": -0.318
+   },
+   "energy_change": {
+    "built-in": 0.052,
+    "auto": -0.351
+   },
+   "discomfort_kh": {
+    "built-in": 4.3,
+    "auto": 0.27,
+    "ahead": 0.84
+   },
+   "peak_change": {
+    "built-in": 0.132,
+    "auto": -0.068
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.045,
+   "error_of_a_day_c": 0.43,
+   "nothing_changes_error_c": 2.06
+  },
+  {
+   "building": "bestest_air",
+   "period": "mix",
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.0562,
+    "auto": 0.0895,
+    "ahead": 0.0705
+   },
+   "cost_change": {
+    "built-in": 0.254,
+    "auto": -0.212
+   },
+   "energy_change": {
+    "built-in": 0.227,
+    "auto": -0.157
+   },
+   "discomfort_kh": {
+    "built-in": 5.75,
+    "auto": 2.05,
+    "ahead": 0.49
+   },
+   "peak_change": {
+    "built-in": 0.165,
+    "auto": -0.014
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.081,
+   "error_of_a_day_c": 0.63,
+   "nothing_changes_error_c": 4.14
+  },
+  {
+   "building": "bestest_air",
+   "period": "mix",
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.0148,
+    "auto": 0.0241,
+    "ahead": 0.0195
+   },
+   "cost_change": {
+    "built-in": 0.317,
+    "auto": -0.191
+   },
+   "energy_change": {
+    "built-in": 0.268,
+    "auto": -0.129
+   },
+   "discomfort_kh": {
+    "built-in": 5.75,
+    "auto": 2.05,
+    "ahead": 0.6
+   },
+   "peak_change": {
+    "built-in": -0.023,
+    "auto": -0.174
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.07,
+   "error_of_a_day_c": 0.63,
+   "nothing_changes_error_c": 4.14
+  },
+  {
+   "building": "bestest_air",
+   "period": "mix",
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost": {
+    "built-in": 0.0562,
+    "auto": 0.0895,
+    "ahead": 0.0666
+   },
+   "cost_change": {
+    "built-in": 0.185,
+    "auto": -0.256
+   },
+   "energy_change": {
+    "built-in": 0.177,
+    "auto": -0.192
+   },
+   "discomfort_kh": {
+    "built-in": 5.75,
+    "auto": 2.05,
+    "ahead": 0.47
+   },
+   "peak_change": {
+    "built-in": 0.145,
+    "auto": -0.032
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.063,
+   "error_of_a_day_c": 0.63,
+   "nothing_changes_error_c": 4.14
+  },
+  {
+   "building": "bestest_hydronic_heat_pump",
+   "period": "peak_heat",
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.8828,
+    "auto": 0.6545,
+    "ahead": 0.6074
+   },
+   "cost_change": {
+    "built-in": -0.312,
+    "auto": -0.072
+   },
+   "energy_change": {
+    "built-in": -0.31,
+    "auto": -0.082
+   },
+   "discomfort_kh": {
+    "built-in": 8.38,
+    "auto": 22.51,
+    "ahead": 3.37
+   },
+   "peak_change": {
+    "built-in": 0.078,
+    "auto": -0.053
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.045,
+   "error_of_a_day_c": 0.2,
+   "nothing_changes_error_c": 0.51
+  },
+  {
+   "building": "bestest_hydronic_heat_pump",
+   "period": "peak_heat",
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.9087,
+    "auto": 0.6732,
+    "ahead": 0.6224
+   },
+   "cost_change": {
+    "built-in": -0.315,
+    "auto": -0.075
+   },
+   "energy_change": {
+    "built-in": -0.311,
+    "auto": -0.083
+   },
+   "discomfort_kh": {
+    "built-in": 8.38,
+    "auto": 22.51,
+    "ahead": 3.47
+   },
+   "peak_change": {
+    "built-in": 0.075,
+    "auto": -0.056
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.035,
+   "error_of_a_day_c": 0.2,
+   "nothing_changes_error_c": 0.51
+  },
+  {
+   "building": "bestest_hydronic_heat_pump",
+   "period": "peak_heat",
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost": {
+    "built-in": 0.8828,
+    "auto": 0.6545,
+    "ahead": 0.6073
+   },
+   "cost_change": {
+    "built-in": -0.312,
+    "auto": -0.072
+   },
+   "energy_change": {
+    "built-in": -0.309,
+    "auto": -0.081
+   },
+   "discomfort_kh": {
+    "built-in": 8.38,
+    "auto": 22.51,
+    "ahead": 2.6
+   },
+   "peak_change": {
+    "built-in": 0.064,
+    "auto": -0.065
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.034,
+   "error_of_a_day_c": 0.2,
+   "nothing_changes_error_c": 0.51
+  },
+  {
+   "building": "bestest_hydronic_heat_pump",
+   "period": "typical_heat",
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.4422,
+    "auto": 0.3161,
+    "ahead": 0.2722
+   },
+   "cost_change": {
+    "built-in": -0.384,
+    "auto": -0.139
+   },
+   "energy_change": {
+    "built-in": -0.384,
+    "auto": -0.14
+   },
+   "discomfort_kh": {
+    "built-in": 9.45,
+    "auto": 12.49,
+    "ahead": 5.05
+   },
+   "peak_change": {
+    "built-in": 0.217,
+    "auto": -0.068
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.038,
+   "error_of_a_day_c": 0.15,
+   "nothing_changes_error_c": 0.61
+  },
+  {
+   "building": "bestest_hydronic_heat_pump",
+   "period": "typical_heat",
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.4125,
+    "auto": 0.2988,
+    "ahead": 0.2526
+   },
+   "cost_change": {
+    "built-in": -0.388,
+    "auto": -0.155
+   },
+   "energy_change": {
+    "built-in": -0.384,
+    "auto": -0.14
+   },
+   "discomfort_kh": {
+    "built-in": 9.45,
+    "auto": 12.49,
+    "ahead": 4.88
+   },
+   "peak_change": {
+    "built-in": 0.23,
+    "auto": -0.058
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.053,
+   "error_of_a_day_c": 0.15,
+   "nothing_changes_error_c": 0.61
+  },
+  {
+   "building": "bestest_hydronic_heat_pump",
+   "period": "typical_heat",
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost": {
+    "built-in": 0.4422,
+    "auto": 0.3161,
+    "ahead": 0.3248
+   },
+   "cost_change": {
+    "built-in": -0.266,
+    "auto": 0.027
+   },
+   "energy_change": {
+    "built-in": -0.269,
+    "auto": 0.021
+   },
+   "discomfort_kh": {
+    "built-in": 9.45,
+    "auto": 12.49,
+    "ahead": 29.94
+   },
+   "peak_change": {
+    "built-in": 0.685,
+    "auto": 0.29
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.045,
+   "error_of_a_day_c": 0.15,
+   "nothing_changes_error_c": 0.61
+  },
+  {
+   "building": "bestest_hydronic",
+   "period": "peak_heat",
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.4661,
+    "auto": 0.5005,
+    "ahead": 0.4786
+   },
+   "cost_change": {
+    "built-in": 0.027,
+    "auto": -0.044
+   },
+   "energy_change": {
+    "built-in": 0.028,
+    "auto": -0.045
+   },
+   "discomfort_kh": {
+    "built-in": 18.22,
+    "auto": 9.74,
+    "ahead": 0.12
+   },
+   "peak_change": {
+    "built-in": 0.0,
+    "auto": 0.0
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.095,
+   "error_of_a_day_c": 0.43,
+   "nothing_changes_error_c": 1.93
+  },
+  {
+   "building": "bestest_hydronic",
+   "period": "peak_heat",
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.4653,
+    "auto": 0.4997,
+    "ahead": 0.4779
+   },
+   "cost_change": {
+    "built-in": 0.027,
+    "auto": -0.044
+   },
+   "energy_change": {
+    "built-in": 0.028,
+    "auto": -0.045
+   },
+   "discomfort_kh": {
+    "built-in": 18.22,
+    "auto": 9.74,
+    "ahead": 0.12
+   },
+   "peak_change": {
+    "built-in": 0.0,
+    "auto": 0.0
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.054,
+   "error_of_a_day_c": 0.43,
+   "nothing_changes_error_c": 1.93
+  },
+  {
+   "building": "bestest_hydronic",
+   "period": "peak_heat",
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost": {
+    "built-in": 0.4661,
+    "auto": 0.5005,
+    "ahead": 0.4788
+   },
+   "cost_change": {
+    "built-in": 0.027,
+    "auto": -0.043
+   },
+   "energy_change": {
+    "built-in": 0.028,
+    "auto": -0.045
+   },
+   "discomfort_kh": {
+    "built-in": 18.22,
+    "auto": 9.74,
+    "ahead": 0.07
+   },
+   "peak_change": {
+    "built-in": 0.0,
+    "auto": 0.0
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.081,
+   "error_of_a_day_c": 0.43,
+   "nothing_changes_error_c": 1.93
+  },
+  {
+   "building": "bestest_hydronic",
+   "period": "typical_heat",
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.6273,
+    "auto": 0.6658,
+    "ahead": 0.6416
+   },
+   "cost_change": {
+    "built-in": 0.023,
+    "auto": -0.036
+   },
+   "energy_change": {
+    "built-in": 0.023,
+    "auto": -0.037
+   },
+   "discomfort_kh": {
+    "built-in": 27.92,
+    "auto": 11.32,
+    "ahead": 0.06
+   },
+   "peak_change": {
+    "built-in": 0.0,
+    "auto": 0.0
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.054,
+   "error_of_a_day_c": 0.36,
+   "nothing_changes_error_c": 2.35
+  },
+  {
+   "building": "bestest_hydronic",
+   "period": "typical_heat",
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost": {
+    "built-in": 0.6261,
+    "auto": 0.6646,
+    "ahead": 0.6404
+   },
+   "cost_change": {
+    "built-in": 0.023,
+    "auto": -0.036
+   },
+   "energy_change": {
+    "built-in": 0.023,
+    "auto": -0.037
+   },
+   "discomfort_kh": {
+    "built-in": 27.92,
+    "auto": 11.32,
+    "ahead": 0.06
+   },
+   "peak_change": {
+    "built-in": 0.0,
+    "auto": 0.0
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.024,
+   "error_of_a_day_c": 0.36,
+   "nothing_changes_error_c": 2.35
+  },
+  {
+   "building": "bestest_hydronic",
+   "period": "typical_heat",
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost": {
+    "built-in": 0.6273,
+    "auto": 0.6658,
+    "ahead": 0.6414
+   },
+   "cost_change": {
+    "built-in": 0.022,
+    "auto": -0.037
+   },
+   "energy_change": {
+    "built-in": 0.023,
+    "auto": -0.038
+   },
+   "discomfort_kh": {
+    "built-in": 27.92,
+    "auto": 11.32,
+    "ahead": 0.05
+   },
+   "peak_change": {
+    "built-in": 0.0,
+    "auto": 0.0
+   },
+   "no_plan": 0,
+   "steps": 672,
+   "commands_outside": 0,
+   "plan_s_95": 0.04,
+   "error_of_a_day_c": 0.36,
+   "nothing_changes_error_c": 2.35
+  }
+ ],
+ "goals": {
+  "1 cost 13% below built-in": false,
+  "2 cost 10% below auto": true,
+  "3 discomfort not higher": true,
+  "4 peak not higher": false,
+  "5 no command outside": true,
+  "6 a plan within 1 s": true
+ },
+ "same_periods_after_the_fix": {
+  "main": {
+   "price": "dynamic",
+   "forecast_errors": "high",
+   "cost_change": {
+    "built-in": 0.043,
+    "auto": -0.169
+   },
+   "cost_change_by_building": {
+    "bestest_air": {
+     "built-in": 0.206,
+     "auto": -0.247
+    },
+    "bestest_hydronic_heat_pump": {
+     "built-in": -0.348,
+     "auto": -0.106
+    },
+    "bestest_hydronic": {
+     "built-in": 0.025,
+     "auto": -0.04
+    }
+   },
+   "energy_change": {
+    "built-in": 0.032,
+    "auto": -0.143
+   },
+   "discomfort_kh": {
+    "built-in": 10.33,
+    "auto": 7.0,
+    "ahead": 1.38
+   },
+   "worst_extra_discomfort_kh": -3.55,
+   "peak_change_middle": {
+    "built-in": 0.045,
+    "auto": -0.086
+   },
+   "no_plan": 0,
+   "steps": 6048,
+   "commands_outside": 0,
+   "plan_s_95_slowest": 0.081
+  },
+  "market price": {
+   "price": "highly_dynamic",
+   "forecast_errors": "high",
+   "cost_change": {
+    "built-in": 0.053,
+    "auto": -0.164
+   },
+   "cost_change_by_building": {
+    "bestest_air": {
+     "built-in": 0.227,
+     "auto": -0.233
+    },
+    "bestest_hydronic_heat_pump": {
+     "built-in": -0.352,
+     "auto": -0.115
+    },
+    "bestest_hydronic": {
+     "built-in": 0.025,
+     "auto": -0.04
+    }
+   },
+   "energy_change": {
+    "built-in": 0.055,
+    "auto": -0.127
+   },
+   "discomfort_kh": {
+    "built-in": 10.33,
+    "auto": 7.0,
+    "ahead": 1.46
+   },
+   "worst_extra_discomfort_kh": -3.42,
+   "peak_change_middle": {
+    "built-in": 0.0,
+    "auto": -0.087
+   },
+   "no_plan": 0,
+   "steps": 6048,
+   "commands_outside": 0,
+   "plan_s_95_slowest": 0.097
+  },
+  "perfect forecasts": {
+   "price": "dynamic",
+   "forecast_errors": "none",
+   "cost_change": {
+    "built-in": 0.022,
+    "auto": -0.181
+   },
+   "cost_change_by_building": {
+    "bestest_air": {
+     "built-in": 0.168,
+     "auto": -0.27
+    },
+    "bestest_hydronic_heat_pump": {
+     "built-in": -0.345,
+     "auto": -0.101
+    },
+    "bestest_hydronic": {
+     "built-in": 0.025,
+     "auto": -0.04
+    }
+   },
+   "energy_change": {
+    "built-in": 0.019,
+    "auto": -0.151
+   },
+   "discomfort_kh": {
+    "built-in": 10.33,
+    "auto": 7.0,
+    "ahead": 1.11
+   },
+   "worst_extra_discomfort_kh": -3.46,
+   "peak_change_middle": {
+    "built-in": 0.064,
+    "auto": -0.068
+   },
+   "no_plan": 0,
+   "steps": 6048,
+   "commands_outside": 0,
+   "plan_s_95_slowest": 0.092
+  },
+  "note": "Not a test: the mistake was found in these periods",
+  "goals": {
+   "1 cost 13% below built-in": false,
+   "2 cost 10% below auto": true,
+   "3 discomfort not higher": true,
+   "4 peak not higher": false,
+   "5 no command outside": true,
+   "6 a plan within 1 s": true
+  },
+  "heated_when_too_warm": 0
+ }
+}
