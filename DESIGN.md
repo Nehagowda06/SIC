@@ -78,7 +78,7 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
   |---|---|
   | **Faults** | What must be fixed, in 4 levels: people are less protected, not working, in doubt, to do later. Each with its usual causes and what to check, in order (`config/faults.yaml`) |
   | **Work** | What the app found out about each fault, and what a person should do. Approve, decline, or say what it was |
-  | **Sensors** | Every sensor of every home: value, state, share of usable readings in the last hour, service log. A home opens its live values, checks, wiring and raw rows |
+  | **Sensors** | Live readings room by room, as on an instrument panel: short name, number, unit, accuracy, age, and the calculated dew point. Below, every sensor of every home: value, state, share of usable readings in the last hour, service log. A home opens its live values, checks, wiring and raw rows |
   | **Trends** | Each quantity over 10 minutes, 1 hour or 6 hours, with the tenant's range, the alert level, each failed reading, and when the equipment ran |
   | **Equipment** | What each unit does and why, run time and starts in the last day, whether it got weaker, history. Nothing can be switched here |
   | **Manuals** | What the documents of this building say, with the page. Staff add and remove PDFs |
@@ -123,7 +123,7 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 - **Spoken questions** (`api/voice.py`, `shared/voice.js`), on the home monitor and on the dashboard. A speech model on the same machine writes down what it heard. The text then goes the same way as a typed question, so all rules hold.
   - **No sound is stored,** and none is sent to an online service. The microphone is on only after a tap, and stops after 1.6 s of silence or 20 s.
   - When it is not sure, the person sees the words first and sends them. **A report of gas, fire or illness is asked at once,** also when it is not sure.
-  - Speaking alone switches nothing. An offer still needs a tap on its button (rule 12).
+  - Speaking alone switches nothing unless Auto is on. Otherwise an offer needs a tap on its button (rule 12).
   - It listens for the words of a home and of an emergency a little more, from `lexicon.yaml`.
   - Without a speech model there is no button. So it is off in the online version.
   - A browser gives a page the microphone only over https or on the same machine. On other phones the button opens the phone's own recorder.
@@ -177,9 +177,10 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 - **The same trouble in two or more homes at once** is said on the Homes page, because its cause is then often outside them.
 - **Equipment that runs without helping** is said to the tenant and the manager (`policy/needs.py`, `NO_HELP`). Only the time it really ran counts, so Auto's short pauses do not hide it.
 - **New tenant** deletes the last tenant's questions, messages, photos, preferences and set temperatures, and disconnects their screens. The manager types the home's name to confirm.
+- **Every action ends with a small pop-up** that says what was done, or why not (`done` and `toast` in `shared/ui.js`). A new button needs one too.
 - The look follows common smart-home panels. No other company's logo, product name, icon or font is used: we drew the icons.
 - **An alert tells the tenant what to do and the manager what is happening.** The safety steps show in the home only. The dashboard gives the home, the room, the time and what the sensor did (`policy/hazard.py`, `what_happened`).
-- **The copilot can offer to set or switch something,** and does it only after the tenant says yes (`api/proposals.py`, rule 12).
+- **The copilot can offer to set or switch something,** and does it only after the tenant says yes, or at once inside the saved range when Auto is on (`api/proposals.py`, rule 12).
 - **How sure.** Every temperature and humidity says "Quite sure", "Fairly sure" or "Not sure", with the range in which the true value most likely lies. This comes from our own network (section 6), never from a language model.
 - **Ask me, or Auto,** in the tenant's settings. With Auto the edge process keeps each room in the range the tenant saved, without asking each time (`edge/auto.py`, rule 12). It is off until the tenant turns it on, and only the home's own screen can do so.
 - **Planning ahead** (`edge/ahead.py`, `quality/ahead.py`, `config/ahead.yaml`), for a control with `plan_ahead: true`. Auto then learns what the room does, and plans when to run over the next 24 hours, for the least money within the saved range.
@@ -207,7 +208,7 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 10. **The LLM cannot raise, clear, downgrade or reword an alert.**
 11. **Never report a KPI that was not produced by `eval/`** from a saved run. Live figures on the Manager page (for example, usable readings today) are not KPIs. A number from simulated sensors, or without a model, always says so beside it.
 
-12. **Nothing is set or switched without a person's yes.** The copilot may offer it. **Auto is a standing yes:** the tenant gives it in their own settings, for the range they saved and nothing else, and can end it at any time. When a reading is doubted (`unsure`), Auto goes by our own network's best guess, and watches: if the room does not follow within 15 minutes, it stops and says so. When the reading is probably wrong (70%), it starts only if the whole likely range is outside the saved one. It never acts on a sensor flagged as stuck or drifting. And what a person sets by hand counts more for two hours. The number never comes from a model: it comes from the range the person saved, or from their own words. The edge process does the switching. While gas is suspected, by a sensor or by a person, nothing is switched, not even off. So real equipment must have its own limit, because it may keep running. A reported smell holds switching for 30 minutes, or until staff mark it as done.
+12. **Nothing is set or switched without a person's yes.** The copilot may offer it. **Auto is a standing yes:** the tenant gives it in their own settings, for the range they saved and nothing else, and can end it at any time. **With Auto on, the copilot does not ask back** (wish of the team, 2027-01-02): what a person asks for, or how they say they feel, is acted on at once if the temperature lies in the saved range, and a fan may be switched on. Outside that range, to switch something off, and for a fan in great heat, it still asks. Only our built-in answer decides this, never a language model. When a reading is doubted (`unsure`), Auto goes by our own network's best guess, and watches: if the room does not follow within 15 minutes, it stops and says so. When the reading is probably wrong (70%), it starts only if the whole likely range is outside the saved one. It never acts on a sensor flagged as stuck or drifting. And what a person sets by hand counts more for two hours. The number never comes from a model: it comes from the range the person saved, or from their own words. The edge process does the switching. While gas is suspected, by a sensor or by a person, nothing is switched, not even off. So real equipment must have its own limit, because it may keep running. A reported smell holds switching for 30 minutes, or until staff mark it as done.
 
 ## 4. Architecture
 
@@ -488,7 +489,7 @@ Modbus names no units, so compare the first readings with the display of the dev
 | `switch_log` | edge | what each switch did, and why |
 | `setpoints`, `switch_wishes` | api | what a person asked for, per room or switch |
 | `auto_mode` | api | when the tenant turned Auto on or off |
-| `permissions` | api | offers the tenant said yes to |
+| `permissions` | api | offers the tenant said yes to, or that Auto covered |
 | `room_history` (Postgres, optional) | api | one average per side, origin, room, quantity and minute. Kept for 7 days |
 | `home_mode` | api | Which of the four sources a home uses, in the home's first file only |
 | `remote_readings` | api | the newest reading a Pi sent. The edge process stores it for good |
@@ -738,6 +739,7 @@ With several homes, every endpoint about one home needs `?home=<id>`.
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/building/faults`, `/building/equipment`, `/building/air-units`, `/building/electricity`, `/building/system` | Engineer pages about every home |
+| `GET /api/building/readings` | The newest value of every sensor, room by room |
 | `GET /api/building/work`, `POST /api/work/{id}/approve`, `/decline`, `/done` | Work orders |
 | `GET`/`POST /api/building/manuals`, `POST …/search`, `GET …/{id}/file`, `DELETE …/{id}` | Documents. Adding and removing are refused in the open demo |
 | `GET`/`POST /api/building/plans`, `GET`/`DELETE …/{id}`, `GET …/{id}/picture`, `PUT …/{id}/rooms`, `/links`, `/use` | Plans. All changes are refused in the open demo |
