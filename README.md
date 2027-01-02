@@ -54,7 +54,7 @@ The parts play in your browser. They are also in [docs](docs), and there is [one
 
 | They asked for | What we built |
 |---|---|
-| Multi-sensor telemetry | Temperature, humidity, gas and sound on a Raspberry Pi. CO₂ and fine dust on the full-scale board. |
+| Multi-sensor telemetry | Temperature, humidity, gas and sound on a Raspberry Pi. CO₂, fine dust and noise in dBA on the full-scale board. |
 | GenAI pipeline | Sensor evidence → our own fine-tuned language model → 13 checks → only then the screen |
 | Building management and copilot UI | A 3D screen for each tenant, one dashboard for all homes |
 | KPIs: contextual relevance, structured output, edge response, others for a bonus | [All three, and 22 more](#kpis) |
@@ -112,7 +112,7 @@ When it runs, the dashboard says so:
 |---|---|
 | 4 × DHT22: living room, bedroom, kitchen, bathroom | GPIO 4, 17, 27, 22, yellow wires |
 | 2 × MQ-2: living room, kitchen | GPIO 18, 23, orange wires |
-| 2 × CO₂ and 1 × fine dust (knobs stand in) | Through the MCP3008 chip, blue wires |
+| 2 × CO₂, 1 × fine dust and 1 × sound level in dBA (knobs stand in) | Through the MCP3008 chip, blue wires |
 | 7 × relays: air conditioner, heat pump, fan, 2 exhaust fans, 2 fresh air fans | GPIO 6, 13, 19, 26, 12, 16, 20, green wires |
 | Alarm, quiet button, display | GPIO 24, 25, and 2 and 3 |
 

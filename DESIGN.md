@@ -457,6 +457,7 @@ Modbus names no units, so compare the first readings with the display of the dev
 | NDIR or photoacoustic CO₂ (MH-Z19, SCD4x) | CO₂ in ppm | Overall air quality from CO₂ alone |
 | PMS5003 / SDS011 | PM₂.₅ with its averaging window | Comparing one instant reading with a 24 h or annual guideline |
 | Sound module (KY-038 type) | Relative loudness | dB SPL |
+| Sound level meter with a factory setting (SEN0232; on the virtual full scale boards since 2027-01-02) | Noise in dBA at this moment | What made the noise, or if it harms anyone |
 | PIR | Motion detected | Occupancy count, or "nobody is here" |
 
 ### Wiring facts to check before powering anything
@@ -951,6 +952,7 @@ All six references were checked and exist. The proposal's ASHRAE statement and i
 - Touchscreen: https://www.waveshare.com/wiki/7inch_HDMI_LCD_(B) (we assume the 7 inch model: the photo shows only "LCD (B)" and 800 × 480)
 - Virtual Raspberry Pi: https://pyrasp.com/docs/libraries/network, https://pyrasp.com/docs/lab/projects and https://pyrasp.com/docs/lab/feeds
 - CO₂ as a sign of too little fresh air: https://www.hse.gov.uk/ventilation/using-co2-monitors.htm
+- Sound level meter: https://wiki.dfrobot.com/Gravity__Analog_Sound_Level_Meter_SKU_SEN0232 (30 to 130 dBA, ±1.5 dB)
 - Full scale parts: https://sensirion.com/products/catalog/SCD41 and https://www.aqmd.gov/docs/default-source/aq-spec/resources-page/plantower-pms5003-manual_v2-3.pdf
 - Render's free plan: https://render.com/docs/free
 - Pi 5 GPIO libraries: https://raspberry.tips/en/raspberrypi-tutorials/raspberry-pi-gpio-python
