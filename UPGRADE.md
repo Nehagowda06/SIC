@@ -1,6 +1,6 @@
 # Upgrade: from climate copilot to smart building copilot
 
-The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source of truth for the rules, and its section 3 holds for everything here. Work happens on the branch `feat/smart-building`. The hackathon submission is `feat/m0-foundation` and does not change.
+The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source of truth for the rules, and its section 3 holds for everything here. It was written on `feat/smart-building` and reached `main` through 20 pull requests on 2027-01-02. `feat/m0-foundation` does not have it.
 
 **Read this first**
 - Nothing below was measured with real sensors or a real building.
@@ -246,7 +246,7 @@ edge process ─► readings, flags ─► faults (engineer.py) ─► caretaker
 - The app takes a run from the log of its own edge process. In the test it came from the power of the equipment. That difference was not measured.
 - Heating was tested only with made-up readings.
 - The example (`config/homes.wear.yaml`) is a recording with wear that we added. After a repair it stays on "being checked", because a recording gets no new runs.
-- After the rules were frozen (commit eabebc9) we changed only how the test reads one file that ends in the middle of a row.
+- After the rules were frozen (the commits marked "Part of: Warning before equipment fails ... frozen before the test") we changed only how the test reads one file that ends in the middle of a row.
 - A declined work order now stays away for as long as its level gives for the work, 7 days for this one. Before, it came back within a minute.
 
 **Cameras (task 10)**
