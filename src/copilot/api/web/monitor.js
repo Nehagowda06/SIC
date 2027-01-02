@@ -644,6 +644,7 @@ function showAnswer(a, asked = false) {
   answerPage([
     h("h2", { class: own ? "asked" : "asked event" }, own ? a.question : `I noticed something. ${stop(a.question)}`),
     a.urgent && urgent(a.urgent),
+    ...(a.notices ?? []).map((x) => h("p", { class: "notice-box" }, x)),
     a.urgent && a.manager_told && h("p", { class: "quiet" }, "The building manager can see this report. Do not wait for a reply."),
     ...(advice ? [part("What you can do", ideas), part("What I know", facts)] : [part("What I know", facts), part("What you can do", ideas)]),
     offers(a),
