@@ -6,13 +6,14 @@ from copilot.contracts import (
     Claim, EvidenceItem, EvidencePack, GateResult, RenderedClaim,
 )
 from copilot.policy import Policy
-from copilot.policy.text import unit_label
+from copilot.policy.text import has_any, normalise, unit_label
 
-ORDER = ("unavailable", "measurement", "derived", "trend", "visual", "hypothesis", "recommendation")
+ORDER = ("unavailable", "measurement", "derived", "trend", "visual", "document", "hypothesis", "recommendation")
 
 NOTES = {
     "hypothesis": "Possible explanation, not verified",
     "visual": "Seen in photo, not measured",
+    "document": "Word for word from a document. It may not be about your equipment",
 }
 
 
@@ -43,6 +44,11 @@ def template_text(claim: Claim, item: EvidenceItem, policy: Policy) -> str:
         return item.reason
     if claim.type == "recommendation":
         return policy.actions.actions[claim.action_id].text
+    if claim.type == "document":
+        # A manual may say "it is safe to ...". We never put such words on a screen, so then only the page is named.
+        if has_any(normalise(item.text), policy.lexicon.banned_phrases):
+            return f"“{item.label}”, page {item.page}, is about this."
+        return f"“{item.label}”, page {item.page}: “{item.text}”"
     if claim.type == "visual":
         return f"The photo appears to show {policy.lexicon.visual_categories[claim.quantity]}."
 

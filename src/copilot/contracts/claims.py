@@ -11,6 +11,7 @@ from .evidence import Certainty, Direction
 ClaimType = Literal[
     "measurement", "derived", "trend", "unavailable",
     "visual", "hypothesis", "recommendation",
+    "document",                  # only the gate adds this one. No model can write it
 ]
 
 

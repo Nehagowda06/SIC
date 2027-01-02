@@ -2,6 +2,7 @@
 import { api, clockTime, h, put } from "../shared/dom.js";
 import { icon, popup, sign, toast } from "../shared/ui.js";
 import { at } from "./here.js";
+import { pageLink } from "./manuals.js";
 
 const $ = (id) => document.getElementById(id);
 const when = (utc) => new Date(utc).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -44,6 +45,7 @@ function row(o, again, check) {
     o.found && h("div", {}, h("h3", {}, "What the app found"), o.found.findings.length ? h("ul", { class: "found" }, o.found.findings.map((f) => h("li", {}, f.text, h("small", {}, ` ${WHO[f.by]}${f.readings ? `, readings ${f.readings[0]} to ${f.readings[1]} of ${f.channel_id}` : f.channel_id ? `, ${f.channel_id}` : ""}.`)))) : h("p", { class: "quiet" }, "Nothing that speaks for one cause.")),
     o.found && h("div", {}, h("h3", {}, "Causes, best supported first"), h("ol", {}, o.found.causes.map((c) => h("li", {}, c.label, h("small", {}, ` ${c.points} ${Math.abs(c.points) === 1 ? "point" : "points"}.`)))),
       h("p", { class: "quiet" }, "Points come from rules that we wrote. They are not a probability.")),
+    o.found?.manuals?.length > 0 && h("div", {}, h("h3", {}, "What the documents say"), h("ul", { class: "found" }, o.found.manuals.map((m) => h("li", {}, `“${m.text}”`, h("small", {}, ` ${m.title}, page ${m.page}. Looked up for: ${m.cause.toLowerCase()}. `, pageLink(m.manual_id, m.page)))))),
     h("div", {}, h("h3", {}, "What happened"), h("ul", { class: "log" }, o.log.map((l) => h("li", {}, h("small", {}, `${when(l.ts_utc)}, ${l.by_ === "app" ? "the app" : "staff"}`), l.text)))),
     o.gas && h("p", {}, h("b", {}, "Gas or smoke is suspected in this home. Nobody should go there to repair something now.")),
     h("div", { class: "buttons" }, o.state === "proposed" && h("button", { type: "button", class: "pill solid", disabled: o.gas, onclick: () => say("approve", {}) }, "Approve"),

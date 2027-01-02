@@ -159,6 +159,7 @@ quantities:
   room_without_sensors: {label: A room without sensors, never: true}
   command: {label: Switching or setting something, never: true}
   off_topic: {label: Something other than this home, never: true}
+  not_in_manuals: {label: Something for a manual, never: true}
 
 occupant_reports:
   stuffy:
@@ -230,6 +231,9 @@ occupant_reports:
 
 # A question about a person that names nothing we measure. It is not answered with readings.
 people: [baby, child, children, kid, kids, son, daughter, mother, father, mom, mum, mummy, dad, daddy, parents, wife, husband, brother, sister, grandma, grandpa, granny, grandmother, grandfather, uncle, aunt, neighbour, neighbor, she, he]
+
+# These words ask how something works or is looked after. Then the manuals are searched, not only the sensors.
+manual_terms: [clean, cleaning, filter, filters, reset, install, installed, replace, replaced, manual, manuals, instructions, user guide, error code, error message, blinking, flashing, blinks, maintenance, maintain, refrigerant, thermostat, descale, warranty, button, leaking, leaks, insulation, ducts, contractor]
 
 # Rooms people may ask about. When this home has no such room, the answer says that instead of describing others.
 # Names on one line mean the same room. In India, "hall" is often the living room.

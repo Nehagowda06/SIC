@@ -9,7 +9,8 @@ from pydantic import BaseModel
 from .readings import Flag, Origin, Quality
 
 EvidenceKind = Literal[
-    "measured", "derived", "setting", "unavailable", "visual", "occupant_report", "profile"
+    "measured", "derived", "setting", "unavailable", "visual", "occupant_report", "profile",
+    "document",                          # a passage of a manual, word for word
 ]
 PartOfDay = Literal["morning", "afternoon", "evening", "night"]
 Direction = Literal["rising", "falling", "no_clear_trend"]
@@ -48,7 +49,10 @@ class EvidenceItem(BaseModel):
     flags: list[Flag] = []
     caveats: list[str] = []
     reason: str | None = None            # why it is unavailable
-    text: str | None = None              # occupant report or profile wording
+    text: str | None = None              # occupant report or profile wording, or the passage of a manual
+    document_id: int | None = None       # for a passage: which manual, which page, and other pages about it
+    page: int | None = None
+    more_pages: list[int] = []
 
     origin: Origin | None = None
     obs_first: int | None = None         # first and last row behind this item

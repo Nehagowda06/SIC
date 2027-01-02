@@ -88,6 +88,8 @@ def basis(item: EvidenceItem) -> str:
         return f"Worked out from the temperature and humidity in {item.zone_label}."
     if item.kind == "setting":
         return "What was set on this screen, or by Auto."
+    if item.kind == "document":
+        return f"“{item.label}”, page {item.page}. No sensor had a part in this."
     if item.quantity in OUR_LIMITS:
         return "This is a limit of what I can do, not a reading."
     return {"occupant_report": "What you told me.", "profile": "Your preferences.", "visual": "Your photo.",

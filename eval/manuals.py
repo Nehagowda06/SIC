@@ -4,6 +4,7 @@
     python -m eval.manuals fit                   learn the weights on 146 manuals and write evidence/manuals.json
     python -m eval.manuals dev                   check them on 21 other manuals, as often as we like. Never report this
     python -m eval.manuals new                   the 42 manuals that nothing was made on. Opened once
+    python -m eval.manuals shelf                 the same 42, five and ten at a time. Added after "new", nothing was changed for it
     python -m eval.manuals pdf <folder>          22 real PDF guidebooks from MMLongBench-Doc, read by our own PDF reader
 
 PM209 (Zhang et al., AAAI 2023, https://github.com/AIM3-RUC/MPMQA): people wrote questions while looking at one page of a
@@ -194,6 +195,28 @@ def measure(manuals: dict[str, Manual]) -> dict:
     }
 
 
+def measure_shelf(manuals: dict[str, Manual], size: int, most: int = 1500) -> dict:
+    """Several manuals at once, as in a real building. The app takes the page it is most sure of."""
+    rng, names = random.Random(4), sorted(manuals)
+    indexes = {n: index(manuals[n]) for n in names}
+    questions = [(n, k, q) for n in names for k, q in asked(manuals[n])]
+    questions = rng.sample(questions, min(most, len(questions)))
+    best = lambda q, shelf: max(((indexes[n].search(q, 3, least=0.0), n) for n in shelf), key=lambda r: r[0][0].sure if r[0] else -1.0)  # noqa: E731
+    shown, right, three, absent = [], [], [], []
+    for name, k, q in questions:
+        others = rng.sample([n for n in names if n != name], size)
+        found, where = best(q, [name, *others[:-1]])
+        shown.append(bool(found) and found[0].sure >= M.MODEL["least"])
+        if shown[-1]:
+            page = indexes[name].pages[k].number
+            right.append(where == name and found[0].page == page)
+            three.append(where == name and page in [f.page for f in found])
+        found, _ = best(q, others)
+        absent.append(not found or found[0].sure < M.MODEL["least"])
+    return {"questions": len(questions), "own_answered": share(shown), "answered_first_page_right": share(right),
+            "answered_right_in_three": share(three), "refused_when_no_manual_fits": share(absent)}
+
+
 def measure_pdf(folder: Path) -> dict:
     """Real PDFs. Questions that need a picture or a chart are left out: the app reads text only."""
     rows = [r for r in json.loads((folder / "mmlb.json").read_text(encoding="utf-8")) if r["doc_type"] == "Guidebook"]
@@ -237,12 +260,16 @@ def main(argv: list[str]) -> None:
                "features": list(M.FEATURES), "learned_from": "PM209, 146 manuals (Zhang et al., AAAI 2023)"}
         Path(M.__file__).with_suffix(".json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
         return print(out)
-    result = measure_pdf(Path(argv[1])) if what == "pdf" else measure(load(what))
+    if what == "shelf":
+        manuals = load("new")
+        result = {str(n): measure_shelf(manuals, n) for n in (5, 10)}
+    else:
+        result = measure_pdf(Path(argv[1])) if what == "pdf" else measure(load(what))
     print(json.dumps(result, indent=1))
-    if what in ("new", "pdf"):
+    if name := {"new": "product_manuals", "pdf": "guidebooks_as_pdf", "shelf": "several_manuals_at_once"}.get(what):
         path = Path("results/manuals.json")
         saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"goals": GOALS}
-        saved["product_manuals" if what == "new" else "guidebooks_as_pdf"] = {**result, "measured_utc": datetime.now(UTC).isoformat(timespec="seconds")}
+        saved[name] = {**result, "measured_utc": datetime.now(UTC).isoformat(timespec="seconds")}
         path.write_text(json.dumps(saved, indent=1), encoding="utf-8", newline="\n")
 
 

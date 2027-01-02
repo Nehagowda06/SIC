@@ -12,12 +12,13 @@ import uvicorn
 from copilot import settings
 from copilot.llm import PROVIDERS, create_chain
 from copilot.policy import config_dir, load_building, load_demo, load_inventory, load_policy, load_scenarios
-from copilot.store import db_path
+from copilot.store import db_path, home_db
 
 from . import demo
 from .app import create_app, create_building
 from .archive import Archive
 from .boards import Boards
+from .library import Library
 
 
 def main() -> int:
@@ -43,9 +44,11 @@ def main() -> int:
 
     policy = load_policy(args.config_dir)
     chain, boards = create_chain(args.provider, policy), None
+    folder = Path(home_db("x", args.data_dir) if args.homes else db_path(args.db)).parent / "manuals"
+    library = Library(folder, config_dir(args.config_dir) / "manuals")
     if args.homes:
         config = load_building(args.config_dir)
-        where = create_building(config, policy, chain, args.data_dir, boards=args.boards,
+        where = create_building(config, policy, chain, args.data_dir, boards=args.boards, library=library,
                                 archive=Archive(url) if (url := os.environ.get("COPILOT_HISTORY_URL")) else None)
         if args.boards and config.meet:
             boards = Boards(config.meet, where, {
@@ -56,7 +59,7 @@ def main() -> int:
     app = create_app(where, policy, chain, load_scenarios(args.config_dir),
                      passcode=demo.passcode() if args.demo else os.environ.get("COPILOT_PASSCODE"), demo=args.demo,
                      controls=load_demo(args.config_dir), relay_token=os.environ.get("COPILOT_RELAY_TOKEN"),
-                     boards=boards)
+                     boards=boards, library=library)
     # Browsers hold the live stream open, so do not wait for them when stopping.
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning", timeout_graceful_shutdown=1)
     return 0

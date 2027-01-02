@@ -19,7 +19,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
@@ -37,6 +37,9 @@ from .archive import Archive, Unavailable
 from . import air_units, engineer, meters
 from .building import Board, Building, Home, RealAlert
 from .demo import TenantAddresses
+from .library import ManualInfo, Library
+from .pdf_text import BadPdf
+from .pdf_text import MAX_BYTES as MAX_PDF
 from .photos import MAX_BYTES, BadPhoto
 from .service import HOUR_S, WEEK_S, EdgeNotReady, NoModel, NotNow, Service, TooManyMessages
 from .twin import brick
@@ -140,23 +143,23 @@ def _found(value):
 
 
 def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMProvider],
-                    data_dir: str | None = None, clock=None, boards: bool = False, archive: Archive | None = None) -> Building:
+                    data_dir: str | None = None, clock=None, boards: bool = False, archive: Archive | None = None, library: Library | None = None) -> Building:
     """`boards` adds the virtual boards of each home. `archive` keeps the history of the rooms elsewhere."""
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
     side = lambda name: Service(home_db(name, data_dir), policy, providers, clock, pool, name, archive)  # noqa: E731
     return Building(config.name, [
         Home(home_id, h.label, h.floor, side(home_id), side(f"{home_id}.live") if h.live else None,
              {k: Board(side(f"{home_id}.{k}"), b.link) for k, b in h.boards.items()} if boards else {}, fed=h.live_from == "pi")
-        for home_id, h in config.homes.items()], pool=pool, archive=archive)
+        for home_id, h in config.homes.items()], pool=pool, archive=archive, library=library)
 
 
 def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
                scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
                demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None,
-               boards=None) -> FastAPI:
+               boards=None, library: Library | None = None) -> FastAPI:
     """`where` is a building, or the database file of a single home. `demo` opens every home to everyone (demo.py)."""
     building = where if isinstance(where, Building) else Building(
-        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))])
+        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))], library=library)
     access = Access(passcode)
     scenarios = scenarios or {}
     tick_s = 2 if demo else 1            # the online demo runs on a tenth of a processor
@@ -180,6 +183,8 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
             boards.start()
         if building.archive:
             building.archive.start(building.sides)
+        if building.library:                 # reading a long document takes a while, and nothing waits for it
+            threading.Thread(target=building.library.load_shipped, name="library", daemon=True).start()
         caretaker.start()
         yield
         caretaker.stop()
@@ -497,6 +502,59 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     @staff.get("/building/work")
     def all_work():
         return caretaker.page()
+
+    # What the documents say. They belong to the building, not to one home.
+
+    def shelf() -> Library:
+        if building.library is None:
+            raise HTTPException(404, "No documents are kept here.")
+        return building.library
+
+    def may_change() -> None:
+        """The passcode of the open demo is on its sign-in page, so there anybody could put words into the answers."""
+        if demo:
+            raise HTTPException(403, "In the open demo nobody can add or remove documents.")
+
+    Shelf = Annotated[Library, Depends(shelf)]
+
+    @staff.get("/building/manuals")
+    def all_manuals(library: Shelf):
+        return {"manuals": library.all(), "can_change": not demo, "homes": {h.home_id: h.label for h in building.homes.values()},
+                "about": sorted({name for h in building.homes.values() for name in engineer.names(h.service)})}
+
+    @staff.post("/building/manuals", dependencies=[Depends(may_change)])
+    async def add_manual(library: Shelf, request: Request, title: Annotated[str, Query(min_length=1, max_length=120)], tenants: bool = False,
+                         about: Annotated[list[str], Query(max_length=12)] = [], home_id: str | None = None):
+        """The body is the PDF itself."""
+        if home_id is not None:
+            known([home_id])
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_PDF:
+                raise HTTPException(413, f"The file is larger than {MAX_PDF // 1024 // 1024} MB.")
+        if not data.startswith(b"%PDF"):
+            raise HTTPException(415, "This file is not a PDF.")
+        try:
+            info = ManualInfo(title=title.strip() or "Document", about=about, tenants=tenants, home_id=home_id)
+            return {"id": await run_in_threadpool(library.add, bytes(data), info)}
+        except BadPdf as e:
+            raise HTTPException(422, str(e)) from None
+
+    @staff.post("/building/manuals/search")
+    def search_manuals(library: Shelf, q: Question):
+        found = library.search(q.question, None, staff=True)
+        return {"found": None if found is None else {"manual_id": found.manual_id, "title": found.title, "page": found.page, "more": found.more,
+                                                     "heading": found.heading, "text": found.text, "good": found.good}}
+
+    @staff.get("/building/manuals/{manual_id}/file")
+    def manual_file(library: Shelf, manual_id: int):
+        return FileResponse(_found(library.file(manual_id)), media_type="application/pdf", content_disposition_type="inline",
+                            headers={"X-Content-Type-Options": "nosniff"})
+
+    @staff.delete("/building/manuals/{manual_id}", dependencies=[Depends(may_change)])
+    def remove_manual(library: Shelf, manual_id: int):
+        return {"removed": _found(library.remove(manual_id))}
 
     @staff.get("/building/model.ttl")
     def building_model():

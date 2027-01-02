@@ -14,10 +14,11 @@ from copilot.policy import Policy
 from copilot.policy.certainty import certainty_of
 from copilot.policy.climate import dew_point_c, heat_index_c
 from copilot.policy.conditions import active_conditions
-from copilot.policy.text import unit_label
+from copilot.policy.text import has_any, normalise, unit_label
 from copilot.store import ApiStore
 
 from . import derive
+from .manuals import Manuals, Quote
 from .router import OUR_LIMITS, Route, route
 
 DEGRADED_CAVEATS = {
@@ -34,6 +35,7 @@ INVALID_REASONS = {
 }
 
 
+CLOSEST = 0.15               # below this the nearest page of a manual is not worth naming
 DOUBT_KEEPS_S = 180          # judged about once a minute, and again when the value moves
 
 
@@ -156,13 +158,15 @@ class PackBuilder:
     # -------------------------------------------------------------------- build
 
     def build(self, question: str, *, trigger: str = "user", focus: Route | None = None,
-              photo: str | None = None, earlier: EvidencePack | None = None) -> EvidencePack:
+              photo: str | None = None, earlier: EvidencePack | None = None,
+              manuals: Manuals | None = None) -> EvidencePack:
         """`photo` is "attached", or "unseen" when no connected model can look at it.
 
         `earlier` is the pack of the question before this one on the same screen.
         """
         r = focus or route(question, self.inv, self.lex, before(earlier) if earlier else None,
                            photo=photo is not None)
+        quote = self._look_up(question, r, manuals) if manuals and trigger == "user" and photo is None else None
         self._settings, self._targets = self.store.climate(), self.store.targets()
         channels = [
             channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns, self.policy.rules.certainty)
@@ -192,6 +196,11 @@ class PackBuilder:
             self._zone(z, r, [c for c in channels if c.zone_id == z], conditions[z])
         for q in r.abstain_on:
             self._not_measurable(q, r)
+
+        if quote:
+            self._add(kind="document", label=quote.title, text=quote.text, document_id=quote.manual_id, page=quote.page, more_pages=quote.more,
+                      caveats=[*([f"Page{'s' if len(quote.more) > 1 else ''} {' and '.join(map(str, quote.more))} may help too."] if quote.more else []),
+                               f"If you need help now, call {self.inv.emergency_number}."])
 
         known = set.intersection(*(set(zone_values(channels, z, doubted=True)) for z in r.zones)) if r.zones else set()
         reasons = self._actions(r, conditions, perhaps, known)
@@ -225,6 +234,28 @@ class PackBuilder:
             gas_monitoring_unavailable=any(
                 a.kind == "GAS_MONITORING_UNAVAILABLE" and a.state == "active" for a in alerts),
         )
+
+    def _look_up(self, question: str, r: Route, manuals: Manuals) -> Quote | None:
+        """A passage for a question about how something works, or for one that nothing measured here answers.
+
+        If it is all the question was about, the readings of the rooms are left out: they would only be in the way.
+        """
+        text = normalise(question)
+        how_to, unknown = has_any(text, self.lex.manual_terms), "off_topic" in r.abstain_on
+        if not (how_to or unknown) or "command" in r.abstain_on or any(self.lex.occupant_reports[x].urgent for x in r.reports) or r.follows or has_any(text, self.lex.people) or not manuals.titles:
+            return None
+        if any(a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in self.store.open_alerts()):
+            return None
+        quote = manuals.search(question)
+        good = quote is not None and quote.good
+        if r.general or unknown:
+            if good or how_to:
+                r.quantities, r.stats, r.general, r.wants_advice = [], [], False, False
+                r.abstain_on = [] if good else ["not_in_manuals"]
+            if not good and how_to:
+                near = f" Page {quote.page} of “{quote.title}” comes closest." if quote and quote.sure >= CLOSEST else ""
+                self._missing = f"I did not find a clear answer in the documents I have.{near} If you need help now, call {self.inv.emergency_number}."
+        return quote if good else None
 
     def _wanted(self, r: Route, active: list[str]) -> set[str]:
         wanted = set(r.quantities)
@@ -351,6 +382,8 @@ class PackBuilder:
     def _our_limit(self, quantity: str, r: Route) -> str:
         rooms = [z.label for z in self.inv.zones.values()]
         listed = " and ".join([", ".join(rooms[:-1]), rooms[-1]] if len(rooms) > 1 else rooms)
+        if quantity == "not_in_manuals":
+            return self._missing
         if quantity == "room_without_sensors":
             return f"There are no sensors {' or '.join(r.no_sensors)}. I can only tell you about: {listed}."
         if quantity == "command":

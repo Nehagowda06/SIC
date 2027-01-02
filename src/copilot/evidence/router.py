@@ -8,7 +8,7 @@ from copilot.contracts import Inventory, Lexicon
 from copilot.policy.text import has_any, has_term, named_quantities, normalise, says, without
 
 # Asked about, but not something any sensor could answer.
-OUR_LIMITS = ("room_without_sensors", "command", "off_topic")
+OUR_LIMITS = ("room_without_sensors", "command", "off_topic", "not_in_manuals")
 
 
 @dataclass

@@ -18,6 +18,7 @@ from copilot.contracts import CopilotResponse, EvidencePack, GateResult, Invento
 from copilot.evidence import ChannelNow, PackBuilder, Route, channel_now, measurable
 from copilot.gate import gate, ordered
 from copilot.gate.render import how_sure
+from copilot.evidence.manuals import Manuals
 from copilot.evidence.router import OUR_LIMITS
 from copilot.evidence.telemetry import raw_telemetry
 from copilot.llm import LLMProvider, LLMRequest, TemplateProvider, pipeline
@@ -31,6 +32,7 @@ from copilot.store import ApiStore, Clock, utc_now
 
 from . import home, photos
 from .archive import KEEP, Archive, Unavailable
+from .library import Library
 from .proposals import Proposal, proposals
 
 log = logging.getLogger("copilot.api")
@@ -91,6 +93,8 @@ class Service:
         self._stop = threading.Event()
         self._mark_lock, self._mark_db = threading.Lock(), None
         self.photo_dir = Path(db).parent / "photos"
+        self.library: Library | None = None      # set by the building, with the home this is a side of
+        self.home_id: str | None = None
         with self.open() as s:
             s.init_schema()
 
@@ -613,12 +617,12 @@ class Service:
     # ---------------------------------------------------------------- questions
 
     def _build_pack(self, s: ApiStore, question: str, trigger: str, focus: Route | None,
-                    photo: str | None = None, earlier: EvidencePack | None = None) -> EvidencePack:
+                    photo: str | None = None, earlier: EvidencePack | None = None, manuals: Manuals | None = None) -> EvidencePack:
         e = self.edge(s)
         builder = PackBuilder(
             s, e.inventory, self.policy, s.profile(self.policy.default_profile),
             boot_id=self.clock.boot_id, now_ns=self.clock.mono_ns(), now_utc=self.clock.utc(), clock_ok=e.clock_ok)
-        return builder.build(question, trigger=trigger, focus=focus, photo=photo, earlier=earlier)
+        return builder.build(question, trigger=trigger, focus=focus, photo=photo, earlier=earlier, manuals=manuals)
 
     def _earlier(self, s: ApiStore, ask_id: int | None, asked_from: str) -> EvidencePack | None:
         """The question before this one, if it is from the same screen and still fresh in mind."""
@@ -647,7 +651,8 @@ class Service:
                 if self.photo_mode != "off":
                     # Only models that can really see it are asked, so none can make up what it shows.
                     photo, images, providers = "attached", [Path(shot["path"]).read_bytes()], self._photo_models()
-            pack = self._build_pack(s, question, trigger, focus, photo, self._earlier(s, after, asked_from))
+            manuals = self.library.shelf(self.home_id, staff=asked_from == "dashboard") if self.library else None
+            pack = self._build_pack(s, question, trigger, focus, photo, self._earlier(s, after, asked_from), manuals)
             inventory = self.edge(s).inventory
             ask_id = s.add_ask(trigger, question, asked_from, event_id)
             raw = self.template.generate(LLMRequest(pack=pack))
@@ -658,8 +663,8 @@ class Service:
             if pack.smell_reported and asked_from == "monitor":
                 self._report_smell(s, question)
         # After a report of a gas smell, or of someone ill, only fixed steps are shown, so there is nothing to ask a model.
-        # The same goes for "I can only answer questions about this home".
-        only_limits = bool(pack.items) and all(i.quantity in OUR_LIMITS for i in pack.items)
+        # The same goes for "I can only answer questions about this home", and for a passage of a manual, which no model gets.
+        only_limits = bool(pack.items) and all(i.kind == "document" or i.quantity in OUR_LIMITS for i in pack.items)
         if providers and not pack.fixed_steps and not only_limits:
             self._pending.add(ask_id)
             self._pool.submit(self._ask_model, ask_id, pack, inventory, result, images, providers)
@@ -740,7 +745,7 @@ class Service:
                 # reach a screen. The full record is in the responses table.
                 "blocked": [d.rule for d in result.decisions if d.status == "reject"],
                 "reworded": sum(1 for d in result.decisions if d.status == "accept_templated"
-                                and d.rule == "G9" and d.claim.type not in ("unavailable", "visual")),
+                                and d.rule == "G9" and d.claim.type not in ("unavailable", "visual", "document")),
                 "gas_alert_active": pack.gas_alert_active,
                 "urgent": self._urgent(s, pack),
                 "latency_ms": round(r["latency_ms"], 1),

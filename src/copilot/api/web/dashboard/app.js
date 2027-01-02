@@ -6,6 +6,7 @@ import { ENGINEER, fillSensors, sensorRows } from "./engineer.js";
 import { BUILDING, drawHomes, drawModes, messagesChanged, modePill, setUp } from "./building.js";
 import { UPKEEP, setUpkeep } from "./upkeep.js";
 import { WORK, setWork } from "./work.js";
+import { MANUALS } from "./manuals.js";
 import { at, choose, homeId, withHome } from "./here.js";
 
 const $ = (id) => document.getElementById(id);
@@ -64,6 +65,7 @@ const PAGES = {
   sensors: page(ENGINEER.sensors, "engineer", "health", ""),
   trends: page(["Trends", "chart", "Every sensor of this home over time, and when its equipment ran. Point at a graph to read it.", loadGraphs], "engineer", "trends", ""),
   equipment: page(UPKEEP.equipment, "engineer", "equipment"),
+  manuals: page(MANUALS, "engineer", "manuals"),
   answers: page(ENGINEER.answers, "engineer", "answers", "How answers were made"),
   compare: page(ENGINEER.compare, "engineer", "answers", "With and without our checks"),
   system: page(UPKEEP.system, "engineer", "system"),
@@ -98,6 +100,8 @@ function drawSide(id) {
   put($("side"), menu.map(([to, p]) => h("a", { href: `#${shown(to)}`, "aria-current": PAGES[id].menu === to ? "page" : null }, icon(p.icon), p.title,
     to === "messages" && newMessages() > 0 && h("i", { class: "badge" }, String(newMessages())))));
   put($("bar"), barButtons(menu.map(([to, p]) => [to, p.title, p.icon]), PAGES[id].menu, (to) => { location.hash = shown(to); }, { messages: newMessages() }));
+  const here = $("bar").querySelector("[aria-current]");
+  if (here) $("bar").scrollLeft = here.offsetLeft - ($("bar").clientWidth - here.offsetWidth) / 2;
 }
 const byName = () => [...building.homes].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
 const newMessages = () => building.homes.reduce((n, x) => n + x.messages.new, 0);

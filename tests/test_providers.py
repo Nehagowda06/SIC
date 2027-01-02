@@ -143,7 +143,7 @@ def test_the_schema_leaves_no_field_optional():
     shapes = response_schema(["E1"], ["use_fan"])["properties"]["claims"]["items"]["anyOf"]
     for s in shapes:
         assert s["required"] == list(s["properties"]) and s["required"][-1] == "text"
-    assert {s["properties"]["type"]["enum"][0] for s in shapes} == set(get_args(ClaimType))
+    assert {s["properties"]["type"]["enum"][0] for s in shapes} == set(get_args(ClaimType)) - {"document"}      # only the gate adds that
 
 
 def test_advice_is_not_offered_to_the_model_when_none_is_allowed():

@@ -1,0 +1,10 @@
+# Documents that come with the app. More can be added on the page Manuals of the dashboard.
+#   about:    what it covers. A work order about such equipment gets the pages that fit
+#   tenants:  true lets the answers of the tenants' screens quote it, false keeps it for the dashboard
+#
+# This one is a work of the United States government, so it is free to share: U.S. EPA, Office of Air and Radiation,
+# EPA 430-K-09-004, August 2009. It is general advice for homes in the USA, not the manual of any equipment here.
+- file: energy-star-heating-cooling.pdf
+  title: A Guide to Energy-Efficient Heating and Cooling (US EPA, 2009)
+  about: [air conditioner, heat pump, heater, central air unit]
+  tenants: true

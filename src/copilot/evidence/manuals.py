@@ -10,7 +10,7 @@ import json
 import math
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from importlib import resources
 
@@ -102,6 +102,29 @@ class Found:
     sure: float                  # 0 to 1: how likely this page answers it
 
 
+@dataclass(frozen=True)
+class Quote:
+    """What the library hands out: a passage, where it stands, and other pages worth a look."""
+    manual_id: int
+    title: str
+    page: int
+    heading: str
+    text: str
+    more: list[int]
+    sure: float
+
+    @property
+    def good(self) -> bool:
+        return self.sure >= MODEL["least"]
+
+
+@dataclass(frozen=True)
+class Manuals:
+    """The documents that one person may see."""
+    titles: list[str]
+    search: Callable[[str], Quote | None]
+
+
 @dataclass
 class _Field:
     """One word count table: documents by terms, as lists for the words that are asked."""
@@ -173,7 +196,7 @@ class Index:
         if got is None:
             return []
         x, where = got
-        score = x @ np.array(MODEL["rank"])
+        score = np.where(where >= 0, x @ np.array(MODEL["rank"]), -np.inf)     # a page without text answers nothing
         order = np.argsort(-score, kind="stable")[:max(limit, 2)]
         sure = sureness(x, score, order)
         if sure < (MODEL["least"] if least is None else least):
@@ -181,7 +204,7 @@ class Index:
         out = []
         for i in order[:limit]:
             if where[i] < 0:
-                continue
+                break
             _, heading, text = self.pieces[where[i]]
             out.append(Found(self.pages[i].manual, self.pages[i].number, heading, text, float(score[i]), sure if i == order[0] else 0.0))
         return out
@@ -194,7 +217,7 @@ def sureness(x: np.ndarray, score: np.ndarray, order: np.ndarray) -> float:
 
 def sure_inputs(x: np.ndarray, score: np.ndarray, order: np.ndarray) -> np.ndarray:
     top = x[order[0]]
-    second = score[order[1]] if len(order) > 1 else 0.0
+    second = score[order[1]] if len(order) > 1 and np.isfinite(score[order[1]]) else 0.0
     return np.array([1.0, *top[:6], score[order[0]] - second])
 
 

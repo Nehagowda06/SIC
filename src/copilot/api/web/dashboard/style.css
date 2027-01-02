@@ -315,7 +315,7 @@ table .pill { min-height: 2.2rem; padding: .15rem .9rem; font-size: .92rem; whit
   header { padding: 1.4rem .4rem 1rem; }
   header h1 { font-size: 1.8rem; }
   .content { padding-bottom: 7rem; }
-  #bar { display: flex; position: fixed; left: 1rem; right: 1rem; bottom: max(.8rem, env(safe-area-inset-bottom)); z-index: 5; max-width: 32rem; margin: 0 auto; }
+  #bar { display: flex; position: fixed; left: 1rem; right: 1rem; bottom: max(.8rem, env(safe-area-inset-bottom)); z-index: 5; max-width: 40rem; margin: 0 auto; }
   #bar button { min-width: 0; }
   .fault > summary { grid-template-columns: auto minmax(0, 1fr) auto; } .fault .level { grid-column: 2; grid-row: 2; justify-self: start; }
   .fault .inside, .pair { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
@@ -329,3 +329,11 @@ table .pill { min-height: 2.2rem; padding: .15rem .9rem; font-size: .92rem; whit
   .checkup { grid-template-columns: auto 1fr; }
   .checkup .pill { grid-column: 1 / -1; grid-row: auto; margin-top: .6rem; }
 }
+
+/* Manuals */
+.passage { margin-top: .8rem; } .doc-link { font-weight: 600; }
+.doc-form > label:not(.choice) { display: grid; gap: .3rem; font-weight: 600; }
+.doc-form input:not([type="checkbox"], [type="file"]), .doc-form select { width: 100%; min-width: 0; min-height: 2.7rem; padding: 0 1rem; border: 0; border-radius: 99rem; background: var(--inset); font-weight: 400; }
+.doc-form input[type="file"] { width: 100%; min-width: 0; font-weight: 400; }
+/* Eight pages must fit beside each other. Where they do not, the bar slides. */
+#bar { overflow-x: auto; scrollbar-width: none; } #bar button { flex: 1 0 auto; min-width: 4.6rem; }

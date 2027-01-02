@@ -1,0 +1,67 @@
+{
+ "rules_frozen_in_commit": "dae7a42",
+ "note": "First measured after that commit. A later repair for blank pages changed no number on product manuals. It put one more of the 51 PDF questions right (76.5% and 88.2%). The numbers here are the ones before that repair.",
+ "goals": {
+  "first_page": 0.9,
+  "three_pages": 0.9,
+  "other_manual_refused": 0.95,
+  "own_answered": 0.75
+ },
+ "product_manuals": {
+  "manuals": 42,
+  "pages": 2003,
+  "questions": 3925,
+  "app": {
+   "first_page": 0.7916,
+   "first_page_95": [
+    0.774,
+    0.814
+   ],
+   "three_pages": 0.9215
+  },
+  "plain_search": {
+   "first_page": 0.6861,
+   "three_pages": 0.8785
+  },
+  "when_it_may_refuse": {
+   "own_answered": 0.7967,
+   "answered_first_page_right": 0.8625,
+   "answered_right_in_three": 0.9632,
+   "other_manual_refused": 0.9603
+  },
+  "measured_utc": "2026-12-30T15:55:44+00:00"
+ },
+ "guidebooks_as_pdf": {
+  "documents": 22,
+  "unread": [
+   "There is no text in this PDF, only pictures of pages. The app cannot read those.",
+   "The file is larger than 30 MB.",
+   "This file could not be read as a PDF."
+  ],
+  "questions": 51,
+  "first_page": 0.7451,
+  "three_pages": 0.8627,
+  "answered": 0.5098,
+  "answered_right_in_three": 0.9615,
+  "without_an_answer": 29,
+  "without_an_answer_refused": 0.7931,
+  "measured_utc": "2026-12-30T15:32:43+00:00"
+ },
+ "several_manuals_at_once": {
+  "5": {
+   "questions": 1500,
+   "own_answered": 0.8233,
+   "answered_first_page_right": 0.8057,
+   "answered_right_in_three": 0.8915,
+   "refused_when_no_manual_fits": 0.8327
+  },
+  "10": {
+   "questions": 1500,
+   "own_answered": 0.8473,
+   "answered_first_page_right": 0.7577,
+   "answered_right_in_three": 0.8293,
+   "refused_when_no_manual_fits": 0.7227
+  },
+  "measured_utc": "2026-12-30T15:56:29+00:00"
+ }
+}
