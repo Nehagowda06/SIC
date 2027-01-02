@@ -61,6 +61,7 @@ def test_gemini_key_travels_in_a_header_and_thoughts_are_dropped(server, pack, p
     p = GeminiProvider("secret-key", "some-model", base_url=server.url)
     assert p.generate(build_request(pack, policy)).text == GOOD
     sent = server.seen[0]
+    assert "maxItems" not in json.dumps(sent["body"])        # the real service answers 400 to them
     assert "secret-key" not in sent["path"] and sent["headers"]["X-Goog-Api-Key"] == "secret-key"
 
 
@@ -92,6 +93,23 @@ def test_gemini_is_not_asked_more_often_than_the_free_quota_bears(server, pack, 
         p.generate(request)
     now[0] = 122
     assert p.generate(request).text == GOOD
+
+
+def test_an_overloaded_gemini_gets_two_more_tries(server, pack, policy, monkeypatch):
+    monkeypatch.setattr("copilot.llm.gemini.time.sleep", lambda s: None)
+    server.replies += [(503, {}), (200, {"candidates": [{"content": {"parts": [{"text": GOOD}]}}]})]
+    p = GeminiProvider("k", "m", base_url=server.url)
+    assert p.generate(build_request(pack, policy)).text == GOOD
+    server.replies[:] = [(503, {})]
+    with pytest.raises(ProviderError, match="503"):
+        p.generate(build_request(pack, policy))
+    assert len(server.seen) == 5
+
+
+def test_without_its_key_gemini_is_left_out_and_the_app_still_starts(policy, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert create_chain("gemini", policy) == []
+    assert [p.name for p in create_chain("own,gemini", policy)] == ["own"]
 
 
 def test_nobody_listening_is_a_provider_error(pack, policy):

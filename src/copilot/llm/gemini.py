@@ -19,6 +19,13 @@ REST_S = 60                # after the service said that it had enough
 BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 
+def without_lengths(schema):
+    """Gemini refuses nested lists with a length limit: "too many states for serving". The gate checks every claim anyway."""
+    if isinstance(schema, dict):
+        return {k: without_lengths(v) for k, v in schema.items() if k != "maxItems"}
+    return [without_lengths(v) for v in schema] if isinstance(schema, list) else schema
+
+
 class GeminiProvider:
     name = "gemini"
     trained = False
@@ -53,7 +60,7 @@ class GeminiProvider:
             "contents": [{"role": "user", "parts": parts}],
             "generationConfig": {
                 "temperature": 0,
-                "responseFormat": {"text": {"mimeType": "APPLICATION_JSON", "schema": request.schema}},
+                "responseFormat": {"text": {"mimeType": "APPLICATION_JSON", "schema": without_lengths(request.schema)}},
             },
         })
         try:
@@ -63,10 +70,13 @@ class GeminiProvider:
         except (KeyError, IndexError, TypeError):
             raise ProviderError("the model returned no answer") from None
 
-    def _post(self, body: dict) -> dict:
+    def _post(self, body: dict, waits: tuple[int, ...] = (1, 3)) -> dict:
         try:
             return post_json(self.url, body, self._headers, self.timeout_s)
         except ProviderError as e:
+            if "HTTP 503" in str(e) and waits:       # overloaded, which often passes. The built-in answer is on the screen meanwhile
+                time.sleep(waits[0])
+                return self._post(body, waits[1:])
             if "HTTP 429" in str(e):
                 with self._lock:
                     self._rest_until = self._clock() + REST_S

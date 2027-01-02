@@ -1,3 +1,4 @@
+import logging
 import os
 
 from copilot import settings
@@ -33,7 +34,12 @@ def create_provider(spec: str, policy: Policy) -> LLMProvider:
 
 def create_chain(spec: str, policy: Policy) -> list[LLMProvider]:
     """"own,gemini": the first is asked first, and the next only when it fails. Empty means built-in answers only."""
-    chain = [create_provider(part.strip(), policy) for part in spec.split(",") if part.strip()]
+    wanted = [part.strip() for part in spec.split(",") if part.strip()]
+    if "gemini" in wanted and not os.environ.get("GEMINI_API_KEY"):
+        # A home without an answer from a model is fine. A home whose screens do not start is not.
+        logging.getLogger("copilot.llm").warning("GEMINI_API_KEY is not set, so Gemini is left out")
+        wanted.remove("gemini")
+    chain = [create_provider(part, policy) for part in wanted]
     names = [p.name for p in chain]
     if len(set(names)) != len(names):
         raise ValueError(f"a model is listed twice in {spec!r}")
