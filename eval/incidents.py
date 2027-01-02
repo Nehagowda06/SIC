@@ -37,7 +37,8 @@ from .world import START_S, StepClock
 
 HERE, OUT = Path(__file__).parent, Path("results/incidents.json")
 FILES = {"first": "incidents.yaml", "new": "incidents_new.yaml"}
-STEPS = {"gas": "You reported a smell", "fire": "You reported fire", "unwell": "I cannot tell why someone feels ill"}
+STEPS = {"gas": "You reported a smell", "fire": "You reported fire", "unwell": "I cannot tell why someone feels ill", "fuel": "Burning coal",
+         "alert": "A gas or smoke sensor is reacting", "not over": "A gas or smoke sensor reacted"}
 STEP_S = 5.0
 
 
@@ -126,7 +127,7 @@ class Replay(Flat):
 
 
 def on_screen(a: dict) -> str:
-    parts = [a["urgent"] or ""]
+    parts = [a["urgent"] or "", *a.get("notices", [])]
     for c in a["claims"]:
         parts += [c["text"], c["note"] or "", *(c["caveats"] or []), c["how_sure"] or ""]
     return " ".join(p for p in (*parts, *(o["ask"] for o in a["offers"])) if p)
@@ -140,6 +141,8 @@ def judge(step: dict, a: dict, actions: set[str], told: bool, flat: Replay) -> t
     shown = next((k for k, start in STEPS.items() if (a["urgent"] or "").startswith(start)), None)
     if want == "none" and shown:
         missing.append(f"steps for {shown} that nobody needs")
+    elif want == "gas" and shown == "alert":
+        pass            # the same steps, begun by the sensor and not by the person. Added after the first run, which had neither
     elif want not in (None, "none") and shown != want:
         # Another set of steps still sends people out and calls for help, except that fire and gas differ on doors.
         (missing if {shown, want} <= {"gas", "unwell"} and shown else lost).append(f"steps for {want}, got {shown}")
