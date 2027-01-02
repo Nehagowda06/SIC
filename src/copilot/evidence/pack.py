@@ -14,7 +14,7 @@ from copilot.policy import Policy
 from copilot.policy.certainty import certainty_of
 from copilot.policy.climate import dew_point_c, heat_index_c
 from copilot.policy.conditions import active_conditions
-from copilot.policy.hazard import MOULD, cold_text, heat_text, no_help_text
+from copilot.policy.hazard import MOULD, cold_text, heat_text, in_case_text, no_help_text
 from copilot.policy.needs import NO_HELP
 from copilot.policy.text import has_any, normalise, unit_label
 from copilot.store import ApiStore
@@ -238,14 +238,16 @@ class PackBuilder:
             allowed_actions=[] if gas or smell or unwell or fuel or recent_gas else list(reasons),
             action_reasons={} if gas or smell or unwell or fuel or recent_gas else reasons,
             active_conditions=sorted({c for ids in conditions.values() for c in ids}),
-            gas_alert_active=gas, smell_reported=smell, fire_reported=fire, unwell_reported=unwell, fuel_reported=fuel, gas_first=gas_first, notices=self._notices(r),
+            gas_alert_active=gas, smell_reported=smell, fire_reported=fire, unwell_reported=unwell, fuel_reported=fuel, gas_first=gas_first, notices=self._notices(r, question),
             gas_monitoring_unavailable=any(
                 a.kind == "GAS_MONITORING_UNAVAILABLE" and a.state == "active" for a in alerts),
         )
 
-    def _notices(self, r: Route) -> list[str]:
+    def _notices(self, r: Route, question: str) -> list[str]:
         """What the home knows and a person should hear, whether or not a model thinks of it."""
         out, rule, number = [], self.policy.rules.extreme, self.inv.emergency_number
+        if has_any(normalise(question), self.lex.danger_terms):
+            out.append(in_case_text(number))
         rooms = []
         for d in self.inv.devices:
             for c in d.channels:
@@ -432,10 +434,17 @@ class PackBuilder:
         if not r.wants_advice:
             return {}
         reasons: dict[str, str] = {}
-        # What somebody complains about comes first: at most three pieces of advice are shown.
-        for rid in r.reports:
-            for a in self.lex.occupant_reports[rid].actions:
-                reasons.setdefault(a, self.lex.occupant_reports[rid].label)
+
+        def by_reports(first: bool) -> None:
+            for rid in r.reports:
+                report = self.lex.occupant_reports[rid]
+                if report.outranks_range is first:
+                    for a in report.actions:
+                        reasons.setdefault(a, report.label)
+
+        # At most three pieces of advice are shown. What somebody feels comes first, such as "too hot". A vague word such as
+        # "stuffy" comes last: put first, it once suggested a fan in a cold room.
+        by_reports(True)
         many = len(self.inv.zones) > 1
         reports = [self.lex.occupant_reports[x] for x in r.reports]
         # "I feel too hot" in a room below the saved range: believe the person, not the range.
@@ -457,6 +466,7 @@ class PackBuilder:
                 why = f"{self.inv.zones[z].label} is {cond.label[0].lower()}{cond.label[1:]}" if many else cond.label
                 for a in cond.actions:
                     reasons.setdefault(a, why)
+        by_reports(False)
         return {
             a: why for a, why in reasons.items()
             if a not in avoid and self.policy.actions.actions[a].requires in (None, *self.equipment)}

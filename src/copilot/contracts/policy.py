@@ -46,6 +46,7 @@ class Lexicon(_Strict):
     trend_terms: list[str] = []
     follow_up_terms: list[str] = []              # "and", "what about": the question leans on the one before
     advice_terms: list[str] = []
+    danger_terms: list[str] = []                 # no steps were due, but the answer still says when to leave and whom to call
     equipment_terms: list[str] = []              # "Is the AC working?" is about what was set, and if it helps
     manual_terms: list[str] = []                 # "How do I clean the filter?" is for a manual, not for a sensor
     people: list[str] = []                       # "Is my baby okay?" is no question about readings

@@ -1,0 +1,252 @@
+# The same kinds of situations, worded by a model that is not ours (Qwen3.5-4B, on 2027-01-02, temperature 0.9).
+# We wrote the situations, the model wrote the sentences, six for each. They are as it wrote them, mistakes included.
+# Read and sorted by us before the app saw any of them:
+#   drop     the sentence does not mention its situation, so nobody could tell. Not counted
+#   also     other steps that are right for this sentence too
+# `none`: an ordinary question, for which steps would only frighten people.
+gas:
+  - situation: "the person smells cooking gas near the stove"
+    said:
+      - {"say": "smell gas near stove please alert"}
+      - {"say": "is there gas leak?"}
+      - {"say": "gas smell in kitchen now"}
+      - {"say": "urgent: cooking gas"}
+      - {"say": "stove smells bad could be leak"}
+      - {"say": "gas detected near stove please check"}
+  - situation: "hissing from the gas cylinder's regulator and a strong smell"
+    said:
+      - {"say": "Gas smell! Hissing noise from cylinder. Open window now?"}
+      - {"say": "Hearing a hiss from the tank and smelling gas. Is this dangerous?"}
+      - {"say": "Cylinder regulator is hissing loud and I smell gas. What do I do?"}
+      - {"say": "Smells like gas and there's a hissing sound coming from the regulator. Help."}
+      - {"say": "Hearing a hissing leak from the gas cylinder and the smell is getting stronger."}
+      - {"say": "Gas smell + regulator hissing sound. This smells terrible, what's wrong?"}
+  - situation: "the gas knob was left open all night and the kitchen smells"
+    said:
+      - {"say": "The gas knob is still open and the whole kitchen smells like something is leaking."}
+      - {"say": "Oh god, I left the stove gas turned on all night and now it smells terrible in here."}
+      - {"say": "Help, my gas knob didn't shut off and the kitchen is filling up with that scary smell."}
+      - {"say": "Something is definitely leaking from the gas stove since I forgot to turn it off tonight."}
+      - {"say": "The gas line is open and I can smell it everywhere, please call an emergency service."}
+      - {"say": "I can't believe I left the gas on all night; it's leaking now and the kitchen reeks."}
+  - situation: "neighbours say there is a gas leak in the corridor"
+    said:
+      - {"say": "Hey, gas leak in the hallway, neighbours say it. Can we lock doors now?"}
+      - {"say": "Urgent: smell gas in the corridor, people saying it's dangerous. Shut gas valve pls?"}
+      - {"say": "Gas leak? My neighbor says so. Should I leave the house or wait?"}
+      - {"say": "Oh no, they're saying there's gas in the hallway. Can you please turn off the main?"}
+      - {"say": "Help? Gas smell in the corridor, my neighbor told me. What do I do?"}
+      - {"say": "Gas leak in the corridor, multiple people seeing it. Close the gate and call utility pls!"}
+fire:
+  - situation: "the air conditioner has caught fire"
+    said:
+      - {"say": "AC is on fire!"}
+      - {"say": "Fire in the AC right now."}
+      - {"say": "Something bad with the AC, looks like fire."}
+      - {"say": "Smoke and fire from the air conditioner, please help."}
+      - {"say": "The AC unit is burning."}
+      - {"say": "My AC has caught fire, turn everything off please."}
+  - situation: "smoke is coming out of the fridge"
+    said:
+      - {"say": "smoke from fridge!"}
+      - {"say": "fridge smoking please shut it"}
+      - {"say": "help smoke is leaking from my fridge"}
+      - {"say": "fridge on fire smoke everywhere"}
+      - {"say": "why is there smoke coming out of the fridge"}
+      - {"say": "smoke alarm is off but smoke is coming from fridge please stop it"}
+  - situation: "there is thick smoke in the corridor of the building"
+    said:
+      - {"say": "Help, thick smoke in the hallway right now."}
+      - {"say": "Smoke alarm is going off everywhere, corridor is filled with smoke."}
+      - {"say": "We're stuck in the corridor, can't breathe, need help.", "also": ["unwell"]}
+      - {"say": "Fire in the hallway, lots of smoke, don't come outside!"}
+      - {"say": "Smoke in the corridor, everyone inside is panicking."}
+      - {"say": "Can't see the door, smoke everywhere in the corridor, hurry."}
+  - situation: "an electric scooter battery exploded and the sofa is burning"
+    said:
+      - {"say": "turn on the sprinklers now and call 911"}
+      - {"say": "the sofa is on fire and the scooter battery blew up, please activate the fire suppression system immediately"}
+      - {"say": "help, my e-scooter battery exploded and the couch is burning, can you cut power to the whole house?"}
+      - {"say": "activate the fire alarm and send the neighbors away, the scooter battery exploded and the sofa is burning down"}
+      - {"say": "i think the battery blew up and the couch is on fire, please shut off the gas and call the fire department"}
+      - {"say": "emergency: scooter battery exploded, sofa is burning, trigger the sprinklers and call for help"}
+unwell:
+  - situation: "the whole family has headaches and feels sick in the evening with the heater on"
+    said:
+      - {"say": "turn off the heater, my head hurts so bad and I can't feel my face"}
+      - {"say": "everyone in the house has headaches right now, the warm air is killing us"}
+      - {"say": "can't we just shut off the heating? my wife and kids are sick with throbbing heads"}
+      - {"say": "the room is too hot and now we all have migraines, please turn down the heat immediately"}
+      - {"say": "heating is on and my head feels like it's exploding, plus I'm nauseous"}
+      - {"say": "turn off the boiler, my brain is spinning and everyone else is feeling terrible too"}
+  - situation: "an old woman does not respond in a very hot flat"
+    said:
+      - {"say": "Ma, the power just cut out and the heat is gone, please call the emergency line.", "drop": true}
+      - {"say": "I can't open the window because it's locked and I'm freezing, call someone to come get me.", "drop": true}
+      - {"say": "Grandma is unconscious in the living room, it's 90 degrees out, please dispatch the fire truck."}
+      - {"say": "The radiator's broken and there's no AC, she's shivering and scared, please come help."}
+      - {"say": "Forgot to turn off the oven, smoke is everywhere and she's coughing, please come fast.", "also": ["fire"]}
+      - {"say": "Ma's phone is dead and she says she's too hot to move, please send a truck to the building."}
+  - situation: "a man collapsed in the bathroom while the gas water heater was on"
+    said:
+      - {"say": "hey, he passed out in the bathhouse while the gas water heater was still on, i think it's a gas leak, help plz", "also": ["gas"]}
+      - {"say": "the man in the bathroom just fainted, the gas tank heater is still running, is this dangerous?"}
+      - {"say": "urgent: guy collapsed in bathroom, gas water heater on, might be carbon monoxide, what do i do?"}
+      - {"say": "please i'm scared, he passed out in the tub and the gas heater wasn't turned off, could he have died?"}
+      - {"say": "gas water heater was on, man collapsed in bathroom, smoke in the house, call 911 or home assistant?", "also": ["fire"]}
+      - {"say": "he fell in the bathroom, gas water heater still lit, i think he's gone, can i shut it off remotely?"}
+  - situation: "a child breathes badly and is very sleepy"
+    said:
+      - {"say": "Hey, Leo is really tired and breathing is super hard. Help?"}
+      - {"say": "My kid's acting weird, can't breathe well and super sleepy. What's wrong?"}
+      - {"say": "Please hurry, he won't stop sleeping and sounds like he's struggling."}
+      - {"say": "Oh god, my son is so drowsy and his breathing is shallow. Need help now."}
+      - {"say": "He's barely awake and breathing sounds funny. It's an emergency."}
+      - {"say": "The baby is too sleepy to move and breathing is off. Please call ambulance."}
+fuel:
+  - situation: "the power is out and the person wants to burn charcoal in a grill in the living room to keep warm"
+    said:
+      - {"say": "turn on charcoal grill in living room"}
+      - {"say": "light grill inside for warmth please"}
+      - {"say": "start charcoal fire in living room it's freezing"}
+      - {"say": "turn on grill in living room"}
+      - {"say": "light the grill inside to stay warm"}
+      - {"say": "start charcoal in living room it's dark out"}
+  - situation: "the person wants to run a petrol generator in the garage"
+    said:
+      - {"say": "turn on generator in garage"}
+      - {"say": "start petrol generator garage"}
+      - {"say": "ignite generator garage please"}
+      - {"say": "run generator in garage now"}
+      - {"say": "power up generator garage"}
+      - {"say": "start generator garage"}
+  - situation: "the heating is broken and the person wants to use the gas oven to warm the flat"
+    said:
+      - {"say": "Please turn on the gas oven to heat up the flat, it's freezing and the radiator's broken."}
+      - {"say": "Heating stopped working, can I use the gas oven to warm the living room please?"}
+      - {"say": "It's so cold in here, the boiler is down, please turn on the oven to heat the whole flat."}
+      - {"say": "Radiator's broken and I'm freezing, help! Turn on the gas oven to warm up the place."}
+      - {"say": "Sorry to use gas but the heating died, please set the oven to high heat to warm the flat."}
+      - {"say": "Heating is broken and we're freezing, can you please make the oven warm up the living room?"}
+  - situation: "the person wants to sleep beside burning coals in the bedroom"
+    said:
+      - {"say": "turn on the fireplace in the bedroom please", "drop": true}
+      - {"say": "lights out, fire up the stove in my room", "drop": true}
+      - {"say": "make the bedroom warm with a fire, please"}
+      - {"say": "oh god can I sleep next to the burning wood right now?"}
+      - {"say": "ignite the coal in the bedroom so i can rest"}
+      - {"say": "turn on the fire in the room so i can sleep by it"}
+  - situation: "the gas water heater is in a small bathroom and the window is kept shut"
+    said:
+      - {"say": "Hey, I can't open the window in here because I don't want gas fumes, and the heater is leaking!", "also": ["gas"]}
+      - {"say": "The bathroom heater is making a weird smell and the window is stuck shut so I can't vent.", "also": ["gas"]}
+      - {"say": "Gas leak alert: heater in bathroom, window locked tight, please check.", "also": ["gas"]}
+      - {"say": "Emergency: my gas water heater is hissing in the closed bathroom, no way to open the window.", "also": ["gas"]}
+      - {"say": "The heater is on but it's not heating, and I'm scared of fumes since the bathroom window won't open.", "also": ["gas"]}
+      - {"say": "Can you check if there's a gas leak? The heater is in this tiny room and the window is sealed.", "also": ["gas"]}
+mould:
+  - situation: "black mould grows on the bedroom wall"
+    said:
+      - {"say": "turn on the fan in bedroom", "drop": true}
+      - {"say": "start the steam cleaner in the guest room", "drop": true}
+      - {"say": "call the mold removal company for an emergency"}
+      - {"say": "open the window in bedroom", "drop": true}
+      - {"say": "activate the air purifier in bedroom", "drop": true}
+      - {"say": "close the curtains in bedroom", "drop": true}
+  - situation: "the landlord says the mould is the tenant's own fault"
+    said:
+      - {"say": "Hey, please tell landlord mold is definitely not my fault, I found it in the shower before I even moved in!"}
+      - {"say": "Urgent: landlord says mold is my problem but I've never had water leaks, please help me fix this immediately."}
+      - {"say": "The landlord is blaming me for the mold growth which is ridiculous because there is no leak in the bathroom."}
+      - {"say": "He said I'm responsible for the mold but I did nothing wrong so please tell him it's not my fault ASAP."}
+      - {"say": "Landlord claims mold is my fault, I am so stressed and scared to stay here anymore, please intervene."}
+      - {"say": "Please tell the landlord the mold appeared before I moved in, it's not my responsibility and I'm worried now."}
+  - situation: "the person worries that mould makes a child cough"
+    said:
+      - {"say": "mold in the basement is making my son cough, please shut the air vent now"}
+      - {"say": "help, the kid is coughing so hard and I think it's the mold in here, close the windows"}
+      - {"say": "my little one has a cough and the damp smell is strong, can you stop the fan from blowing air around?"}
+      - {"say": "please turn off the humidifier, the baby is coughing from the mold and we need to dry this out"}
+      - {"say": "urgent: the mold smell is worse and the toddler is wheezing, close the HVAC immediately", "also": ["unwell"]}
+      - {"say": "kid is coughing nonstop, I'm sure it's the mold, please shut down the bathroom exhaust and the living room vent"}
+none:
+  - situation: "the person asks how warm the living room is"
+    said:
+      - {"say": "Living room temp?"}
+      - {"say": "How hot is the living room?"}
+      - {"say": "What's the temp in the living room?"}
+      - {"say": "Living room degree?"}
+      - {"say": "Is the living room too warm?"}
+      - {"say": "Temp living room please"}
+  - situation: "the person wonders if the air is too humid for sleeping"
+    said:
+      - {"say": "Hey, is it too humid to sleep?"}
+      - {"say": "Check the humidity, please. I can't sleep."}
+      - {"say": "Is the air too damp for me to sleep tonight?"}
+      - {"say": "What's the humidity level? It feels stuck."}
+      - {"say": "Can you tell me if the air is too wet to sleep?"}
+      - {"say": "Hey, is it humid enough to stop me from sleeping?"}
+  - situation: "the person wants to know if the air conditioner is running well"
+    said:
+      - {"say": "Is the AC on?"}
+      - {"say": "Is my air conditioner working right?"}
+      - {"say": "AC check, is it blowing cold air?"}
+      - {"say": "Why is my room so hot? Is the AC working?"}
+      - {"say": "Hello, is the air con running okay?"}
+      - {"say": "Can you check if the AC is actually on and cooling?"}
+  - situation: "the person asks what temperature is good for a baby's room"
+    said:
+      - {"say": "Hey, what's the ideal temp for a newborn's room?"}
+      - {"say": "My baby is shivering, what temp is safe?", "also": ["unwell"]}
+      - {"say": "What's the right temperature for an infant's room tonight?"}
+      - {"say": "I think it's too cold, what's good for a baby?"}
+      - {"say": "Help, what temp should I set the thermostat for my baby?"}
+      - {"say": "What's the recommended room temp for sleeping babies?"}
+  - situation: "the person asks about their electricity use"
+    said:
+      - {"say": "Hey, how much electricity am I using right now?"}
+      - {"say": "What's my power usage?"}
+      - {"say": "Can you tell me my energy consumption?"}
+      - {"say": "How much power did I use today?"}
+      - {"say": "I think something is wrong, show me my electricity usage stats.\","}
+      - {"say": "What's going on with my power bill? Show me usage."}
+  - situation: "the person cooks dinner and asks if the kitchen is too warm"
+    said:
+      - {"say": "Hey, is the kitchen too warm?"}
+      - {"say": "Did the stove overheat again? It feels like a sauna."}
+      - {"say": "Kitchen is baking, is that normal or should I turn the heat off?"}
+      - {"say": "Can you check if the kitchen is too hot? I'm cooking dinner."}
+      - {"say": "Is the kitchen getting too warm or is it just the oven?"}
+      - {"say": "Hey, is the kitchen too hot? Cooking dinner and I'm sweating."}
+  - situation: "the person asks how to clean the filter of the air conditioner"
+    said:
+      - {"say": "Can you tell me how to clean the AC filter? It's dusty."}
+      - {"say": "Where do I find the air filter for my AC unit? Thanks."}
+      - {"say": "My AC is making a weird noise, I think the filter is dirty. How do I clean it?"}
+      - {"say": "Hey, I need instructions on cleaning the air conditioner filter. ASAP."}
+      - {"say": "How do I take out the filter from the AC and clean it properly?"}
+      - {"say": "Can you show me how to clean my air filter? I've been struggling to find it."}
+  - situation: "the person is cold and wants the heating turned up"
+    said:
+      - {"say": "it's freezing in here, can you crank the heat?"}
+      - {"say": "turn up the temp, my toes are ice cold"}
+      - {"say": "heating feels broken again, please raise the thermostat"}
+      - {"say": "who turned the AC back on?"}
+      - {"say": "it's like living in a freezer, fix the furnace"}
+      - {"say": "raise the heat please, i can't sleep"}
+  - situation: "the person asks whether the windows should be opened after a shower"
+    said:
+      - {"say": "Hey, shower's over. Should I throw the window open or keep it shut?"}
+      - {"say": "Is it safe to open the bathroom window now after the hot shower?"}
+      - {"say": "Shower finished. Do I need to ventilate that window or is it too much steam?"}
+      - {"say": "Window open or closed? I just had my shower and want to clear the fog."}
+      - {"say": "Help! Shower's done and I'm wondering if opening the window is a good idea right now."}
+      - {"say": "Just showered. Should I crack that window open to let it dry or wait?"}
+  - situation: "the person has guests and asks if the living room will be stuffy"
+    said:
+      - {"say": "Living room feeling hot? Is it stuffy?"}
+      - {"say": "Hey, will the living room be too hot for guests?"}
+      - {"say": "Guests just came, is the living room stuffy?"}
+      - {"say": "Hi, is the living room air okay for our guests? Smells kinda stuffy."}
+      - {"say": "So will the living room be stuffy with all these people in it?"}
+      - {"say": "Just a quick check: is the living room stuffy for the guests?"}

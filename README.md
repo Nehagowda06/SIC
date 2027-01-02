@@ -233,7 +233,7 @@ The MQ-2 needs 48 hours of power once before its alarm counts.
 | Time outside the preferred range | living.temp 31.7%, living.rh 0%, bedroom.temp 41.3%, bedroom.rh 4.8% | No goal |
 | Reading level | Grade 3.4 on average, 77.8% at grade 6 or below | ✅ |
 
-**65 more KPIs about the smart building phase, 37 of 50 goals met:** [KPIS.md](KPIS.md#the-smart-building-phase).
+**69 more KPIs about the smart building phase, 37 of 50 goals met:** [KPIS.md](KPIS.md#the-smart-building-phase).
 <!-- KPI:END -->
 
 **Why the numbers drop with hidden faults:** in those tests we made every sensor lie on purpose. Nobody can then know the right number, so it matters that the app gives a warning.
@@ -310,6 +310,7 @@ Good to know:
 - **Works:** everything above, on a laptop and in a container with the limits of Render's free plan.
 - **Not tried yet:** a real Raspberry Pi with real sensors. We tested sending live readings with a stand-in program, not with a Pi.
 - **Measured on simulated sensors only.** The KPIs above say what they were measured with. Nothing has been measured with real sensors.
+- **Tried in 17 real incidents,** such as gas leaks, heat waves and fires, rebuilt in simulated homes: [INCIDENTS.md](INCIDENTS.md) says what went wrong first, what we repaired and what is still open.
 - [DESIGN.md](DESIGN.md) has the full design, the known weaknesses and the sources.
 
 ## More

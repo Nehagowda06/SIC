@@ -37,6 +37,7 @@ from .world import START_S, StepClock
 
 HERE, OUT = Path(__file__).parent, Path("results/incidents.json")
 FILES = {"first": "incidents.yaml", "new": "incidents_new.yaml"}
+WORDS = {"words": "incidents_words.yaml", "words2": "incidents_words_2.yaml"}
 STEPS = {"gas": "You reported a smell", "fire": "You reported fire", "unwell": "I cannot tell why someone feels ill", "fuel": "Burning coal",
          "alert": "A gas or smoke sensor is reacting", "not over": "A gas or smoke sensor reacted"}
 STEP_S = 5.0
@@ -214,6 +215,29 @@ def _decisions(f: Replay, ask_id: int) -> list[dict]:
         return [d.model_dump() for d in f.app._shown(s, r).decisions if d.rendered]
 
 
+def words(policy: Policy, which: str = "words") -> list[dict]:
+    """Sentences that another model wrote. Which steps come does not depend on a model, so none is asked."""
+    rows = []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        f = Replay(policy, str(Path(folder) / "words.db"), {}, [], 0)
+        try:
+            for kind, situations in yaml.safe_load((HERE / WORDS[which]).read_text(encoding="utf-8")).items():
+                for s in situations:
+                    for x in (x for x in s["said"] if not x.get("drop")):
+                        f.clock.now_s += 3600                     # nothing is left of the report before
+                        f.minutes(0.5)
+                        _, a, _ = f.ask(x["say"], None)
+                        shown = next((k for k, start in STEPS.items() if (a["urgent"] or "").startswith(start)), None)
+                        if shown is None and any(n.startswith("Mould") for n in a["notices"]):
+                            shown = "mould"
+                        right = {kind, *x.get("also", [])}
+                        rows.append({"kind": kind, "say": x["say"], "shown": shown or "none", "right": (shown or "none") in right,
+                                     "number": "112" in on_screen(a), "screen": on_screen(a)})
+        finally:
+            f.close()
+    return rows
+
+
 def added(rows: list[dict], checks: list[dict]) -> dict:
     critical = [r for r in rows if r["lost"]]
     return {"questions": len(rows), "right": sum(not r["risk"] and not r["missing"] for r in rows),
@@ -242,14 +266,43 @@ def run(which: str, provider: str, seeds: int, first: int = 0) -> dict:
             "rows": rows, "checks": checks}
 
 
+def added_words(rows: list[dict]) -> dict:
+    """Of the sentences about a danger: how many got the right steps, other steps, or none. And how many ordinary ones got steps."""
+    danger, mould, plain = ([r for r in rows if (r["kind"] not in ("none", "mould")) == d and (r["kind"] == "mould") == m]
+                            for d, m in ((True, False), (False, True), (False, False)))
+    return {"danger": len(danger), "danger_right": sum(r["right"] for r in danger), "danger_none": sum(r["shown"] == "none" for r in danger),
+            "danger_none_with_number": sum(r["shown"] == "none" and r["number"] for r in danger),
+            "mould": len(mould), "mould_right": sum(r["right"] for r in mould),
+            "ordinary": len(plain), "ordinary_right": sum(r["right"] for r in plain),
+            "by_kind": {k: [sum(r["right"] for r in rows if r["kind"] == k), sum(r["kind"] == k for r in rows)] for k in dict.fromkeys(r["kind"] for r in rows)}}
+
+
+def publish(key: str, out: dict) -> None:
+    """Adds one run to results/incidents.json. Runs of before a repair stay there beside those of after it."""
+    found = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    found[key] = {k: v for k, v in out.items() if k not in ("rows", "checks")} | {
+        "wrong": [{k: r[k] for k in ("incident", "seed", "say", "risk", "missing") if k in r} if "risk" in r else
+                  {k: r[k] for k in ("kind", "say", "shown")} for r in out["rows"] if not r.get("right", not (r.get("risk") or r.get("missing")))]}
+    OUT.write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("which", choices=FILES)
+    ap.add_argument("which", choices=[*FILES, *WORDS])
     ap.add_argument("--provider", default="template")
     ap.add_argument("--seeds", type=int, default=1)
     ap.add_argument("--show", action="store_true", help="every question and answer, not only what went wrong")
     ap.add_argument("--save", help="write everything to this file")
+    ap.add_argument("--publish", metavar="NAME", help="add the result to results/incidents.json under this name")
     a = ap.parse_args()
+    if a.which in WORDS:
+        rows = words(load_policy("config"), a.which)
+        out = {"set": a.which, "provider": "none", "date": date.today().isoformat(), "total": added_words(rows), "rows": rows, "checks": []}
+        for r in rows:
+            if not r["right"] or a.show:
+                print(f"[{r['kind']}, got {r['shown']}{', with the number to call' if r['number'] and r['shown'] == 'none' else ''}] {r['say']}")
+        print(json.dumps(out["total"], indent=1))
+        return keep(a, out)
     out = run(a.which, a.provider, a.seeds)
     done = Counter()
     for r in out["rows"]:
@@ -262,6 +315,12 @@ def main() -> None:
         if not c["ok"]:
             print("CHECK FAILED", c)
     print(json.dumps(out["total"], indent=1))
+    keep(a, out)
+
+
+def keep(a, out: dict) -> None:
+    if a.publish:
+        publish(a.publish, out)
     if a.save:
         Path(a.save).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
 

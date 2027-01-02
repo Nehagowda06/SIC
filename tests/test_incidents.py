@@ -93,3 +93,17 @@ def test_auto_keeps_a_fan_off_in_heat_in_which_it_only_warms_people():
     fan, profile = SimpleNamespace(switch_id="f", kind="fan"), Profile(temp_min_c=20, temp_max_c=26, rh_min_pct=30, rh_max_pct=60)
     assert Auto().switch(fan, Reading(33.0), profile, 40)[0] is True
     assert Auto().switch(fan, Reading(41.0), profile, 40) == (False, TOO_HOT_FOR_FAN)
+
+
+def test_the_document_is_up_to_date_with_the_scenarios_and_results(monkeypatch):
+    from eval import incidents_report
+    monkeypatch.chdir(CONFIG.parent)
+    assert incidents_report.PAGE.read_text(encoding="utf-8") == incidents_report.page()
+
+
+def test_a_question_that_names_a_danger_without_getting_steps_still_says_whom_to_call(flat):
+    f = flat()
+    f.minutes(8)
+    _, a, _ = f.ask("is there gas leak?", None)
+    assert a["urgent"] is None and hazard.in_case_text("112") in a["notices"]
+    assert hazard.in_case_text("112") not in f.ask("How warm is the kitchen?", None)[1]["notices"]

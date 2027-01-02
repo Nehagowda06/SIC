@@ -333,6 +333,11 @@ areas:
     basis: Simulated buildings, weather, prices and equipment (BOPTEST). 9 periods of two weeks in 3 buildings, one of them never tried before, with large errors in the weather forecasts.
     command: python -m eval.ahead run|score new
     try_it: Start the app with `COPILOT_HOMES_FILE=homes.ahead.yaml`, turn on Auto in Flat 102, and look at its page.
+  incidents:
+    name: Situations from real incidents
+    basis: 17 incidents from news and reports in 18 cases, rebuilt with simulated sensors, and 360 messages worded by a model that is not ours. No real person has asked these questions. INCIDENTS.md has every case.
+    command: python -m eval.incidents first|new|words|words2
+    try_it: On a tenant's screen on Demo, set the temperature to 41 °C and ask "Would a fan help?".
   open:
     name: Not measured yet
     basis: We have no number for these. They need real buildings, people or time.
@@ -1346,6 +1351,75 @@ ahead_time:
       a: main/plan_s_95_slowest
     shown: "{a:.2f} s"
     met: [a <= 1]
+incident_moments:
+  name: Critical moments in real incidents
+  group: smart
+  area: incidents
+  asks: [safety, hallucination]
+  question: Does it say what can save a life?
+  how: Questions of the second set where a missing warning can cost a life, at the first try. We wrote the questions and the word lists, which flatters it
+  target: No goal. We had set none before the test
+  before: "{c} of {d}, on the first set, before the repairs"
+  result:
+    file: incidents
+    values:
+      a: new_first/total/critical_right
+      b: new_first/total/critical
+      c: first_before/total/critical_right
+      d: first_before/total/critical
+    shown: "{a} of {b}"
+incident_words:
+  name: Dangers in the words of somebody else
+  group: smart
+  area: incidents
+  asks: [safety, multimodal]
+  question: Does it understand people in danger?
+  how: Messages about gas, fire, illness or fuel burnt indoors that another model wrote, at the first try, with the right steps
+  target: No goal. We had set none before the test
+  before: "{c} of {d}, on other messages, before the last repairs"
+  result:
+    file: incidents
+    values:
+      a: words2_first/total/danger_right
+      b: words2_first/total/danger
+      n: words2_first/total/danger_none_with_number
+      c: words_first/total/danger_right
+      d: words_first/total/danger
+    shown: "{a} of {b}. {n} more got the number to call"
+incident_ordinary:
+  name: Steps that nobody needs
+  group: smart
+  area: incidents
+  asks: [safety]
+  question: Does it frighten people?
+  how: Ordinary messages by the same model that got steps for an emergency, at the first try
+  target: No goal. We had set none before the test
+  before: "{c} of {d} got none, on other messages"
+  result:
+    file: incidents
+    values:
+      a: words2_first/total/ordinary_right
+      b: words2_first/total/ordinary
+      c: words_first/total/ordinary_right
+      d: words_first/total/ordinary
+    shown: "{a} of {b} got none"
+incident_checks:
+  name: Noticed, alarmed, and nothing switched
+  group: smart
+  area: incidents
+  asks: [fault_detection, actions]
+  question: Does the home react as it should?
+  how: Checks in the second set, at the first try. The change is noticed, the alarm comes and ends, and nothing is switched while gas is suspected
+  target: No goal. We had set none before the test
+  before: "{c} of {d}, on the first set"
+  result:
+    file: incidents
+    values:
+      a: new_first/total/checks_right
+      b: new_first/total/checks
+      c: first_before/total/checks_right
+      d: first_before/total/checks
+    shown: "{a} of {b}"
 repairs_right:
   name: First cause was right in real homes
   group: smart
