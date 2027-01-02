@@ -22,6 +22,7 @@ export function answerView(a) {
     h("h3", {}, a.question),
     h("p", { class: "meta" }, meta),
     a.urgent && h("p", { class: "urgent" }, a.urgent),
+    ...(a.notices ?? []).map((x) => h("p", { class: "urgent" }, x)),
     h("ul", { class: "claims" }, a.claims.map((c) => claimView(a, c))),
     a.fallback_note && h("p", { class: "meta" }, `${a.fallback_note} This is the standard answer instead.`),
     held > 0 && h("p", { class: "meta" },
