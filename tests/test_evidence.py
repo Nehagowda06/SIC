@@ -314,3 +314,11 @@ def test_what_we_do_not_understand_is_answered_with_the_number_to_call(build, hi
     history.rooms()
     pack = build(question)
     assert [i.quantity for i in pack.items] == ["off_topic"] and f"call {inv.emergency_number}" in pack.items[0].reason
+
+
+def test_what_somebody_feels_leads_the_advice_but_a_vague_word_does_not(build, history):
+    history.rooms(temp=31.0, rh=50.0)
+    assert build("It is stuffy, and there is mould in the living room").allowed_actions[0] == "reduce_moisture"
+    mild = build("It feels stuffy in the living room")
+    first = mild.allowed_actions[0]
+    assert mild.action_reasons[first] != "The room feels stuffy" and "too_warm" in mild.active_conditions
