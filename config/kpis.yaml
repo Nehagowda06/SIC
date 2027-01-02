@@ -1469,7 +1469,10 @@ tenant_photos:
   how: Labelled photos that we stage
   target: At least 90%
   before: Never measured
-  why_not: No hosted model that reads photos has been tried
+  why_not: >-
+    Only a small trial with Gemini on 2027-01-02. In 18 of 20 public photos of rooms it named the right things, or said that
+    none was there. Both mistakes were folded clothes that it called drying, and we then took that choice out.
+    None of the photos showed an open window
 twin_right:
   name: The building model is the running set-up
   group: smart

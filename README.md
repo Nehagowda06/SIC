@@ -311,7 +311,7 @@ Good to know:
 - A restart clears everything except the room history, and makes a new passcode.
 - The room history of the last week (**Look back**) is in a Postgres database. **Render deletes a free one 30 days after it was made.** Any other Postgres works too: put its address in `COPILOT_HISTORY_URL`.
 - **Anyone with the link can use every screen,** so do not type private things, and do not use this mode where people really live.
-- For answers from Gemini, add `GEMINI_API_KEY` and set `COPILOT_PROVIDER` to `gemini` in the service's **Environment** settings. On its free tier, people at Google may read what is sent. We have not tried this with a real key.
+- For answers from Gemini, put your own `GEMINI_API_KEY` into the service's **Environment** settings. Without one, people get the built-in answers. On its free tier, people at Google may read what is sent, and there is a limit: 15 questions a minute and 500 a day on 2027-01-02. The app asks at most 10 a minute. Above a limit, people get the built-in answers. People can also send a photo, and have to agree each time.
 - For real sensors, the Raspberry Pi sends its readings to this address: [deploy/README.md](deploy/README.md#send-live-readings-to-the-online-dashboard).
 
 ## State of the project
