@@ -45,6 +45,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parents[1]
 BOPTEST = Path(os.environ.get("BOPTEST", HERE / "data/tools/boptest/src"))
 RUNS, OUT = HERE / "data/research/ahead", HERE / "results/ahead.json"
+TAG = os.environ.get("TAG", "")          # keeps trial runs of the planner apart
 DAY, STEP, LEARN_DAYS, DAYS = 86400, 1800, 14, 14
 PRICES = {"constant": "Constant", "dynamic": "Dynamic", "highly_dynamic": "HighlyDynamic"}
 
@@ -139,7 +140,7 @@ def _mid(x) -> np.ndarray:
 def run(job: tuple) -> dict:
     building, name, day, way, price, unsure = job
     sys.path.insert(0, str(HERE / "src"))
-    file = RUNS / f"{building}-{day}-{way}-{price}-{unsure}{os.environ.get('TAG', '')}.json"
+    file = RUNS / f"{building}-{day}-{way}-{price}-{unsure}{TAG if way == 'ahead' else ''}.json"
     if file.exists():
         return json.loads(file.read_text(encoding="utf-8"))
     from copilot.contracts import ControlConfig, Profile
@@ -162,7 +163,7 @@ def run(job: tuple) -> dict:
     auto, both = Auto(), [s for s, yes in (("heat", b.heat), ("cool", b.cool)) if yes]
     config = ControlConfig(control_id="c", zone_id="z", driver="sim", channel_id="t", can=both, min_c=5, max_c=35, step_c=0.1)
     temp = float(case.get_results([b.temp], day * DAY, day * DAY)[2][b.temp][0]) - 273.15 if way != "built-in" else None
-    full, room, took, fell_back, outside, trace, error = {}, None, [], 0, 0, [], []
+    full, room, took, fell_back, outside, wrong_way, trace, error = {}, None, [], 0, 0, 0, [], []
     for k in range(DAYS * DAY // step):
         now, u = day * DAY + k * step, {}
         if way != "built-in":
@@ -211,6 +212,7 @@ def run(job: tuple) -> dict:
             if b.by == "power":
                 share = float(share or 0.0)
                 outside += not 0 <= share <= 1
+                wrong_way += share >= 0.05 and temp > max(highs[:2])
                 u = {b.power + "_u": share, b.power + "_activate": 1}
             else:
                 # without a plan to heat, the lower limit stays set: the building's own thermostat keeps it
@@ -242,7 +244,7 @@ def run(job: tuple) -> dict:
     out = {"building": building, "period": name, "day": day, "way": way, "price": price, "forecast_errors": unsure or "none",
            "cost": cost, "energy": float(k.get_energy()),
            "discomfort": float(k.get_thermal_discomfort()),
-           "peak": float(k.get_peak_electricity() or 0), "steps": DAYS * DAY // step, "no_plan": fell_back, "commands_outside": int(outside),
+           "peak": float(k.get_peak_electricity() or 0), "steps": DAYS * DAY // step, "no_plan": fell_back, "commands_outside": int(outside), "heated_when_too_warm": int(wrong_way),
            "plan_s": [round(float(np.quantile(took, q)), 3) for q in (0.5, 0.95, 1)] if took else None, "model": error, "trace": trace}
     file.write_text(json.dumps(out), encoding="utf-8")
     return out
@@ -270,7 +272,7 @@ def score(split: str) -> dict:
                          "energy_change": {w: round(a["energy"] / r["energy"] - 1, 3) for w, r in (("built-in", built), ("auto", auto))},
                          "discomfort_kh": {w: round(r["discomfort"], 2) for w, r in (("built-in", built), ("auto", auto), ("ahead", a))},
                          "peak_change": {w: round(a["peak"] / r["peak"] - 1, 3) if r["peak"] else None for w, r in (("built-in", built), ("auto", auto))},
-                         "no_plan": a["no_plan"], "steps": a["steps"], "commands_outside": a["commands_outside"], "plan_s_95": a["plan_s"][1],
+                         "no_plan": a["no_plan"], "steps": a["steps"], "commands_outside": a["commands_outside"], "heated_when_too_warm": a.get("heated_when_too_warm"), "plan_s_95": a["plan_s"][1],
                          "error_of_a_day_c": a["model"][0][0] if a["model"] else None, "nothing_changes_error_c": a["model"][0][1] if a["model"] else None})
 
     def mean(what, other, rows):
@@ -326,7 +328,13 @@ def main() -> None:
         print(json.dumps({k: v for k, v in result.items() if k != "by_period"}, indent=1))
         for name, met in goals(result).items():
             print("met    " if met else "NOT MET", name)
-        if a.publish:
+        if a.publish and TAG:                            # the same periods again, after a mistake was found in them: kept apart, and no test
+            kept = json.loads(OUT.read_text(encoding="utf-8"))
+            kept["same_periods_after_the_fix"] = {k: v for k, v in result.items() if k in ("main", "market price", "perfect forecasts")} | {
+                "note": "Not a test: the mistake was found in these periods", "goals": goals(result),
+                "heated_when_too_warm": sum(r["heated_when_too_warm"] or 0 for r in result["by_period"])}
+            OUT.write_text(json.dumps(kept, indent=1), encoding="utf-8", newline="\n")
+        elif a.publish:
             frozen = subprocess.run(["git", "log", "-1", "--format=%h", "--", "config/ahead.yaml", "src/copilot/quality/ahead.py"], capture_output=True, text=True, cwd=HERE).stdout.strip()
             OUT.write_text(json.dumps({"rules_frozen_in_commit": frozen, "date": date.today().isoformat(), **result, "goals": goals(result)}, indent=1), encoding="utf-8", newline="\n")
 
