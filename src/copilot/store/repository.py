@@ -328,6 +328,26 @@ class Store:
     def service_log(self, limit: int = 50) -> list[dict]:
         return [dict(r) for r in self.db.execute("SELECT * FROM service_log ORDER BY id DESC LIMIT ?", (limit,))]
 
+    def ever_usable(self, channel_id: str, boot_id: str) -> bool:
+        """Has this sensor given one usable reading since the device started?"""
+        bad = ",".join(f"'{f.value}'" for f in INVALIDATING)
+        return self.db.execute(
+            "SELECT 1 FROM observations o WHERE channel_id = ? AND boot_id = ? AND value IS NOT NULL AND NOT EXISTS"
+            f" (SELECT 1 FROM quality_flags f WHERE f.observation_id = o.id AND f.flag IN ({bad})) LIMIT 1",
+            (channel_id, boot_id)).fetchone() is not None
+
+    def work_orders(self, limit: int = 200) -> list[dict]:
+        """Newest first, each with its log."""
+        rows = [dict(r) for r in self.db.execute("SELECT * FROM work_orders ORDER BY id DESC LIMIT ?", (limit,))]
+        for r in rows:
+            r["found"] = json.loads(r["found"]) if r["found"] else None
+            r["log"] = [dict(x) for x in self.db.execute("SELECT by_, text, ts_utc FROM work_log WHERE order_id = ? ORDER BY id", (r["id"],))]
+        return rows
+
+    def work_order(self, order_id: int) -> dict | None:
+        row = self.db.execute("SELECT * FROM work_orders WHERE id = ?", (order_id,)).fetchone()
+        return dict(row) if row else None
+
     def tenancy_started(self) -> str | None:
         return self.db.execute("SELECT MAX(ts_utc) FROM tenancies").fetchone()[0]
 
@@ -560,6 +580,28 @@ class ApiStore(Store):
     def add_service(self, text: str, channel_id: str | None) -> None:
         self.db.execute("INSERT INTO service_log (channel_id, text, ts_utc) VALUES (?, ?, ?)",
                         (channel_id, text, utc_now()))
+
+    def add_work_order(self, *, place: str, kind: str, level: int, title: str, where: str, channel_id: str | None,
+                       equipment_id: str | None, found: str | None, task: str, due_utc: str, text: str) -> int:
+        now = utc_now()
+        with self.transaction():
+            order_id = self.db.execute(
+                "INSERT INTO work_orders (place, kind, level, title, where_, channel_id, equipment_id, found, task, state, created_utc,"
+                " due_utc, updated_utc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'proposed', ?, ?, ?)",
+                (place, kind, level, title, where, channel_id, equipment_id, found, task, now, due_utc, now)).lastrowid
+            self.db.execute("INSERT INTO work_log (order_id, by_, text, ts_utc) VALUES (?, 'app', ?, ?)", (order_id, text, now))
+        return order_id
+
+    def change_work_order(self, order_id: int, was: tuple[str, ...], by: str, text: str, **new) -> bool:
+        """False when it is not in one of the states `was` any more, so two people cannot decide twice."""
+        now, columns = utc_now(), ", ".join(f"{k} = ?" for k in new)
+        with self.transaction():
+            changed = self.db.execute(
+                f"UPDATE work_orders SET {columns}, updated_utc = ? WHERE id = ? AND state IN ({','.join('?' * len(was))})",
+                (*new.values(), now, order_id, *was)).rowcount > 0
+            if changed:
+                self.db.execute("INSERT INTO work_log (order_id, by_, text, ts_utc) VALUES (?, ?, ?, ?)", (order_id, by, text, now))
+        return changed
 
     def start_tenancy(self) -> list[str]:
         """Remove everything personal the last tenant left. Returns the photo files to delete.

@@ -109,12 +109,12 @@ def faults(home: Home) -> list[dict]:
     board = home.boards.get(home.mode)
 
     def add(kind: str, where: str, since_s: float | None = None, *, detail: str | None = None,
-            channel_id: str | None = None, zone: str | None = None) -> None:
+            channel_id: str | None = None, zone: str | None = None, equipment_id: str | None = None) -> None:
         k = kinds[kind]
         advice = k.board if board and k.board else k
         found.append({"kind": kind, "level": k.level, "title": k.title, "means": k.means, "causes": advice.causes,
                       "steps": advice.steps, "where": where, "zone_label": zone, "since_s": round(since_s) if since_s is not None else None,
-                      "detail": detail, "channel_id": channel_id})
+                      "detail": detail, "channel_id": channel_id, "equipment_id": equipment_id})
 
     with service.open() as s:
         try:
@@ -156,15 +156,16 @@ def faults(home: Home) -> list[dict]:
                 add("not_calibrated", name(c), **here)
         last = s.climate()
         for zone_id, x in service._climate(s, e).items():
+            unit = e.inventory.control_of(zone_id).control_id
             zone, since = zones[zone_id].label, _seconds_ago(last[zone_id]["ts_utc"], now) if zone_id in last else None
             if x["doing"] == "failed":
-                add("equipment_failed", f"{zone} {x['label']}", since, detail=x["reason"], zone=zone)
+                add("equipment_failed", f"{zone} {x['label']}", since, detail=x["reason"], zone=zone, equipment_id=unit)
             elif x["reason"] == NO_HELP:
-                add("equipment_no_help", f"{zone} {x['label']}", since, zone=zone)
+                add("equipment_no_help", f"{zone} {x['label']}", since, zone=zone, equipment_id=unit)
         for zone_id, rows in service._switches(s, e).items():
             for x in rows:
                 if x["doing"] == "failed":
-                    add("equipment_failed", f"{zones[zone_id].label} {x['label']}", detail=x["reason"], zone=zones[zone_id].label)
+                    add("equipment_failed", f"{zones[zone_id].label} {x['label']}", detail=x["reason"], zone=zones[zone_id].label, equipment_id=x["switch_id"])
         if not e.clock_ok:
             add("clock_wrong", "The device of this home")
         asked = [r for r in s.recent_responses(20) if r["is_fallback"] or r["provider"] != "template"][:10]

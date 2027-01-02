@@ -292,3 +292,32 @@ CREATE TABLE IF NOT EXISTS dev_injections (    -- simulated channels only
     duration_s REAL NOT NULL,
     ts_utc     TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS work_orders (       -- written by the api process: what the app found out, and what people decided
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    place        TEXT NOT NULL,                -- fault kind and the sensor or equipment, so one fault has one open order
+    kind         TEXT NOT NULL,
+    level        INTEGER NOT NULL,
+    title        TEXT NOT NULL,
+    where_       TEXT NOT NULL,
+    channel_id   TEXT,
+    equipment_id TEXT,
+    found        TEXT,                         -- the investigation (JSON), or NULL when the cause is known already
+    task         TEXT NOT NULL,
+    state        TEXT NOT NULL,                -- proposed, approved, declined, gone, done
+    created_utc  TEXT NOT NULL,
+    due_utc      TEXT NOT NULL,
+    updated_utc  TEXT NOT NULL,
+    cause_found  TEXT,                         -- what the person who did it says it was
+    note         TEXT NOT NULL DEFAULT '',
+    result       TEXT                          -- fixed or still_there. The app looks again by itself
+);
+CREATE INDEX IF NOT EXISTS work_orders_place ON work_orders (place, id);
+
+CREATE TABLE IF NOT EXISTS work_log (          -- append-only: every change of a work order, and who made it
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL REFERENCES work_orders (id),
+    by_      TEXT NOT NULL,                    -- app or staff
+    text     TEXT NOT NULL,
+    ts_utc   TEXT NOT NULL
+);

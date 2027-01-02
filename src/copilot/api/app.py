@@ -39,6 +39,8 @@ from .building import Board, Building, Home, RealAlert
 from .demo import TenantAddresses
 from .photos import MAX_BYTES, BadPhoto
 from .service import HOUR_S, WEEK_S, EdgeNotReady, NoModel, NotNow, Service, TooManyMessages
+from .twin import brick
+from .work import Caretaker, Refused
 
 BEAT_S = 10
 WEB = Path(__file__).parent / "web"
@@ -106,6 +108,15 @@ class ServiceNote(BaseModel):
     channel_id: str | None = None
 
 
+class Declined(BaseModel):
+    note: str = Field(default="", max_length=500)
+
+
+class Done(BaseModel):
+    cause: str | None = None             # one of the causes in config/causes.yaml, or None: not found
+    note: str = Field(default="", max_length=500)
+
+
 class NewTenant(BaseModel):
     confirm: str                         # the home's label, typed by a person
 
@@ -158,6 +169,8 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
             if await run_in_threadpool(mark) != before:
                 return
 
+    caretaker = Caretaker(building)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         for h in building.homes.values():
@@ -167,7 +180,9 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
             boards.start()
         if building.archive:
             building.archive.start(building.sides)
+        caretaker.start()
         yield
+        caretaker.stop()
         if building.archive:
             building.archive.stop()
         if boards:
@@ -176,7 +191,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
 
     app = FastAPI(title="Indoor climate and safety copilot", lifespan=lifespan, docs_url=None, redoc_url=None,
                   openapi_url=None)
-    app.state.building = building
+    app.state.building, app.state.caretaker = building, caretaker
     if building.only_home:
         app.state.service = building.only_home.base
 
@@ -464,6 +479,38 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     @staff.get("/building/system")
     def whole_system():
         return engineer.system(building, boards, demo)
+
+    @staff.get("/building/work")
+    def all_work():
+        return caretaker.page()
+
+    @staff.get("/building/model.ttl")
+    def building_model():
+        return Response(brick(building), media_type="text/turtle",
+                        headers={"Content-Disposition": 'attachment; filename="building.ttl"'})
+
+    def decide(change, home: Home, order_id: int, *more) -> dict:
+        try:
+            change(home, order_id, *more)
+        except LookupError:
+            raise HTTPException(404, "Not found.") from None
+        except Refused as e:
+            raise HTTPException(409, str(e)) from None
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        return {"saved": True}
+
+    @staff.post("/work/{order_id}/approve")
+    def approve_work(home: Annotated[Home, Depends(the_home)], order_id: int):
+        return decide(caretaker.approve, home, order_id)
+
+    @staff.post("/work/{order_id}/decline")
+    def decline_work(home: Annotated[Home, Depends(the_home)], order_id: int, body: Declined):
+        return decide(caretaker.decline, home, order_id, body.note.strip())
+
+    @staff.post("/work/{order_id}/done")
+    def work_done(home: Annotated[Home, Depends(the_home)], order_id: int, body: Done):
+        return decide(caretaker.done, home, order_id, body.cause, body.note.strip())
 
     @staff.get("/building/monitors")
     def all_monitors():
