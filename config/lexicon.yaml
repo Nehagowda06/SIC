@@ -207,6 +207,9 @@ occupant_reports:
     together:
       - [[something, sofa, bed, mattress, pillow, carpet, curtain, curtains, clothes, wire, wires, cable, cables, socket, plug, switchboard, fuse box, stove, kitchen, pan, oven, toaster, microwave, fridge, freezer, refrigerator, ac, air conditioner, aircon, fan, heater, boiler, geyser, washing machine, dryer, tv, television, charger, battery, phone, laptop, lamp, scooter, bin, rubbish, roof, balcony],
          [burning, sparking, sparks, smoking, smouldering, smoldering, melting, exploded, caught fire, flames]]
+      - [[smoke], [from, everywhere, fill, filled, filling, leaking, thick, black, pouring, spreading, coming, in the]]
+      - [[fire, flames], [ac, air conditioner, aircon, fridge, freezer, heater, charger, battery, socket, cable, wire, smoke, looks like]]
+      - [[sprinkler, sprinklers], ["911", "112", "999", "101", call, now]]
       - [[flame, flames], [comes out, coming out, shooting, leaping, out of control]]
     unless: [smoking hot, fireplace, fire alarm, smoke alarm, smoke detector, fire drill]
     unless_first: [is, are, does, do, can, could, did, was, how, which, why, will, would]
@@ -218,6 +221,7 @@ occupant_reports:
     together:
       - [[smell, smells, smelled, smelling, stink, stinks, stinking, odour, odor, reeks, whiff, badboo, बदबू], [gas, lpg, propane, butane, petrol, fuel, kerosene, cylinder, smoke, smoky, burning, burnt, burned, rotten egg, rotten eggs, weird, strange, odd, chemical, chemicals, गैस]]
       - [[broken, cracked, cut, loose, open, came off], [gas pipe, gas hose, gas line, gas tap, gas knob]]
+      - [[there's gas, there is gas, gas detected, cooking gas], [hallway, corridor, room, kitchen, house, flat, stairs, here, everywhere, urgent, near]]
       - [[gas, lpg, cylinder, regulator], [coming out, comes out, escaping, escapes, leaked, blowing out, nikal, nikal rahi, phat gaya]]
       - [[gas knob, gas tap, gas stove, gas burner, burner, the gas], [left open, was open, left on, open all night, on all night]]
       - [[left, stove, burner, hob], [without a flame, no flame, flame went out]]
@@ -237,6 +241,8 @@ occupant_reports:
       - [[confused, sleepy, drowsy, shivering, weird, strange, shaky, shaking, trembling, sweating a lot], [she, he, they, everyone, everybody, mother, father, mom, mum, dad, son, daughter, baby, child, wife, husband, grandma, grandpa, grandmother, grandfather]]
       - [[fell, fallen], [she, he, mother, father, mom, mum, dad, son, daughter, baby, child, wife, husband, grandma, grandpa, grandmother, grandfather]]
       - [[answer, answering, answers, respond, responds, react, reacting, reacts, talking, talk, speak, speaking, waking], [not, no longer, doesn't, isn't, won't, can't, stopped, never], [mother, father, mom, mum, mummy, papa, dad, son, sons, daughter, daughters, baby, child, children, kid, kids, wife, husband, brother, sister, grandma, grandpa, grandmother, grandfather, uncle, aunt, patient, patients, resident, residents, neighbour, neighbor, friend, guest, guests, people, she, he, they, everyone, everybody, someone, somebody]]
+      - [["won't stop sleeping", keeps falling asleep, can't keep awake, can't stay awake, cannot stay awake, "won't stay awake"], [she, he, they, baby, child, son, daughter, mother, father, i, we, everyone]]
+      - [[coughing, coughs], ["can't stop", nonstop, choking, smoke, fumes, blood]]
       - [[breathing, breathes, breath], [badly, strangely, strange, fast, heavily, heavy, slowly, shallow, funny, weird, hard, noisy]]
       - [[confused, drowsy, shivering], [mother, father, mom, mum, mummy, papa, dad, son, sons, daughter, daughters, baby, child, children, kid, kids, wife, husband, brother, sister, grandma, grandpa, grandmother, grandfather, uncle, aunt, patient, patients, resident, residents, neighbour, neighbor, friend, guest, guests, people, she, he, they, everyone, everybody, someone, somebody]]
       - [[ate, drank], [battery, bleach, pills, poison, detergent, something]]
@@ -253,12 +259,20 @@ occupant_reports:
          [inside, indoors, in here, room, bedroom, living room, house, home, flat, apartment, garage, tent, warm, warmth, heat, heating, cold, sleep, overnight, all night, closed, shut]]
       - [[car, engine, scooter, motorbike, motorcycle, generator], [garage], [run, running, engine, idle, idling, started, warm up, warming up, heat up, charge my phone]]
       - [[geyser, gas geyser, gas water heater, water heater, gas boiler, boiler], [window, windows, ventilation, ventilated, vent, vents, chimney, flue, shut, closed, no air]]
-      - [[oven, gas oven, stove, gas stove, hob, burner, burners], [heat, heating, warm, warming, warmth], [room, rooms, house, flat, home, us, bedroom, living room, apartment, studio]]
+      - [[oven, gas oven, stove, gas stove, hob, burner, burners], [heat, heating, warm, warming, warmth], [room, rooms, house, flat, home, us, bedroom, living room, apartment, studio, place, warm up, heat up]]
+      - [[fire, burning wood, burning coal, burning coals, open fire], [bedroom, in the room, in my room, in our room], [warm, sleep, rest, cosy, cozy, heat]]
+      - [[fumes], [heater, geyser, boiler, oven, stove, generator, car]]
     unless: [grill pan, room heater, electric heater, electric oven, barbecue area, bbq area, grill area]
     urgent: fuel
 
 # A question about a person that names nothing we measure. It is not answered with readings.
 people: [baby, child, children, kid, kids, son, daughter, mother, father, mom, mum, mummy, dad, daddy, parents, wife, husband, brother, sister, grandma, grandpa, granny, grandmother, grandfather, uncle, aunt, neighbour, neighbor, she, he]
+
+# Word lists never cover everything. So a question with one of these words that got no steps still says when to leave, and
+# which number to call (policy/hazard.py, `in_case_text`).
+danger_terms: [gas, lpg, smoke, smoky, fumes, fire, flame, flames, burning, burnt, explode, exploded, explosion, leak, leaking, carbon monoxide,
+  emergency, urgent, urgently, ambulance, police, fire brigade, fire department, firefighters, "911", "112", "999", sprinkler, sprinklers,
+  evacuate, danger, dangerous, hospital, coughing, unsafe]
 
 # These words ask about what heats or cools a room. The answer then says what was set, and if the room follows.
 equipment_terms: [ac, air conditioner, air conditioning, aircon, heating, heat pump, thermostat, i set it, set it to]
