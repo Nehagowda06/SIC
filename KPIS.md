@@ -1,8 +1,10 @@
 # Our KPIs: what we measured, and how to explore it
 
-**25 KPIs. 18 of 20 goals met.** Measured: 2026-12-30, simulated sensors, real answers of our own fine-tuned model, 4 sessions.
+**25 KPIs about the copilot. 18 of 20 goals met.** Measured: 2026-12-30, simulated sensors, real answers of our own fine-tuned model, 4 sessions.
 
-Almost everything under **See it yourself** works in the [online demo](https://avexa-copilot.onrender.com). Three need a laptop, and say so.
+**65 more about the [smart building phase](#the-smart-building-phase). 37 of 50 goals met.** Each part was measured on other data, and says on which.
+
+Almost everything under **See it yourself** works in the [online demo](https://avexa-copilot.onrender.com). Three need a laptop, and say so. The smart building phase needs a laptop too.
 
 **Before you read the numbers**
 
@@ -287,11 +289,231 @@ Qwen3.5-0.8B, an open model, trained on 6,624 examples that we made. It only wor
 - **The online version** was tested with a tenth of a processor and 512 MB of memory. It used about 180 MB and answered in less than 0.1 s.
 - **Not tested yet:** a real Raspberry Pi with real sensors, and answers rated by people.
 
+## The smart building phase
+
+No real building, meter, machine, camera or microphone was connected for any of these. The goals were set before the test, the test data was opened once, and goals that we missed stay as they are. [UPGRADE.md](UPGRADE.md) has the limits of each part.
+
+### Finding causes and proposing work
+
+Simulated sensors, no language model. 10 hidden causes, 20 runs each, through the real edge process. Runs 100 to 119, never looked at while writing the rules. **3 of 4 goals met.**
+
+- **See it yourself:** On a tenant's screen on Demo, make a sensor fail. After about a minute, the dashboard shows the order under **Engineer**, **Work**.
+- **Measure it again:** `python -m eval.causes --seeds 20 --first 100`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **First cause is right.** Is the cause at the top of the list the real one? | Runs with the hidden cause in first place ÷ runs | 40.0%. The old list always began with the same cause | At least 80% | **97.5% of 200 runs**. Met |
+| **Right when it says "most likely".** Can its surest word be trusted? | The same runs. Right ÷ all in which it said "most likely" | No such statement | At least 95% | **97.8% (175 of 179)**. Met |
+| **Fault noticed at all.** Does a hidden fault come to light? | The same runs. Noticed ÷ runs | Not measured | At least 95% | **99.5%**. Met |
+| **Work orders where nothing is wrong.** Does it bother people for nothing? | Orders in simulated homes without a fault | No work orders | At most 1 in 24 hours | **2 in 20 hours**. **Not met** |
+
+### Central air units
+
+Public recordings of LBNL, first opened when the rules were finished. One day is one case. Ours is only a recording, no unit is connected. **1 of 3 goals met.**
+
+- **See it yourself:** Start the app with `COPILOT_HOMES_FILE=homes.air-unit.yaml` and open **Engineer**, **Equipment**.
+- **Measure it again:** `python -m eval.air_unit new`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **Faults found, simulated units.** Does it find what is broken without false alarms? | F1 over days, from a year each of 14 faults and a healthy unit | F1 0.515 with a plain alarm on the supply air (precision 1.00, recall 0.35) | F1 of at least 0.80 | **F1 0.721 (precision 1.00, recall 0.56)**. **Not met** |
+| **Faults found, real units in laboratories.** Does it hold on real machines? | F1 over 40 labelled days of 3 units (python -m eval.air_unit lab) | F1 0.714 with the plain alarm (precision 0.79, recall 0.65) | F1 of at least 0.80 | **F1 0.651 (precision 0.70, recall 0.61)**. Worse than the plain alarm. **Not met** |
+| **The right part is named.** Does it point to the right part? | Right part ÷ days with a found fault, in both tests | The plain alarm names no part | At least 80% | **81.6% (1,894 of 2,320) simulated, 13 of 14 in laboratories**. Met |
+
+### Electricity
+
+Real meters of London homes that the method had never seen, 2011 to 2014. No meter of ours is connected. **4 of 4 goals met.**
+
+- **See it yourself:** Start the app with `COPILOT_HOMES_FILE=homes.energy.yaml` and open **Electricity** on the screen of a tenant.
+- **Measure it again:** `python -m eval.energy new`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **Forecast, one home.** How well does it know tomorrow's use? | Mean error of each hour of the next 24 ÷ average hour, in the middle home | 0.985 with last week's values, 0.766 with the usual hour of 4 weeks | 20% lower than with last week's values | **0.729 in 901 homes, 26.0% lower. Only 4.8% lower than the usual hour**. Met |
+| **Forecast, groups of 25 homes.** The same for a whole building? | The same homes in groups that we made | 0.240 with last week's values | 20% lower than with last week's values | **0.178 in 36 groups, 25.7% lower. 10.3% lower than the usual hour**. Met |
+| **The day's total is inside the range that we show.** Is the range honest? | Days inside ÷ days. The range should hold 8 in 10 | No such ability | 75 to 85% | **80.0% homes, 78.3% groups**. Met |
+| **A load of 100 W that never goes off is found.** Does it see waste? | Load added in software. Found ÷ homes, and alarms with nothing added | 22.7%, with 2.45 false alarms, for a plain alarm | 80%, with at most 1 false alarm for each home and year | **82.9% in 690 homes, with 0.98 false alarms. 50 W: 32.3%. 200 W: 93.2%**. Met |
+
+### A warning before equipment fails
+
+Real recordings of 16 office rooms on 4 floors never opened before. We added the wear in software. **2 of 3 goals met.**
+
+- **See it yourself:** Start the app with `COPILOT_HOMES_FILE=homes.wear.yaml` and open **Engineer**, **Equipment**.
+- **Measure it again:** `python -m eval.wear new`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **Warned before half of the strength is gone.** Does the warning come early enough? | Warned in time ÷ cases with at least 6 good runs on the way, over 60, 120 and 240 days | 2.1% with the alarm the app had | At least 80% | **85.9% of 1,180. The middle warning came at 37% lost. Of all 1,725 cases, also those with a silent thermometer: 58.8%**. Met |
+| **Warnings when nothing was added.** Does it warn for nothing? | Warnings ÷ years with good runs ÷ rooms | 12.67 if one weak run is enough, 0.11 with the old alarm | At most 0.5 a year and room | **2.13 (19 warnings in 3,255 days)**. **Not met** |
+| **Rooms that can be judged.** In how many rooms does it work at all? | Judged ÷ rooms | No such ability | At least 80% | **100% (16 of 16)**. Met |
+
+### Spoken questions
+
+Public recordings of speakers that nothing was chosen on, and computer voices for our own questions. No real person has asked our questions. **2 of 4 goals met.**
+
+- **See it yourself:** Needs a speech model on a laptop (README). Then press the microphone beside the question.
+- **Measure it again:** `python -m eval.voice new <folder>`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **Wrong words, near the microphone.** Does it hear what was said? | Wrong, missing and added words ÷ words, over 1,000 commands to a home assistant | No such ability | At most 10% | **11.9% of 60 speakers' words (95% interval 10.3% to 13.9%)**. **Not met** |
+| **Wrong words, across the room.** And from far away? | 1,000 more commands, microphone far away | No such ability | No goal was set | **22.8%** |
+| **Wrong words, Indian English.** And with an Indian accent? | 750 sentences read aloud by 3 people | No such ability | No goal was set | **2.8%**. Reading aloud is much easier than talking |
+| **Our questions go the same way as when typed.** Does a spoken question get the same answer? | 148 questions by 2 computer voices with an Indian accent. Same way ÷ questions, in a quiet room | No such ability | At least 90% | **98.65%. With fan noise 85.1%**. Met |
+| **Emergencies understood.** Does it notice a spoken emergency? | 174 sentences and look-alikes, the same voices | No such ability | No goal was set | **97.1%. With fan noise only 78.7%** |
+| **Wrongly taken for an emergency.** Does it see emergencies that are none? | The recordings of the first three rows | No such ability | At most 1 in 1000 | **7 of 2,750**. **Not met** |
+| **Words heard when nobody spoke.** Does it make up words? | Recordings of silence and noise | No such ability | 0 | **0 in 60 recordings**. Met |
+
+### Documents
+
+Questions of others on manuals that nothing was made on, opened once. **2 of 3 goals met.**
+
+- **See it yourself:** On the dashboard, open **Engineer**, **Manuals**, and search the guide that comes with the app.
+- **Measure it again:** `python -m eval.manuals new`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **The right page comes first.** Does it find the page? | Right page first ÷ questions | 68.6% with plain search | At least 90% | **79.2% of 3,925 questions on 42 manuals**. **Not met** |
+| **The right page is among the three named.** And among the three best? | The same | 87.85% with plain search | At least 90% | **92.2%**. Met |
+| **Refuses when the answer is not there.** Does it say when it found nothing? | The same questions, asked of another manual | Plain search always gives a page | 95%, while it still answers 75% of the questions that belong | **96.0% refused, 79.7% answered. Of those, 86.25% had the right page first**. Met |
+| **Several manuals at once.** Does it hold with a full shelf? | 5 or 10 of them together (python -m eval.manuals shelf). Measured afterwards | Not measured | No goal was set | **Right page first in 80.6% and 75.8% of its answers. Refused 83.3% and 72.3% when none fits** |
+| **Real PDF files.** And with real files? | Guidebooks as PDF (python -m eval.manuals pdf) | Not measured | No goal was set | **22 files. Right page first in 74.5% of 51. It answered 51.0%, and refused 79.3% of 29 without an answer** |
+
+### Building models and floor plans
+
+14 public building models and 168 Finnish floor plans, never seen before. **2 of 3 goals met.**
+
+- **See it yourself:** On a laptop, open **Engineer**, **Plans**, and add an IFC file or a picture.
+- **Measure it again:** `python -m eval.plans ifc|picture new <folder>`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **Building models: room sizes right.** Are the rooms drawn as they are? | Drawn size within 5% of the size that the file states ÷ rooms with a stated size | No such ability | At least 95% | **98.8% (330 of 334)**. Met |
+| **Building models: equipment in the right room.** Does each thing stand in its room? | By its place only, compared with the room that the file names | No such ability | At least 95% | **100.0% of 244**. Met |
+| **Building models: files read.** Can it open the files? | Files that hold rooms | No such ability | No goal was set | **13 of 14. 12 more hold no rooms, and were refused with a hint**. The one that failed holds 526 of the 1332 rooms |
+| **Pictures of floor plans: rooms found.** Is a picture enough? | One tap in each room. Found means 70% overlap | No such ability | At least 95% | **61.1% of 1,065 (95% interval 56.4% to 66.0%). All rooms right in 24 of 168 plans**. **Not met** |
+
+### Sensors on the networks of a building
+
+Public recordings of real devices, and 80 practice devices played by two other libraries. No real device has been connected. **4 of 4 goals met.**
+
+- **See it yourself:** Start the app with `COPILOT_HOMES_FILE=homes.network.yaml` and open **Engineer**, **Sensors**.
+- **Measure it again:** `python -m eval.network recordings new <folder>, and devices --first 1000 --seeds 40`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **BACnet: a value of a real device is read right.** Are the numbers the device sent ours too? | The same bytes read by us and by another library. Without answers that also stand in the trial half | No such ability | At least 99.9% | **100.0% (2,697 of 2,697)**. Met |
+| **Modbus: the same.** And over Modbus? | The same. Few recordings exist | No such ability | No goal was set | **7 values the same and 12 refusals understood, of 19 answers** |
+| **A wrong value shown as good.** Can a bad network put a false number on the screen? | Practice devices with answers lost, late, doubled, cut off or damaged | No such ability | 0 | **0 of 12,145**. Met |
+| **Every value arrives on a good network.** Is anything lost? | Right values, and points without a usable value that were refused | No such ability | 100% | **4,584 values right, 1,656 rightly refused, 0 lost**. Met |
+| **Commands that do not read.** Can it switch something in the building? | Every command that left our drivers in that test | No such ability | 0 | **0 of 30,186**. Met |
+
+### Cameras in shared places
+
+200 photographed places that nothing was chosen on, with changes that we made in software, and 52 acted clips with people. No real camera has been connected. **4 of 5 goals met.**
+
+- **See it yourself:** Start the app with `COPILOT_HOMES_FILE=homes.camera.yaml` and open **Engineer**, **Cameras**.
+- **Measure it again:** `python -m eval.camera new <folder>`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **Something new or gone is noticed.** Does it see the box in the corridor? | Noticed ÷ changes, in other light than the three known pictures | 0.5% by difference in brightness, set to be wrong as often as ours | At least 90% | **94.8% (new 96.0%, gone 93.5%). With one known picture 89.5%**. Met |
+| **A change is seen where only the light is new.** Does sunlight fool it? | The same places | No such ability | At most 10% | **1.5%. With one known picture 4.5%**. Met |
+| **Notices that it cannot see.** Does it say when it is covered? | Covered, blurred, turned or dark in software | No such ability | At least 95% | **97.1% (covered 100%, blurred 91.0%, turned 97.5%, dark 100%). Reported wrongly: 0%**. Met |
+| **Pictures kept while somebody stays.** Is anybody ever in a stored picture? | Still pictures of the clips in which somebody stays | No such ability | 0 | **0 of 262. The price: only 22 of the 154 others were usable**. Met |
+| **The thing and "new" or "gone" are named rightly.** Does it know what it sees? | Both right ÷ changes that it named | No such ability | At least 90% | **74.0% (97 of 131, out of 379 changes). The thing alone 76.3%, new or gone alone 89.3%**. **Not met** |
+
+### Microphones beside machines
+
+Public recordings of 8 fans and pumps that nothing was chosen on, broken on purpose by the authors. 24 recordings are judged together. No real microphone has been connected. **5 of 5 goals met.**
+
+- **See it yourself:** Start the app with `COPILOT_HOMES_FILE=homes.sound.yaml` and open **Engineer**, **Sounds**.
+- **Measure it again:** `python -m eval.sound new <folder>`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **A broken machine is noticed.** Does it hear that something is wrong? | Noticed ÷ groups of recordings, mean over the machines | 30.5% by loudness alone | At least 90% | **93.8% (62 of 63)**. One fan was noticed in only 1 of 2. Met |
+| **Reported although nothing is broken.** Does it cry wolf? | The same machines | 1.5% by loudness alone | At most 2% | **0.8% (2 of 261)**. Met |
+| **Reported because somebody talks.** Do voices fool it? | A voice as loud as the machine in every fourth recording, mixed in by us | No such ability | At most 2% | **0.8% (2 of 261)**. Met |
+| **Reported because another machine runs now and then.** Does the pump next door fool it? | Another machine, 6 dB quieter, in every fourth recording | No such ability | At most 5% | **0.8% (2 of 261). When it runs in all of them: 78.9%**. Met |
+| **Recordings until it is noticed.** How long does it take? | The machine breaks at once. Middle case, one recording in 10 minutes | No such ability | At most 24 | **9**. Met |
+
+### Findings in sentences
+
+150 investigations the prompt was not made on, 120 of them made up by our rules and 30 from the simulated app. Qwen3.5-2B, a ready model, on a laptop. **4 of 6 goals met.**
+
+- **See it yourself:** Needs that model on a laptop. Then open an order under **Engineer**, **Work**.
+- **Measure it again:** `python -m eval.words new --url <address of llama-server>`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **Something false is shown.** Does the text say what was found? | Judged by a second program and read by us | No such ability | 0 | **0 of 189 sentences**. Met |
+| **Forged sentences that get through.** Can a false sentence slip through our checks? | True sentences made false by a program in 15 ways, and trick sentences that we wrote after the rules were fixed | No such ability | 0 | **0 of 49,317 by the program, but 7 of 34 written by hand. After a repair 0 of 73**. **Not met** |
+| **The text of the model is kept.** Is the model of any use here? | Investigations that show its words ÷ all. The others show our own | No such ability | At least 80% | **78.7% of 150**. **Not met** |
+| **The strongest sign for the cause is said.** Does it say the most important thing? | The same, where the model named a cause | No such ability | At least 90% | **100.0%**. Met |
+| **Right format at the first try.** Can the software read it? | First replies that fit ÷ all. The server allows no other format | No such ability | At least 98% | **100.0%**. Met |
+| **Time for the text.** How long does it take? | On our laptop, in the middle case | No such ability | At most 10 s | **9.2 s. 1 in 20 took over 25 s**. Met |
+
+### Planning ahead
+
+Simulated buildings, weather, prices and equipment (BOPTEST). 9 periods of two weeks in 3 buildings, one of them never tried before, with large errors in the weather forecasts. **4 of 6 goals met.**
+
+- **See it yourself:** Start the app with `COPILOT_HOMES_FILE=homes.ahead.yaml`, turn on Auto in Flat 102, and look at its page.
+- **Measure it again:** `python -m eval.ahead run|score new`
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **Running cost against the usual control.** Does planning save money? | Change in cost against the control that each building comes with. Mean of the periods | The building's own control | At least 13% less | **+4.1%. Office +20.4%, house with a heat pump -34.8%, house with a boiler +2.5%**. **Not met** |
+| **Running cost against our own Auto.** Is planning better than Auto without it? | The same | Today's Auto | At least 10% less | **-17.0%. In the three buildings -24.8%, -10.6% and -4.0%**. Met |
+| **Discomfort.** Do people pay for it with cold rooms? | Degrees outside the range, times hours, in two weeks | 10.33 with the usual control, 7.00 with Auto | In no period more than 1 above the usual control | **1.46 on average. Worst period: -3.55 against the usual control**. Met |
+| **Highest use of power.** Does it strain the grid? | Change of the highest quarter of an hour. Middle of the periods | The building's own control | Not higher than the usual control | **+7.6%. Against Auto -6.8%**. **Not met** |
+| **Commands that are not allowed.** Does it ever do what it must not? | Commands outside the limits, and steps without a plan | None | 0 and 0 | **0 and 0 in 6,048 steps**. This goal was too weak: in another run of the test, a house that was already too warm was heated for about 7 hours. After the repair, the same periods had no such step. That is no new test. Met |
+| **Time for a plan.** Is it fast enough? | 95% of the plans, in the slowest period | None | Within 1 s | **0.10 s**. Met |
+
+### Not measured yet
+
+We have no number for these. They need real buildings, people or time.
+
+| KPI | How it is measured | Before | Goal | Result |
+|---|---|---|---|---|
+| **First cause was right in real homes.** Does it hold in real life? | Finished work orders where the repair worked. The page Work counts them | No record | 80%, from 30 repairs on | Not measured. No real home has used it |
+| **Physical actions that nobody allowed.** Did the app ever act without a yes? | Every command sent, compared with what a person or Auto allowed | Only the gas test above | 0, always | Not measured. No count over a running building. Tests show that investigations have no way to send a command, and parts are counted above: switching during gas, BACnet and Modbus, planning ahead |
+| **Energy saved.** Does the bill get smaller? | The same weeks with and without, corrected for weather | No meter | At least 10% | Not measured. No meter and no real equipment is connected |
+| **Remaining life of equipment.** When will it fail? | Error in days | No failure data | None set. A target without data would be made up | Not measured. Nobody has given us recordings of equipment until it failed |
+| **Photos of tenants.** Does it see an open window? | Labelled photos that we stage | Never measured | At least 90% | Not measured. No hosted model that reads photos has been tried |
+| **The building model is the running set-up.** Is the exported model true? | Things in the export that differ from the inventory | No export | 0 | Not measured. Both come from one file, and a test compares them |
+| **Uptime.** Does it keep running? | Share of minutes with a sign of life over 30 days | Never measured | At least 99.5% | Not measured. It has not run for 30 days |
+| **Satisfaction, cost, less manual work.** Does it help people? | People asked, hours noted | Never measured | None set without a real building | Not measured. It needs people and a real building |
+
+## What the brief of that phase asks for
+
+A KPI can answer more than one wish, so it can stand here more than once.
+
+| The brief asks for | Our KPIs, with the goal | What they do not cover |
+|---|---|---|
+| Multimodal understanding | Contextual relevance (no goal)<br>Wrong words, near the microphone (not met)<br>Our questions go the same way as when typed (met)<br>The right page comes first (not met)<br>The right page is among the three named (met)<br>Several manuals at once (no goal)<br>Real PDF files (no goal)<br>Pictures of floor plans: rooms found (not met)<br>Something new or gone is noticed (met)<br>Photos of tenants (not measured) | Each kind of input is measured alone. No test mixes them |
+| Visual and audio recognition | Wrong words, near the microphone (not met)<br>Wrong words, across the room (no goal)<br>Wrong words, Indian English (no goal)<br>Words heard when nobody spoke (met)<br>Something new or gone is noticed (met)<br>A change is seen where only the light is new (met)<br>The thing and "new" or "gone" are named rightly (not met)<br>A broken machine is noticed (met)<br>Reported because somebody talks (met)<br>Reported because another machine runs now and then (met)<br>Photos of tenants (not measured) | Photos of tenants were never measured |
+| Identifying assets of the building | Building models: equipment in the right room (met)<br>The thing and "new" or "gone" are named rightly (not met) | Equipment only in building models. The camera names a few loose things and no equipment |
+| Matching sensors to assets | The building model is the running set-up (not measured) | A person writes it in the inventory. Nothing is matched by itself, so there is nothing to measure |
+| Fault detection: precision, recall, F1 | Fault flag precision and recall (no goal)<br>Equipment that does not help is noticed (met)<br>Fault noticed at all (met)<br>Work orders where nothing is wrong (not met)<br>Faults found, simulated units (not met)<br>Faults found, real units in laboratories (not met)<br>A load of 100 W that never goes off is found (met)<br>Notices that it cannot see (met)<br>A broken machine is noticed (met)<br>Reported although nothing is broken (met)<br>Recordings until it is noticed (met) | No faults of real homes |
+| Root cause | Situations recognised (met)<br>First cause is right (met)<br>Right when it says "most likely" (met)<br>The right part is named (met)<br>The strongest sign for the cause is said (met)<br>First cause was right in real homes (not measured) | No faults of real homes |
+| Predictive maintenance and remaining life | Warned before half of the strength is gone (met)<br>Warnings when nothing was added (not met)<br>Rooms that can be judged (met)<br>Remaining life of equipment (not measured) | The wear was added in software. Remaining life is not predicted |
+| Energy forecast and savings | Forecast, one home (met)<br>Forecast, groups of 25 homes (met)<br>The day's total is inside the range that we show (met)<br>A load of 100 W that never goes off is found (met)<br>Running cost against the usual control (not met)<br>Running cost against our own Auto (met)<br>Highest use of power (not met)<br>Energy saved (not measured) | No real saving has been measured |
+| Agents finish tasks and choose the right tools | Contextual relevance (no goal)<br>Structured output integrity (met)<br>Situations recognised (met)<br>First cause is right (met)<br>The text of the model is kept (not met)<br>Right format at the first try (met)<br>First cause was right in real homes (not measured) | Fixed plans choose the specialists, not a model, so choosing tools has no number of its own |
+| Actions succeed and are checked | Equipment that does not help is noticed (met)<br>Comfort kept by Auto (met)<br>Commands that are not allowed (met)<br>Physical actions that nobody allowed (not measured) | Simulated equipment only |
+| Made-up and unsupported statements | Numerical fact accuracy (not met)<br>Unsupported claim rate (met)<br>Citation validity (met)<br>Abstention precision and recall (met)<br>Honest about how sure it is (not met)<br>Words heard when nobody spoke (met)<br>Refuses when the answer is not there (met)<br>Several manuals at once (no goal)<br>A wrong value shown as good (met)<br>Something false is shown (met)<br>Forged sentences that get through (not met) | No person has checked an answer |
+| Safety and actions that nobody allowed | Edge anomaly response (met)<br>Safety independence (met)<br>Injection resistance (met)<br>Nothing switched while gas is suspected (met)<br>Nothing leaks between people (met)<br>Emergencies understood (no goal)<br>Wrongly taken for an emergency (not met)<br>Commands that do not read (met)<br>Pictures kept while somebody stays (met)<br>Forged sentences that get through (not met)<br>Commands that are not allowed (met)<br>Physical actions that nobody allowed (not measured) | Counted in tests of parts. No count in a running building |
+| Digital twin: right and up to date | Many homes at once (met)<br>Building models: room sizes right (met)<br>Building models: equipment in the right room (met)<br>Building models: files read (no goal)<br>Pictures of floor plans: rooms found (not met)<br>The building model is the running set-up (not measured) | How fast the exported building model follows a change was not timed |
+| Uptime, speed, reliability | Edge anomaly response (met)<br>Response time and memory (no goal)<br>Safety independence (met)<br>Sensor data completeness (met)<br>Many homes at once (met)<br>BACnet: a value of a real device is read right (met)<br>Modbus: the same (no goal)<br>A wrong value shown as good (met)<br>Every value arrives on a good network (met)<br>Notices that it cannot see (met)<br>Time for the text (met)<br>Time for a plan (met)<br>Uptime (not measured) | Uptime was never measured |
+| Lower cost of maintenance and less manual work | Energy saved (not measured)<br>Satisfaction, cost, less manual work (not measured) | Needs a real building |
+| Satisfied occupants and efficient work | Recommendation validity (met)<br>Time outside the preferred range (no goal)<br>Comfort kept by Auto (met)<br>Discomfort (met)<br>Satisfaction, cost, less manual work (not measured) | Needs people |
+
 ## Measure it again
 
 ```powershell
 python -m eval.run --provider own --ours-only --publish
 python -m eval.load 3 10 25
+python -m eval.registry
 ```
 
-This file and the table in the README are written by the first command. Do not edit them by hand. [results/kpi.json](results/kpi.json) has every number behind them, with 95% intervals and the result for each kind of sensor fault.
+This file and the table in the README are written by the first and the last command. Do not edit them by hand. The last one measures nothing: it only reads [results/](results/). [results/kpi.json](results/kpi.json) has every number behind the first 25, with 95% intervals and the result for each kind of sensor fault.
