@@ -72,6 +72,28 @@ def test_failures_raise_one_safe_error(server, pack, policy, reply):
     assert "secret-key" not in str(e.value)
 
 
+def test_gemini_is_not_asked_more_often_than_the_free_quota_bears(server, pack, policy):
+    now = [0.0]
+    good = (200, {"candidates": [{"content": {"parts": [{"text": GOOD}]}}]})
+    server.replies.append(good)
+    p = GeminiProvider("k", "m", base_url=server.url, clock=lambda: now[0])
+    request = build_request(pack, policy)
+    for _ in range(10):
+        p.generate(request)
+    with pytest.raises(ProviderError, match="enough questions"):
+        p.generate(request)
+    assert len(server.seen) == 10
+    now[0] = 61
+    server.replies[:] = [(429, {})]
+    with pytest.raises(ProviderError, match="429"):
+        p.generate(request)
+    server.replies[:] = [good]
+    with pytest.raises(ProviderError, match="enough questions"):       # it said no, so it gets a minute of rest
+        p.generate(request)
+    now[0] = 122
+    assert p.generate(request).text == GOOD
+
+
 def test_nobody_listening_is_a_provider_error(pack, policy):
     with pytest.raises(ProviderError):
         OpenAICompatProvider("http://127.0.0.1:9/v1", "m", timeout_s=2).generate(build_request(pack, policy))
