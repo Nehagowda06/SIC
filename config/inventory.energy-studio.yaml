@@ -3,7 +3,7 @@
 # https://data.london.gov.uk/dataset/smartmeter-energy-use-data-in-london-households. One home, ten weeks from January 2013.
 # Our change: hourly values, and 100 W more in the last two weeks, as from something that is left on.
 site_id: energy-studio
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}

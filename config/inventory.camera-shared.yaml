@@ -4,7 +4,7 @@
 # A real camera is one of these, always read only, and its login goes into .env as COPILOT_CAMERA_LOGIN_<ID>=user:password
 #   source: rtsp://192.168.1.70:554/stream1      http://192.168.1.70/snapshot.jpg      usb:0
 site_id: shared-rooms
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}

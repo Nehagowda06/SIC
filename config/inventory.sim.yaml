@@ -1,6 +1,6 @@
 # Simulated installation for development on a laptop. Nothing here is a real sensor.
 site_id: simulation
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}      # also available: beep, screen, gpio_buzzer

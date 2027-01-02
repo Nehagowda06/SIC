@@ -3,7 +3,7 @@
 # A real microphone is   source: mic:1   with its number on this computer. `python -m sounddevice` lists them. Leave every_s out: one
 # recording every 10 minutes is enough.
 site_id: plant-room
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}

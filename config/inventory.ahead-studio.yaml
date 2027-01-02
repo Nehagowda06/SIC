@@ -1,7 +1,7 @@
 # The simulated studio flat in winter, with a heater that plans ahead. Start it with COPILOT_HOMES_FILE=homes.ahead.yaml.
 # The room, its weather and the prices are made up (sensors/drivers/house.py). The past it learns from is made up too.
 site_id: ahead-studio
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}

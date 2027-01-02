@@ -3,7 +3,7 @@
 # For a real device: `driver: bacnet` or `driver: modbus`, its own address under `bus`, and its own points. Find them with
 #   python -m copilot.sensors.look bacnet 192.168.1.60        python -m copilot.sensors.look modbus 192.168.1.50 --from 0 --count 20
 site_id: network-studio
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}

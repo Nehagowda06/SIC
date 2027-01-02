@@ -2,7 +2,7 @@
 # lab/README.md says why each part is there, and what stands in for what. A person moves the sliders, so the readings
 # are labelled as simulated. lab/build.py makes the board from this file, so the pins here are the pins there.
 site_id: board-flat-201
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}        # the board's own buzzer follows its own gas sensors, without this app
