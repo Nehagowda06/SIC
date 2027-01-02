@@ -84,11 +84,14 @@ class EvidencePack(BaseModel):
     smell_reported: bool = False         # a person says they smell gas or smoke
     fire_reported: bool = False          # ...or see fire or thick smoke. Then the other is true as well
     unwell_reported: bool = False        # a person says someone feels ill
+    fuel_reported: bool = False          # a person burns fuel indoors, or wants to
+    gas_first: Literal["now", "not_over"] | None = None      # a tenant asks while a gas sensor reacts, or soon after
+    notices: list[str] = []              # fixed sentences that belong to this answer, beside the claims. Never from a model
 
     @property
     def fixed_steps(self) -> bool:
         """The person needs fixed steps, not readings: normal ones could talk them out of acting. No model is asked."""
-        return self.smell_reported or self.unwell_reported
+        return self.smell_reported or self.unwell_reported or self.fuel_reported or self.gas_first is not None
 
     def get(self, handle: str) -> EvidenceItem | None:
         return next((i for i in self.items if i.handle == handle), None)
