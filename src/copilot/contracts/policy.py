@@ -162,6 +162,34 @@ class Profile(_Strict):
         return self
 
 
+class AheadRules(_Strict):
+    """config/ahead.yaml"""
+
+    steps_a_day: int = Field(ge=24, le=96)
+    ahead_steps: int = Field(ge=8, le=192)
+    learn_days: int = Field(ge=3)
+    keep_days: int = Field(ge=7)
+    least_steps_run: float = Field(gt=0)
+    judged: int = Field(ge=8)
+    start_every: int = Field(ge=1)
+    slow_steps: list[int] = Field(min_length=1)
+    lag_steps: list[int] = Field(min_length=1)
+    fit_rounds: int = Field(ge=1)
+    habit_rounds: int = Field(ge=1)
+    search_again_days: int = Field(ge=1)
+    daily_doubt: float = Field(ge=0)
+    most_error_c: float = Field(gt=0)
+    margin_c: float = Field(ge=0)
+    correct_steps: int = Field(ge=1)
+    correct_fades: float = Field(gt=0)
+    hard: float = Field(gt=0)
+    even: float = Field(ge=0)
+    least_share: float = Field(ge=0, lt=1)
+    takeover_c: float = Field(gt=0, le=2)
+    bridge_steps: int = Field(ge=0, le=8)
+    inside_c: float = Field(ge=0, le=1)
+
+
 class Injection(_Strict):
     channel_id: str | None = None   # one exact channel, or
     measurand: str | None = None    # the first simulated channel of this kind, so it works in every home
