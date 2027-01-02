@@ -1,6 +1,6 @@
 // Writing to the building manager, and what the manager wrote back.
 import { api, h, put } from "./shared/dom.js";
-import { icon, sign, toast } from "./shared/ui.js";
+import { done, icon, sign, toast } from "./shared/ui.js";
 
 const STATE = { new: "Sent", seen: "The manager has seen it", working: "Being worked on", done: "Done" };
 const when = (utc) => new Date(utc).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -29,7 +29,7 @@ export async function managerPage({ rooms, start = {} }) {
       try {
         await api("api/home/messages", { method: "POST", json: draft });
         Object.assign(draft, { kind: null, zone_id: null, text: "" });
-        toast("Sent to the manager.");
+        done("Sent to the manager.");
         await load();
       } catch (e) { toast(e.status === 429 ? e.message : "The message was not sent. Please try again."); }
     };
@@ -44,7 +44,7 @@ export async function managerPage({ rooms, start = {} }) {
     const answer = async (e) => {
       e.preventDefault();
       if (!field.value.trim()) return;
-      try { await api(`api/home/messages/${m.id}/reply`, { method: "POST", json: { text: field.value } }); await load(); } catch { toast("The answer was not sent. Please try again."); }
+      try { await api(`api/home/messages/${m.id}/reply`, { method: "POST", json: { text: field.value } }); done("Your answer was sent to the manager."); await load(); } catch { toast("The answer was not sent. Please try again."); }
     };
     return h("div", { class: "card message" },
       h("div", { class: "top" }, sign(KIND_ICON[m.kind] ?? "ask", m.urgent ? "gas" : ""), h("span", { class: "what" }, h("b", {}, [m.label, m.room].filter(Boolean).join(", ")), h("small", {}, when(m.ts_utc))),
