@@ -355,6 +355,11 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
         found, hold = meters.overview(service, staff=False), service.switching_held()
         return {"meters": [m | {"extra": None} if hold else m for m in found]}
 
+    @resident.get("/home/ahead")
+    def planned(service: Own):
+        """What Auto plans for the next day in this home. Only simulated equipment plans ahead."""
+        return service.day_plans()
+
     @resident.get("/home/limits")
     def limits(service: Own):
         return service.limits()
