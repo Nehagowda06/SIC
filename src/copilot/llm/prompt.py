@@ -21,6 +21,12 @@ def build_request(pack: EvidencePack, policy: Policy, images: list[bytes] = (), 
     sees in use is exactly what it was trained on.
     """
     system = files("copilot.llm").joinpath(f"prompts/{'own' if trained else 'system'}.md").read_text(encoding="utf-8")
+    if not trained:
+        said = {g: " ".join(sorted(w)) for g, w in policy.plain_words.items()}
+        system += "\n\nWords for every claim: " + " ".join(said[g] for g in ("grammar", "room", "climate", "reading"))
+        system += f"\n\nAlso for a trend: {said['trends']}"
+        system += f"\n\nAlso for a hypothesis: {said['trends']} {said['feelings']} {said['causes']}"
+        system += f"\n\nAlso for a recommendation: everything above and {said['advice']}"
     body = {
         "question": pack.question,
         **({"earlier_question": pack.earlier_question} if pack.earlier_question else {}),
