@@ -105,6 +105,7 @@ button.tile { padding: .7rem 1rem .75rem; display: grid; align-content: start; }
 #answer:focus { outline: none; }
 .asked { justify-self: end; max-width: 88%; background: var(--blue); color: #fff; border-radius: 1.4rem 1.4rem .4rem 1.4rem; padding: .6rem 1.1rem; font-size: 1.05rem; font-weight: 560; text-wrap: wrap; }
 .asked.event { justify-self: start; background: none; color: inherit; padding: 0 .4rem; font-size: 1.2rem; font-weight: 680; }
+.notice-box { background: var(--card); border: 2px solid var(--hazard); padding: 1rem 1.2rem; border-radius: var(--round); font-size: 1.1rem; }
 .urgent { background: var(--hazard); color: #fff; padding: 1rem 1.2rem; border-radius: var(--round); font-size: 1.15rem; font-weight: 600; display: grid; gap: .8rem; }
 .said { list-style: none; padding: 0; display: grid; gap: .7rem; }
 .said li { display: grid; grid-template-columns: auto 1fr; gap: 0 .8rem; align-items: center; }
