@@ -274,7 +274,7 @@ function drawAttention() {
     if (outsideRange(c) && !reported.has(c.zone_id)) items.push(["note", `${c.zone_label}: ${c.label.toLowerCase()} is outside the preferred range`, "It counts as a problem only if it lasts or moves further away."]);
   }
   for (const c of state.channels) {
-    if (c.value === null && !c.hazard) items.push(["unknown", `${c.zone_label}: ${c.label.toLowerCase()} is not known`, `${sentence(c.reason)}.`, ["Check sensors", "#sensors"]]);
+    if (c.value === null && !c.hazard && !c.private) items.push(["unknown", `${c.zone_label}: ${c.label.toLowerCase()} is not known`, `${sentence(c.reason)}.`, ["Check sensors", "#sensors"]]);
     else if ("STUCK" in c.flags || "DRIFT_CANDIDATE" in c.flags) items.push(["unknown", `${c.zone_label}: check the ${c.label.toLowerCase()} sensor`,
       "STUCK" in c.flags ? "It keeps repeating the same value." : "Its readings have slowly moved away from where they started.", ["Check sensors", "#sensors"]]);
   }
@@ -332,6 +332,7 @@ async function loadOverview() {
 
 /* ---------------------------------------------------------------- Engineer: signals */
 function stateLine(c) {
+  if (c.private) return [c.reason ? `${sentence(c.reason)}.` : "It answers. Only the screen in this home shows the electricity it uses."];
   if (c.value === null) {
     const old = c.last_good !== null ? ` Last good reading: ${withUnit(c.last_good, c.decimals, shortUnit(c))}, ${ago(c.age_s)}.` : "";
     return [`${sentence(c.reason)}.${old}`];
@@ -364,7 +365,7 @@ function drawReadings() {
   for (const c of order) {
     const row = rows.get(c.channel_id);
     row.value.className = c.value === null ? "none" : "value";
-    if (c.value === null) put(row.value, h("span", {}, "Not known"));
+    if (c.value === null) put(row.value, h("span", {}, c.private ? "Private" : "Not known"));
     else put(row.value, c.state_label ?? c.value.toFixed(c.decimals), h("small", {}, c.state_label ? "" : ` ${shortUnit(c)}`));
     put(row.state, stateLine(c));
     row.state.hidden = !row.state.textContent;
@@ -386,7 +387,7 @@ let span = 600, graphsAt = 0;
 async function loadGraphs() {
   put($("graph-tabs"), SPANS.map(([s, label]) => h("button", { type: "button", "aria-pressed": String(s === span), onclick: () => { span = s; loadGraphs().catch(showError); } }, label)));
   if (!state) return;
-  const home = homeId(), asked = span, channels = state.channels;
+  const home = homeId(), asked = span, channels = state.channels.filter((c) => c.quantity !== "electricity_used");      // a counter only climbs: see Equipment
   graphsAt = Date.now();
   const [ran, ...data] = await Promise.all([api("api/building/equipment"), ...channels.map((c) => at(`api/series?window_s=${asked}&channel_id=${encodeURIComponent(c.channel_id)}`))]);
   const units = ran.find((x) => x.home_id === home)?.equipment ?? [];

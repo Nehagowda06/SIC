@@ -27,7 +27,7 @@ dev = ["pytest>=8", "httpx>=0.27", "gpiozero>=2"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-copilot = ["store/schema.sql", "quality/doubt.json", "llm/prompts/*.md", "api/web/**/*"]
+copilot = ["store/schema.sql", "quality/doubt.json", "quality/energy.json", "llm/prompts/*.md", "api/web/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -111,7 +111,7 @@ class Service:
         """No real sensor in this home. False when that is not known."""
         try:
             with self.open() as s:
-                return all(d.driver in ("sim", "replay", "board") for d in self.edge(s).inventory.devices)
+                return all(d.driver in ("sim", "replay", "meter_replay", "board") for d in self.edge(s).inventory.devices)
         except EdgeNotReady:
             return False
 
@@ -196,7 +196,8 @@ class Service:
             notices = s.notices(1)
             return {
                 "origin": self._origin(channels),
-                "rooms": home.rooms(e.inventory, channels, self.policy, profile, alerts, self._climate(s, e), self._switches(s, e)),
+                "electricity": bool(e.inventory.meters),
+                "rooms": home.rooms(e.inventory, [c for c in channels if c.channel.measurand != "electricity_used"], self.policy, profile, alerts, self._climate(s, e), self._switches(s, e)),
                 "auto": s.auto_since() is not None,
                 "unread": s.unread(),
                 "notice": {"id": notices[0]["id"], "text": notices[0]["text"], "ts_utc": notices[0]["ts_utc"]}
@@ -313,6 +314,11 @@ class Service:
         return proposals(pack, self.edge(s).inventory, s.profile(self.policy.default_profile), self.policy,
                          s.targets(), pack.allowed_actions if actions is None else actions)
 
+    def switching_held(self) -> bool:
+        """Gas or smoke is suspected, by a sensor or by a person."""
+        with self.open() as s:
+            return self.gas_alert() or s.open_smell_report(self._ago(SMELL_AGAIN)) is not None
+
     def allow(self, ask_id: int, key: str) -> str:
         """The person said yes to one suggestion. What is done comes from here, never from the request or a model."""
         with self.open() as s:
@@ -324,7 +330,7 @@ class Service:
             offer = next((p for p in self._offers(s, r) if p.key == key), None)
             if offer is None:
                 raise NotNow("This suggestion is too old, or it no longer fits. Please ask again.")
-            if self.gas_alert() or s.open_smell_report(self._ago(SMELL_AGAIN)) is not None:
+            if self.switching_held():
                 raise NotNow("Nothing is switched while gas or smoke is suspected.")
             if offer.switch_id:
                 self.set_switch(offer.switch_id, offer.on)
@@ -528,7 +534,9 @@ class Service:
         return next((o.value for o in (Origin.SIM, Origin.REPLAY, Origin.LIVE) if o in found), None)
 
     def _channel_view(self, s: ApiStore, c: ChannelNow, e: Edge) -> dict:
+        """For staff. What a home's own electricity meter counts stays in that home: it shows when people sleep or are away."""
         ch, shown = c.channel, c.current or c.last_good
+        private = {"value": None, "last_good": None, "private": True} if e.inventory.is_private(ch.channel_id) else {}
         return {
             "channel_id": ch.channel_id,
             "zone_id": c.zone_id,
@@ -552,7 +560,7 @@ class Service:
             "origin": c.origin.value if c.origin else None,
             "certainty": c.certainty, "wrong": c.wrong,
             "how_sure": how_sure(c.certainty, c.low, c.high, ch.unit, self.policy),
-        }
+        } | private
 
     def _note(self, quantity: str) -> str | None:
         q = self.policy.lexicon.quantities.get(quantity)
@@ -564,7 +572,7 @@ class Service:
             ch = e.inventory.channel(channel_id)
             now = self.clock.mono_ns()
             newest = s.recent(channel_id, self.clock.boot_id, 1)
-            if not newest:
+            if not newest or e.inventory.is_private(channel_id):
                 return {"channel_id": channel_id, "window_s": window_s, "points": []}
             rows = s.window(channel_id, self.clock.boot_id, now - window_s * 10**9, newest[0].origin)
             # Thin good rows for drawing, but never drop a flagged one.
@@ -862,7 +870,7 @@ class Service:
             out = []
             for d in e.inventory.devices:
                 for c in d.channels:
-                    rows = s.recent(c.channel_id, self.clock.boot_id, 30)
+                    rows = [] if e.inventory.is_private(c.channel_id) else s.recent(c.channel_id, self.clock.boot_id, 30)
                     cfg, judged = c.model_dump(), s.doubt(c.channel_id, self.clock.boot_id)
                     out.append({
                         "device_id": d.device_id, "model": d.model, "driver": d.driver, "bus": d.bus,

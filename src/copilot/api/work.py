@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from copilot.contracts import Investigation
 from copilot.store import ApiStore, utc_now
 
-from . import air_units, engineer
+from . import air_units, engineer, meters
 from .building import Building, Home
 from .investigate import Case, investigate
 from .service import EdgeNotReady, Service
@@ -69,6 +69,8 @@ class Caretaker:
 
     def look(self) -> None:
         """One round through all homes."""
+        for home in self.building.homes.values():
+            meters.keep(home.service)
         faults = {h.home_id: engineer.faults(h) for h in self.building.homes.values()}
         for home in self.building.homes.values():
             self._home(home, faults)
@@ -81,6 +83,9 @@ class Caretaker:
             orders = s.work_orders()
             waiting = {o["place"] for o in orders if o["state"] in OPEN or o["state"] == "done" and o["result"] is None}
             for o in orders:
+                if o["kind"] == meters.KIND and o["state"] == "done" and o["result"] is None and not meters.watched_a_day(
+                        service, s, service.edge(s).inventory, o["equipment_id"], o["updated_utc"]):
+                    continue
                 gone = o["place"] not in here and not (blind and o["kind"] not in WHOLE_HOME)
                 if o["state"] == "proposed" and gone:
                     s.change_work_order(o["id"], ("proposed",), "app", "The app does not see this fault any more.", state="gone")
@@ -108,7 +113,7 @@ class Caretaker:
     def _tried(self, service: Service, s: ApiStore, order: dict) -> bool:
         """Equipment that is switched off shows no fault, which proves nothing. It must have worked again since the repair:
         until the room was as wanted, or for as long as it may take to help."""
-        if order["equipment_id"] is None:
+        if order["equipment_id"] is None or order["kind"] == meters.KIND:       # _home waited for a whole day of the meter
             return True
         if order["kind"] == air_units.KIND:
             return air_units.watched_long_enough(service, s, service.edge(s), order["equipment_id"])

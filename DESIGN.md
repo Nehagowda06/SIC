@@ -15,7 +15,7 @@ Team AVEXA, Samsung SIC hackathon. This file is the source of truth for the proj
 | LLM | **Our own model is trained and answers in the app on a laptop,** with simulated sensors. On 120 questions about homes it had not seen, every answer had the right format, the gate stopped no statement, and it gave 97% of the facts we wanted (`training/README.md`). Not run on the Pi. No hosted model has been tried. |
 | Results | **25 KPIs, measured on simulated sensors with real answers of our own model** (`KPIS.md`). 18 of 20 goals are met. Not met: numbers when a sensor lies unnoticed (50.4%), and warnings about wrong readings (65.1%, the goal is 80%). The network before warned about 84.3%, but also about 59.4% of the right readings, now 29.0%. We kept the goal. The run of 2026-12-30 was on battery for a part and the laptop slept in between, so its answer times are longer than before. Advice and broken air conditioners were fixed on 2026-12-29, and then also held on 12 new simulated sessions (336 pieces of advice, 24 broken air conditioners). Nothing has been measured with real sensors, and nobody has rated an answer. |
 
-**On the branch `feat/smart-building` only (2026-12-30):** the app investigates faults by itself, proposes work orders that a person approves, checks if a repair helped, and exports the building in Brick. On 200 simulated faults its first cause was right in 97.5%. It also finds faults in **central air units**. On a simulated year that it had never seen, F1 was 0.721, against 0.515 for a plain alarm. **On 40 days of real units in laboratories it was worse than the plain alarm** (0.651 against 0.714). We own no such unit: the app can only show a recording. The plan, the sources and what is still missing are in [UPGRADE.md](UPGRADE.md).
+**On the branch `feat/smart-building` only (2026-12-30):** the app investigates faults by itself, proposes work orders that a person approves, checks if a repair helped, and exports the building in Brick. On 200 simulated faults its first cause was right in 97.5%. It also finds faults in **central air units**. On a simulated year that it had never seen, F1 was 0.721, against 0.515 for a plain alarm. **On 40 days of real units in laboratories it was worse than the plain alarm** (0.651 against 0.714). We own no such unit: the app can only show a recording. It also reads **electricity meters**, forecasts the next 24 hours and says when something seems to stay on. On 901 London homes that it had never seen, its hourly error was 26.0% lower than with last week's values. It found 82.9% of the 100 W loads that we added in software. No meter is connected either: the app shows recordings, and no saving has been measured. The plan, the sources and what is still missing are in [UPGRADE.md](UPGRADE.md).
 
 Known weaknesses, found by our own tests:
 
@@ -84,7 +84,7 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
   | **System** | Edge processes, clock, storage, links, screens, settings in force |
 
   One cause gives one fault: a board that is off, or an edge process that stopped, does not also list each of its sensors.
-- **Investigations** (`api/investigate.py`, `api/work.py`, `config/causes.yaml`). Every 20 seconds the `api` process looks at the faults of each home. One that lasts for two looks is investigated by up to five specialists: the sensor, the equipment, the central air unit, the rest of the building, and earlier repairs. They only read, and each finding names its readings. The causes are ranked by fixed weights, and no language model takes part.
+- **Investigations** (`api/investigate.py`, `api/work.py`, `config/causes.yaml`). Every 20 seconds the `api` process looks at the faults of each home. One that lasts for two looks is investigated by up to six specialists: the sensor, the equipment, the central air unit, the electricity meter, the rest of the building, and earlier repairs. They only read, and each finding names its readings. The causes are ranked by fixed weights, and no language model takes part.
   - The result is a **work order that a person approves**, declines, or marks as done with the cause they found. No order can be approved while gas is suspected in that home.
   - After a repair the app looks again. Only repairs that it saw work count for later faults. Equipment must have run again first. Simulated homes never teach real ones.
   - It has no way to set, switch or acknowledge anything, and is not in the safety path.
@@ -93,6 +93,13 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
   - It only reads. No unit can be set or switched. It says "no rule was broken", never that the unit is fine.
   - Its quantity, `air_unit_point`, leads to no question, so the air in a duct never becomes an answer about a room.
   - `config/homes.air-unit.yaml` shows one from a recording (LBNL, CC BY 4.0). It is not in the usual homes or the online version.
+- **Electricity** (`quality/energy.py`, `api/meters.py`). A meter counts kWh upwards, and the `api` process stores what it counted in each full hour. An hour without a reading at both ends stays unknown.
+  - **Forecast** of the next 24 hours with a range, from the meter's own last four weeks. It needs 14 known days, and says how many are missing. It knows no weather. A forecast is shown as one, and **is never evidence for an answer**.
+  - **Something seems to stay on:** the use in the three quietest hours was clearly higher for three days than in the three weeks before. It stays on the list until a day is back below that limit. The meter cannot say what it is, or if it is needed, and the app says so.
+  - **A home's own numbers stay in that home,** because they show when people sleep or are away. Only its own screen has the page Electricity. Staff see whether the meter answers. A new tenant sees nothing from before, and the stored hours are deleted.
+  - A meter marked `shared`, for the whole building, is on the page Equipment. There a load that stays on becomes a fault, an investigation and a work order. A repair counts only after a whole day, from midnight to midnight.
+  - While gas is suspected in a home, its screen gives no hint to look for something that is on (rule 9).
+  - No question leads to the counter yet. `config/homes.energy.yaml` shows two recordings (London, CC BY 4.0), with a load that we added. They are not in the usual homes or the online version.
 - **The building model** (`api/twin.py`) is the inventory as a graph, and can be downloaded in Brick 1.4.
 - **Modes: where readings come from, for each home.** The manager chooses one of four on the Modes page, for one home or all. The server keeps it, so every screen of that home follows, wherever it is.
 
@@ -123,7 +130,7 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 - **Look back** is a bar of one hour, and with a history database also of a day or a week. Each point has the colour of the temperature at that time, for the room on show or the average of the home. Grey means not known. Moving it shows the rooms as they were.
 - Residents and staff each confirm an alert for themselves. One never clears it for the other.
 
-**Not in scope for v1:** drivers for real air conditioners (the interface exists, only the simulated one is written), forecasting, training a **language** model from nothing (it needs far more data and computing than we have), vector databases, user accounts (one shared passcode opens the dashboard), several buildings, cloud storage.
+**Not in scope for v1:** drivers for real air conditioners (the interface exists, only the simulated one is written), forecasts of rooms (electricity has one, see above), training a **language** model from nothing (it needs far more data and computing than we have), vector databases, user accounts (one shared passcode opens the dashboard), several buildings, cloud storage.
 
 ## 3. Rules that are never broken
 
@@ -200,6 +207,7 @@ config/     inventory.sim.yaml
             causes.yaml   how a fault is investigated, and what speaks for each cause
             air_unit.yaml   limits of the rules for central air units
             homes.air-unit.yaml  inventory.air-unit.yaml  recordings/   a central air unit from a recording
+            homes.energy.yaml  inventory.energy-*.yaml   electricity meters from recordings
             demo.yaml   what can be changed in a home on Demo
             inventory.board-*.yaml  (virtual boards)
             inventory.yaml  homes.kit.yaml  (our kit)   homes.yaml  (one entry per home)  messages.yaml  (what a tenant can write about)
@@ -208,21 +216,21 @@ src/copilot/
   policy/      Loads and checks config/. Text rules, conditions, fixed hazard text, certainty.py, needs.py.
   sensors/     base.py  registry.py  sim.py  replay.py  drivers/
   controls/    sim.py  (drivers for what can be set; same idea as sensors)
-  quality/     flag functions (pure)  doubt.py  doubt.json (our own network)  air_unit.py (rules for central air units, pure)
+  quality/     flag functions (pure)  doubt.py  doubt.json (our own network)  air_unit.py (rules for central air units, pure)  energy.py  energy.json (electricity: forecast, what stays on)
   store/       schema.sql  repository.py  clock.py
   edge/        collector.py  safety.py  events.py  climate.py  auto.py  outputs.py  notice.py  lock.py  __main__.py
   evidence/    router.py  derive.py  pack.py  telemetry.py (raw input for systems A and B)
   llm/         base.py  pipeline.py  prompt.py  template.py  openai_compat.py  gemini.py
                scripted.py  baseline.py (requests for systems A and B)  prompts/
   gate/        gate.py  render.py     Pure functions, no I/O.
-  api/         app.py  service.py  building.py (all homes)  access.py  demo.py (tenants' addresses)  boards.py  proposals.py  archive.py  home.py  photos.py  engineer.py (faults, equipment, system)  investigate.py  work.py (work orders)  air_units.py  twin.py (building model)
+  api/         app.py  service.py  building.py (all homes)  access.py  demo.py (tenants' addresses)  boards.py  proposals.py  archive.py  home.py  photos.py  engineer.py (faults, equipment, system)  investigate.py  work.py (work orders)  air_units.py  meters.py  twin.py (building model)
     web/       index.html  monitor.js  home3d.js  climate.js  messages.js  offscreen.js   the home monitor
       dashboard/  shared/  vendor/
   relay.py     a Pi sends its live readings to a dashboard elsewhere
   dev.py       laptop helper: up, inject, export
 eval/       run.py  traces.py  world.py  systems.py  said.py  scorer.py  standalone.py
             questions.yaml  situations.yaml  rubric.yaml  attacks.yaml
-            more.py  causes.py  air_unit.py  privacy.py  load.py  report.py
+            more.py  causes.py  air_unit.py  energy.py  privacy.py  load.py  report.py
 results/    the last published KPIs: kpi.json  load.json        KPIS.md  every KPI, how to explore it, and the models' tests
 training/   build.py  homes.py  answers.py  phrases.yaml  check.py  finetune.ipynb  doubt.ipynb  README.md
 lab/        build.py  route.py  program.py  README.md  <home>-<kind>/  (made by build.py from config/)
@@ -324,6 +332,8 @@ Real equipment that follows a simulated temperature is refused at start.
 
 **A central air unit** is an entry under `air_units:` that names the channel of each point and how the unit is meant to work. `config/inventory.air-unit.yaml` is an example. Temperatures are in `degC`, valves and dampers in `pct`, fan and use in `state`. What is usual for a unit is learned from its own good days (`learn()` in `quality/air_unit.py`) and written into the file. `speed` other than 1 is refused unless it is that of a recording.
 
+**An electricity meter** is a device with one channel for `electricity_used` in kWh, and an entry under `meters:` that names it. `shared: true` is for the meter of a building. `max_kw` is more than the meter can really count in an hour: a jump above it is not use. The only driver so far, `meter_replay`, plays a recording at the pace of the clock. `config/inventory.energy-studio.yaml` is an example.
+
 **Our kit** (`config/inventory.yaml`, `config/homes.kit.yaml`, steps in `deploy/README.md`): everything runs on the Pi. Flat 101 has the real DHT11 and an MQ-2 on GPIO 18, for when it is on Live. A buzzer on GPIO 27 is optional. Flats 102 and 201 are always simulated. Any phone or browser is a tenant's screen. The laptop shows the dashboard and can run `llama-server`. The phones and the laptop only open a page, so no link between several edge machines is needed. `COPILOT_HOMES_FILE` picks the list of homes.
 
 - The DHT11 is read through the kernel (`dtoverlay=dht11`), because Python misses many of its messages. Shown in whole degrees: it is only good to ±2 °C.
@@ -369,6 +379,7 @@ Real equipment that follows a simulated temperature is refused at start.
 | `doubts` | edge | what our own network said about a reading: likely range, chance that the sensor is wrong |
 | `edge_status`, `inventory_versions` | edge | heartbeat, and every inventory ever used |
 | `calibrations` | edge | channel, R0 or offset, method, when, burn-in completed |
+| `meter_hours` | api | kWh that a meter counted in each full hour, and the origin. Deleted for a new tenant |
 | `derived` | api | metric, function version, window, `n_used`, `n_excluded`, value |
 | `snapshots` | api | photo path, source, hash, time |
 | `asks`, `responses` | api | question or event, where it was asked, evidence pack, raw LLM output, tries, first-pass result, gate result, model, latency |
@@ -423,7 +434,7 @@ One sensor alone cannot tell drift from a real slow change. `DRIFT_CANDIDATE` lo
 
 Min, max, mean, trend, dew point and heat index. **A trend is the median of the last stretch of the window minus the median of the first** (a stretch is a fifth of the window, at most 2 minutes). If the value leapt within the last stretch, there is "no clear trend" yet. A fitted slope is not used: when a room warmed and cooled again it could say "fell" about a room that ended warmer. Each records its function version, window and counts so it can be recomputed. Heat index follows the US National Weather Service method: simple formula first, full regression only when that gives 80 °F or more. Trends below the sensor's noise are "no clear trend".
 
-There are no forecasts in v1, so any predicted claim is rejected.
+No answer may contain a forecast, so any predicted claim is rejected. The forecast of electricity has its own page and never enters the evidence pack.
 
 ### Evidence pack
 
@@ -574,6 +585,7 @@ This is a prototype for decision support, not a certified gas alarm. The UI says
 | `PUT /api/home/auto` | Turn Auto on or off |
 | `POST /api/home/ask/{id}/allow` | Say yes to what an answer offered |
 | `GET`/`POST /api/home/messages`, `/read`, `/{id}/reply` | Tell the manager, read answers and notices |
+| `GET /api/home/electricity` | This home's own meter: use, forecast, what stays on |
 | `POST /api/pair` | Connect this screen with a code |
 | `GET`/`POST /api/home/demo` | What can be changed on Demo, and change it. Refused on Live. |
 | `POST /api/live/{home}` | A Pi sends its readings. Needs `COPILOT_RELAY_TOKEN`, and is closed without one. |
@@ -589,7 +601,7 @@ With several homes, every endpoint about one home needs `?home=<id>`.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/building/faults`, `/building/equipment`, `/building/air-units`, `/building/system` | Engineer pages about every home |
+| `GET /api/building/faults`, `/building/equipment`, `/building/air-units`, `/building/electricity`, `/building/system` | Engineer pages about every home |
 | `GET /api/building/work`, `POST /api/work/{id}/approve`, `/decline`, `/done` | Work orders |
 | `GET /api/building/model.ttl` | The building in Brick |
 | `GET /api/ai` | How the last 100 answers of a home were made. No question is in it |
@@ -675,6 +687,7 @@ That is 25: 3 from the brief, 7 from the proposal, 2 from our design review, 5 a
 - **Every number is shown with what it was measured on:** real or simulated sensors, and which model. `reportable` is true only for sessions recorded from the kit with a real model. `--publish` writes `results/`, `KPIS.md` and the table in the README.
 - `python -m eval.causes` hides faults and counts how often the app finds the cause (`results/causes.json`). Seeds 0 to 99 were used while writing the rules, so report other ones.
 - `python -m eval.air_unit lab|new` tests the rules for central air units on public data (`results/air_unit.json`). `dev` is the part the rules were written on, so never report it. Both others have been seen now: a new claim needs new data.
+- `python -m eval.energy new` tests the forecast and the waste rule on public data (`results/energy.json`). `dev` made the method, so never report it. `new` has been seen now.
 - `python -m eval.load 3 10 25` measures many homes with real processes.
 - `attacks.yaml` is in batches. The later ones were written before being tried on the rules of the time. We wrote both the attacks and the rules, so expect a stranger's attacks to do better. Ask someone outside the team for a new batch before reporting.
 - **The scorer is independent.** It uses the clean trace and the corruption labels, never the gate's verdicts. Otherwise the gate grades itself and C2 scores zero unsupported claims by construction.
@@ -721,7 +734,7 @@ The idea is sound and stays the same. These are errors or gaps found on review.
 | 3 | Name a hazard if the sensor is "documented for that analyte" | MQ-2 is documented for several gases and cannot tell them apart; this contradicts section 1 of the proposal | Require selective and calibrated, else alert as unknown gas |
 | 4 | Missing and stale are flags on readings | A reading that never arrived has no row to flag | Store failed reads; compute staleness at question time |
 | 5 | Five quality flags | Omits stuck sensors, warm-up, no calibration and a wrong clock | Added |
-| 6 | Predictions are labelled | No predictor is described anywhere | No forecasts in v1 |
+| 6 | Predictions are labelled | No predictor is described anywhere | No forecasts in answers. Electricity has one, tested on its own (section 2) |
 
 **Gaps against the problem statement**
 
@@ -787,6 +800,7 @@ All six references were checked and exist. The proposal's ASHRAE statement and i
 - Training data: https://archive.ics.uci.edu/dataset/374/appliances+energy+prediction (CC BY 4.0), https://archive.ics.uci.edu/dataset/357/occupancy+detection (CC BY 4.0, for a check only) and https://datadryad.org/stash/dataset/doi:10.6078/D1F671 (CC0)
 - How building control systems split an engineer's work (checked 2026-12-29, from search excerpts): https://www.ashrae.org/File%20Library/Technical%20Resources/Bookstore/Operator-Workstations.pdf and https://www.uh.edu/facilities-planning-construction/vendor-resources/owners-design-criteria/master-specs/25-1500-bms-software-and-programming-05.2020.pdf. Four alarm levels: ASHRAE Guideline 36, https://www.ashrae.org/file%20library/technical%20resources/standards%20and%20guidelines/standards%20addenda/g36_2021_p_20240229.pdf
 - Rules for central air units: NISTIR 6964, https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6964.pdf and NISTIR 7365, https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir7365.pdf. Test data: LBNL FDD Data Sets, https://doi.org/10.25984/1881324 (CC BY 4.0)
+- Electricity: smart meters of 5,567 London homes, 2011 to 2014, UK Power Networks, Low Carbon London, https://data.london.gov.uk/dataset/smartmeter-energy-use-data-in-london-households (CC BY 4.0)
 - Smart-home screens we looked at for layout and flow: https://news.samsung.com/my/samsung-introduces-smartthings-now-in-new-platform-update-that-brings-more-intuitive-user-experiences, https://developer.samsung.com/one-ui/largescreen-and-foldable/large_screen_layout.html and https://www.samsung.com/us/business/industries/smartthings-pro
 - Pi 5 local model speeds: https://mjrovai.com/articles/slm-on-raspberry-pi-mtp/
 - Gemini pricing and terms: https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/terms

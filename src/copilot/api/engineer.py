@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from copilot.policy.needs import NO_HELP
 from copilot.store import ApiStore, utc_now
 
-from . import air_units
+from . import air_units, meters
 from .boards import Boards
 from .building import BOARD_SILENT_S, Building, Home
 from .service import Edge, EdgeNotReady, Service
@@ -96,7 +96,7 @@ def points(service: Service) -> list[dict]:
             good, total, first = s.usable_counts(r["channel_id"], service.clock.boot_id, since)
             expected = max(1, round((service.clock.mono_ns() - first) / 1e9 / interval[r["channel_id"]])) if first else 0
             view = now[r["channel_id"]]
-            r |= {k: view[k] for k in ("value", "unit", "decimals", "state_label", "quantity", "certainty", "wrong", "age_s")}
+            r |= {k: view[k] for k in ("value", "unit", "decimals", "state_label", "quantity", "certainty", "wrong", "age_s")} | {"private": view.get("private", False)}
             r |= {"used": min(1.0, good / expected) if expected else None, "read": total,
                   "failed": s.flag_counts(r["channel_id"], service.clock.boot_id, since) if good < total else {}}
     return rows
@@ -171,6 +171,9 @@ def faults(home: Home) -> list[dict]:
             if hits := air_units.broken(service, s, e.inventory, u):
                 add(air_units.KIND, f"{zones[u.zone_id].label} {u.label}", -min(b.since for b in hits) * 60 / u.speed,
                     detail=air_units.words(service, hits[0], u), zone=zones[u.zone_id].label, equipment_id=u.unit_id)
+        for m, x in meters.stay_on(service, s, e.inventory):
+            add(meters.KIND, m.label, x["days"] * DAY_S, equipment_id=m.meter_id,
+                detail=f"About {x['extra_w']:.0f} W more than usual never goes off, day and night. That is about {x['kwh_a_day']:g} kWh a day.")
         if not e.clock_ok:
             add("clock_wrong", "The device of this home")
         asked = [r for r in s.recent_responses(20) if r["is_fallback"] or r["provider"] != "template"][:10]

@@ -18,7 +18,7 @@ from copilot.contracts import (
 from copilot.evidence.pack import duration
 from copilot.store import ApiStore
 
-from . import air_units
+from . import air_units, meters
 from .building import Building, Home
 from .service import Edge
 from .twin import beside, elsewhere
@@ -219,6 +219,19 @@ def _air_unit(case: Case, say: Callable) -> None:
                                      readings=_span([o for o in rows if b.since <= at(o) <= b.until])))
 
 
+def _power(case: Case, say: Callable) -> None:
+    """Something never goes off: did it begin at once, and did the rest of the day change too?"""
+    meter = next((m for m in case.e.inventory.meters if m.meter_id == case.fault["equipment_id"]), None)
+    told = meters.story(meters.Use(case.service, case.s, meter)) if meter else None
+    if told is None:
+        return
+    extra, here = told["extra"], {"channel_id": meter.channel_id}
+    say("power_at_once" if told["at_once"] else "power_grew", day=f"{told['began']:%d %B}".lstrip("0"), watts=f"{extra['extra_w']:.0f}", **here)
+    if (rest := told["rest_kwh"]) is not None:
+        more = rest > max(2.0, 12 * extra["extra_w"] / 1000)
+        say("power_day_too" if more else "power_only", kwh=f"{rest:.0f}", **here)
+
+
 def _building(case: Case, say: Callable) -> None:
     kind = case.fault["kind"]
     same = [h for h, faults in case.others.items() if any(f["kind"] == kind for f in faults)]
@@ -243,7 +256,7 @@ def _memory(case: Case, say: Callable) -> None:
         say("comes_back", n=case.count)
 
 
-SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "air": _air_unit, "building": _building, "memory": _memory}
+SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "air": _air_unit, "power": _power, "building": _building, "memory": _memory}
 
 
 # ----------------------------------------------------------------- coordinator
@@ -258,7 +271,7 @@ def investigate(case: Case) -> Investigation | None:
         row = case.s.edge_status()
         case.e = case.service.edge(case.s) if row is not None else None
         for name in plan.ask:
-            if case.e is None and name in ("sensor", "equipment", "air"):
+            if case.e is None and name in ("sensor", "equipment", "air", "power"):
                 continue
 
             def say(sign: str, *, channel_id: str | None = None, readings=None, by=name, **seen) -> None:

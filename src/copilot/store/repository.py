@@ -114,6 +114,15 @@ class Store:
             "SELECT * FROM observations WHERE channel_id = ? AND boot_id = ? AND mono_ns >= ?"
             " AND origin = ? ORDER BY mono_ns, id", (channel_id, boot_id, since_ns, origin.value)))
 
+    def reading_at(self, channel_id: str, boot_id: str, at_ns: int) -> Observation | None:
+        """The last reading that was not a failure, up to a moment."""
+        return next(iter(self._observations(self.db.execute(
+            "SELECT * FROM observations WHERE channel_id = ? AND boot_id = ? AND mono_ns <= ? AND value IS NOT NULL"
+            " ORDER BY mono_ns DESC, id DESC LIMIT 1", (channel_id, boot_id, at_ns)))), None)
+
+    def meter_hours(self, channel_id: str, since_utc: str) -> dict[str, float]:
+        return dict(self.db.execute("SELECT hour_utc, kwh FROM meter_hours WHERE channel_id = ? AND hour_utc >= ?", (channel_id, since_utc)).fetchall())
+
     def by_id_range(self, channel_id: str, first: int, last: int, limit: int = 200) -> list[Observation]:
         """Rows behind a piece of evidence, newest first."""
         return self._observations(self.db.execute(
@@ -603,6 +612,10 @@ class ApiStore(Store):
                 self.db.execute("INSERT INTO work_log (order_id, by_, text, ts_utc) VALUES (?, ?, ?, ?)", (order_id, by, text, now))
         return changed
 
+    def add_meter_hours(self, rows: list[tuple]) -> None:
+        with self.transaction():
+            self.db.executemany("INSERT OR IGNORE INTO meter_hours (channel_id, hour_utc, kwh, origin) VALUES (?, ?, ?, ?)", rows)
+
     def start_tenancy(self) -> list[str]:
         """Remove everything personal the last tenant left. Returns the photo files to delete.
 
@@ -613,7 +626,7 @@ class ApiStore(Store):
         now = utc_now()
         with self.transaction():
             for table in ("permissions", "responses", "asks", "snapshots", "message_replies", "messages", "notices", "profile",
-                          "setpoints", "switch_wishes", "auto_mode"):
+                          "setpoints", "switch_wishes", "auto_mode", "meter_hours"):
                 self.db.execute(f"DELETE FROM {table}")
             self.db.execute("UPDATE monitors SET removed_utc = ? WHERE removed_utc IS NULL", (now,))
             self.db.execute("INSERT INTO tenancies (ts_utc) VALUES (?)", (now,))

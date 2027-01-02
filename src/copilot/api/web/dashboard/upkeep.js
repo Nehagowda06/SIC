@@ -1,6 +1,7 @@
 // The Engineer pages about every home at once: what to fix, every sensor, the equipment, and the system itself.
 import { ago, api, clockTime, h, put, withUnit } from "../shared/dom.js";
 import { icon, popup, sign, toast } from "../shared/ui.js";
+import { electricity } from "../shared/electricity.js";
 import { flagLabel } from "./answers.js";
 import { at } from "./here.js";
 
@@ -10,7 +11,7 @@ const post = (path, json, home) => at(path, { method: "POST", json }, home);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const first = (text) => text[0].toUpperCase() + text.slice(1);
 const share = (x) => `${(100 * x).toFixed(x === 1 ? 0 : 1)}%`;
-const time = (s) => (s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
+const time = (s) => (s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 172800 ? `${(s / 3600).toFixed(1)} h` : `${Math.round(s / 86400)} days`);
 const table = (heads, body) => h("div", { class: "card scroll-x" }, h("table", { class: "points" }, h("thead", {}, h("tr", {}, heads.map((t) => h("th", { scope: "col" }, t)))), h("tbody", {}, body)));
 const facts = (pairs) => h("dl", { class: "facts" }, pairs.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
 let openHome = () => {}, fail = (e) => toast(e.message);
@@ -49,8 +50,8 @@ function faultRow(f) {
     h("div", {}, h("h3", {}, "Usual causes"), h("ul", {}, f.causes.map((c) => h("li", {}, c)))),
     h("div", {}, h("h3", {}, "Check in this order"), h("ol", {}, f.steps.map((c) => h("li", {}, c)))),
     h("div", { class: "buttons" }, f.level < 4 && h("a", { class: "pill", href: "#work" }, "What the app found"), f.channel_id && h("button", { type: "button", class: "pill solid", onclick: () => openHome(f.home_id, "sensors") }, "Open the sensor"),
-      !["edge_stopped", "clock_wrong", "model_failing"].includes(f.kind) && h("button", { type: "button", class: "pill", onclick: () => openHome(f.home_id, "trends") }, "See the trend"),
-      f.kind.startsWith("equipment") && h("a", { class: "pill", href: "#equipment" }, "Equipment"), f.kind === "model_failing" && h("button", { type: "button", class: "pill", onclick: () => openHome(f.home_id, "answers") }, "Open the answers"),
+      !["edge_stopped", "clock_wrong", "model_failing", "power_stays_on"].includes(f.kind) && h("button", { type: "button", class: "pill", onclick: () => openHome(f.home_id, "trends") }, "See the trend"),
+      (f.kind.startsWith("equipment") || f.kind === "power_stays_on") && h("a", { class: "pill", href: "#equipment" }, "Equipment"), f.kind === "model_failing" && h("button", { type: "button", class: "pill", onclick: () => openHome(f.home_id, "answers") }, "Open the answers"),
       f.board && h("a", { class: "pill", href: f.board, target: "_blank", rel: "noopener" }, "Open the virtual board"),
       f.channel_id && h("button", { type: "button", class: "pill", onclick: () => serviceBox({ ...f, label: f.where }, () => {}) }, "Service log"))));
   el.addEventListener("toggle", () => opened[el.open ? "add" : "delete"](key));
@@ -72,7 +73,7 @@ const CLIMATE = ["air_temperature", "relative_humidity"];
 const POINTS = [["all", "All", () => true], ["fix", "To look at", (s) => s.health[0] < 4], ["safety", "Safety", (s) => s.hazard], ["climate", "Climate", (s) => CLIMATE.includes(s.quantity)],
   ["other", "Air and other", (s) => !s.hazard && !CLIMATE.includes(s.quantity)]];
 let points = "all";
-const reading = (s) => (s.value === null ? "Not known" : s.state_label ?? withUnit(s.value, s.decimals, s.unit.startsWith("×") ? "×" : s.unit));
+const reading = (s) => (s.private ? "Shown in the home only" : s.value === null ? "Not known" : s.state_label ?? withUnit(s.value, s.decimals, s.unit.startsWith("×") ? "×" : s.unit));
 async function loadHealth() {
   const homes = await api("api/building/sensors");
   const all = homes.flatMap((x) => (x.sensors ?? []).map((s) => ({ ...s, ...x, sensors: null, health: healthOf(s) }))).sort((a, b) => a.health[0] - b.health[0]);
@@ -108,7 +109,8 @@ async function serviceBox(s, done) {
 const DOING = { cooling: ["Cooling", "blue"], heating: ["Heating", "warm"], on: ["On", "blue"], idle: ["Resting", ""], off: ["Off", ""], held: ["Held", "warm"], failed: ["Does not answer", "gas"], changing: ["Changing", ""], unknown: ["Not known", "unknown"] };
 const degrees = (x) => (x === null || x === undefined ? "" : `${Number(x).toFixed(1)} °C`);
 async function loadEquipment() {
-  const [homes, central] = await Promise.all([api("api/building/equipment"), api("api/building/air-units")]);
+  const [homes, central, power] = await Promise.all([api("api/building/equipment"), api("api/building/air-units"), api("api/building/electricity")]);
+  drawMeters(power.flatMap((x) => (x.meters ?? []).map((m) => ({ ...m, home: x.home }))));
   drawAirUnits(central.flatMap((x) => (x.units ?? []).map((u) => ({ ...u, home_id: x.home_id, home: x.home }))));
   const all = homes.flatMap((x) => (x.equipment ?? []).map((q) => ({ ...q, ...x, equipment: null })));
   const busy = all.filter((q) => ["cooling", "heating", "on"].includes(q.doing)).length, bad = all.filter((q) => q.doing === "failed" || q.reason && /not changing/.test(q.reason));
@@ -121,6 +123,12 @@ async function loadEquipment() {
     h("td", { class: "number" }, q.limits ? (q.target === null ? "Off" : degrees(q.target)) : ""), h("td", { class: "number" }, q.limits ? degrees(q.temp) || "Not known" : ""),
     h("td", { class: "number" }, q.ran_s ? time(q.ran_s) : "Not at all", h("small", {}, q.ran_s > 860 ? share(q.ran_s / 86400) : "")), h("td", { class: "number" }, String(q.starts)), h("td", {}, q.auto ? "Auto" : "By hand"),
     h("td", {}, h("button", { type: "button", class: "pill", onclick: () => equipmentBox(q) }, "History"))))) : h("p", { class: "card quiet" }, "No home has equipment that can be set from here."));
+}
+function drawMeters(meters) {
+  put($("meters"), meters.length > 0 && h("h2", {}, "Electricity"), meters.map((m) => h("div", { class: "card" },
+    h("div", { class: "how" }, sign(m.answers ? "plug" : "", m.answers ? (m.extra ? "warm" : "right") : "unknown"), h("h3", {}, `${m.home}: ${m.label[0].toLowerCase()}${m.label.slice(1)}`)),
+    m.private ? h("p", {}, `${m.answers ? "The meter answers." : "The meter does not answer."} ${m.private}`) : electricity(m),
+    m.extra && h("a", { class: "pill", href: "#work" }, "What the app found"))));
 }
 const POINT = { supply: "Supply air", supply_set: "Supply air target", outdoor: "Outdoor air", mixed: "Mixed air", return: "Return air", fan: "Fan", cooling: "Cooling valve", heating: "Heating valve", damper: "Outdoor air damper", occupied: "In use" };
 const pointNow = (p) => (p.value === null ? "Not known" : p.unit === "degC" ? degrees(p.value) : p.unit === "pct" ? `${Math.round(p.value)}%` : p.value >= 0.5 ? "On" : "Off");

@@ -24,7 +24,7 @@ BRICK = {"Building", "Zone", "Room", "Sensor_Equipment", "Sensor", "Air_Temperat
          "PM2.5_Level_Sensor", "Gas_Sensor", "Wall_Air_Conditioner", "Fan", "Exhaust_Fan", "Humidifier", "HVAC_Equipment",
          "Air_Handling_Unit", "Supply_Air_Temperature_Sensor", "Supply_Air_Temperature_Setpoint", "Outside_Air_Temperature_Sensor",
          "Mixed_Air_Temperature_Sensor", "Return_Air_Temperature_Sensor", "Fan_On_Off_Status", "Valve_Command", "Damper_Position_Command",
-         "Occupancy_Status"}
+         "Occupancy_Status", "Electrical_Energy_Usage_Sensor", "Electrical_Meter", "Building_Electrical_Meter"}
 
 
 class Houses:

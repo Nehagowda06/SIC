@@ -1,0 +1,81 @@
+{
+  "rules_frozen_in_commit": "1c5e704",
+  "date": "2026-12-30",
+  "homes_in_split": 902,
+  "forecast_home": {
+    "meters": 901,
+    "forecasts": 407814,
+    "hourly_error": {
+      "app": 0.729,
+      "same_as_last_week": 0.985,
+      "same_as_yesterday": 0.962,
+      "usual_hour_of_4_weeks": 0.766
+    },
+    "day_total_error": {
+      "app": 0.19,
+      "same_as_last_week": 0.254,
+      "same_as_yesterday": 0.218,
+      "usual_hour_of_4_weeks": 0.218
+    },
+    "better_than": {
+      "same_as_last_week": 0.26,
+      "same_as_yesterday": 0.242,
+      "usual_hour_of_4_weeks": 0.048
+    },
+    "meters_better_than_last_week": 1.0,
+    "day_total_in_range": 0.8
+  },
+  "forecast_building": {
+    "meters": 36,
+    "forecasts": 14112,
+    "hourly_error": {
+      "app": 0.178,
+      "same_as_last_week": 0.24,
+      "same_as_yesterday": 0.232,
+      "usual_hour_of_4_weeks": 0.198
+    },
+    "day_total_error": {
+      "app": 0.056,
+      "same_as_last_week": 0.085,
+      "same_as_yesterday": 0.062,
+      "usual_hour_of_4_weeks": 0.075
+    },
+    "better_than": {
+      "same_as_last_week": 0.257,
+      "same_as_yesterday": 0.232,
+      "usual_hour_of_4_weeks": 0.103
+    },
+    "meters_better_than_last_week": 1.0,
+    "day_total_in_range": 0.783
+  },
+  "waste": {
+    "app": {
+      "alarms_per_home_and_year_with_nothing_added": 0.98,
+      "homes": 690,
+      "found": {
+        "50 W": 0.323,
+        "100 W": 0.829,
+        "200 W": 0.932
+      },
+      "after_days": {
+        "50 W": 3.0,
+        "100 W": 3.0,
+        "200 W": 3.0
+      }
+    },
+    "plain_alarm": {
+      "alarms_per_home_and_year_with_nothing_added": 2.45,
+      "homes": 653,
+      "found": {
+        "50 W": 0.084,
+        "100 W": 0.227,
+        "200 W": 0.554
+      },
+      "after_days": {
+        "50 W": 3.0,
+        "100 W": 3.0,
+        "200 W": 3.0
+      }
+    }
+  }
+}

@@ -293,6 +293,14 @@ CREATE TABLE IF NOT EXISTS dev_injections (    -- simulated channels only
     ts_utc     TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS meter_hours (       -- written by the api process: what a meter counted in each full hour
+    channel_id TEXT NOT NULL,
+    hour_utc   TEXT NOT NULL,                  -- when the hour began
+    kwh        REAL NOT NULL,
+    origin     TEXT NOT NULL,
+    PRIMARY KEY (channel_id, hour_utc)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS work_orders (       -- written by the api process: what the app found out, and what people decided
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     place        TEXT NOT NULL,                -- fault kind and the sensor or equipment, so one fault has one open order
