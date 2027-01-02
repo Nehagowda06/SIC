@@ -14,7 +14,7 @@ from .inventory import (
 )
 from .kpis import EvalRun, KpiDefinition, KpiValue
 from .policy import (
-    Action, Actions, Bound, CertaintyRule, Condition, Injection, Lexicon, OccupantReport,
+    Action, Actions, AheadRules, Bound, CertaintyRule, Condition, Injection, Lexicon, OccupantReport,
     Profile, QuantityTerm, Rules, Scenario, WearRule,
 )
 from .readings import (
