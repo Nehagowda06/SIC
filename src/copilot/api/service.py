@@ -7,7 +7,7 @@ import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -37,7 +37,7 @@ from .voice import Ears, Heard
 from .archive import KEEP, Archive, Unavailable
 from .library import Library
 from .plans import Plans
-from .proposals import Proposal, proposals
+from .proposals import Proposal, covered, proposals
 
 if TYPE_CHECKING:                        # cameras.py reads the inventory through this file
     from .cameras import Cameras
@@ -357,8 +357,47 @@ class Service:
         pack: EvidencePack = r["pack"]
         if r["asked_from"] == "dashboard" or r["asked_utc"] < self._ago(OFFER_FOR):
             return []
-        return proposals(pack, self.edge(s).inventory, s.profile(self.policy.default_profile), self.policy,
-                         s.targets(), pack.allowed_actions if actions is None else actions)
+        e = self.edge(s)
+        found = proposals(pack, e.inventory, s.profile(self.policy.default_profile), self.policy,
+                          s.targets(), pack.allowed_actions if actions is None else actions)
+        fans = {w.switch_id for w in e.inventory.switches if w.kind == "fan"}
+        if not any(p.switch_id in fans for p in found):
+            return found
+        # Moving air only cools people up to a certain heat, so above it, or when the heat is not known, a person decides.
+        cools = {c.zone_id for c in self._channels(s, e) if c.channel.measurand == "air_temperature" and c.current
+                 and c.current.value <= self.policy.rules.extreme.fan_up_to_c}
+        return [replace(p, ask_first=p.switch_id in fans and p.zone_id not in cools) for p in found]
+
+    def _by_auto(self, s: ApiStore, ask_id: int, answer: GateResult) -> None:
+        """With Auto on, what its standing yes covers is done without asking (DESIGN.md, rule 12).
+
+        `answer` is always our own built-in one, so no language model has a say in what is switched.
+        A room that Auto already looks after is left to it: setting it by hand would stop Auto there for two hours.
+        """
+        hands = s.by_hand()
+        if hands is None or self.switching_held():
+            return
+        r, profile = s.latest_response(ask_id), s.profile(self.policy.default_profile)
+        advised = [d.claim.action_id for d in answer.decisions if d.rendered and d.claim.type == "recommendation"]
+        for p in self._offers(s, r, advised):
+            its = (p.switch_id or p.zone_id) not in hands
+            if not covered(p, profile, its):
+                continue
+            if p.needed and its and not p.ordered:
+                s.add_permission(ask_id, p.key, f"Auto is on and looks after the {self.edge(s).inventory.zones[p.zone_id].label.lower()}. You need not do anything.")
+                continue
+            if p.switch_id:
+                self.set_switch(p.switch_id, p.on)
+            else:
+                self.set_climate(p.zone_id, p.target_c)
+            s.add_permission(ask_id, p.key, p.did)
+
+    def _still_to_ask(self, s: ApiStore, r: dict, advised: list[str], said: dict[str, str]) -> list[Proposal]:
+        """What needs a yes. Nothing that was answered already, in other numbers, and with Auto on nothing that it covers."""
+        hands, profile = s.by_hand(), s.profile(self.policy.default_profile)
+        answered = {key.rsplit(":", 1)[0] for key in said}
+        return [p for p in self._offers(s, r, advised) if p.key.rsplit(":", 1)[0] not in answered
+                and not (hands is not None and covered(p, profile, (p.switch_id or p.zone_id) not in hands))]
 
     def switching_held(self) -> bool:
         """Gas or smoke is suspected, by a sensor or by a person."""
@@ -706,6 +745,8 @@ class Service:
                            latency_ms=(time.perf_counter() - started) * 1000)
             if pack.smell_reported and asked_from == "monitor":
                 self._report_smell(s, question)
+            if asked_from == "monitor":
+                self._by_auto(s, ask_id, result)
         # After a report of a gas smell, or of someone ill, only fixed steps are shown, so there is nothing to ask a model.
         # The same goes for "I can only answer questions about this home", and for a passage of a manual, which no model gets.
         only_limits = bool(pack.items) and all(i.kind == "document" or i.quantity in OUR_LIMITS for i in pack.items)
@@ -765,9 +806,9 @@ class Service:
                 "claims": [] if pack.fixed_steps else [
                     {"type": c.type, "text": c.text, "note": c.note, "caveats": c.caveats, "certainty": c.certainty, "how_sure": c.how_sure,
                      "basis": list(dict.fromkeys(home.basis(pack.get(h)) for h in c.evidence))}
-                    for c in ordered(shown)],
-                "offers": [{"key": p.key, "ask": p.ask, "why": p.why} for p in self._offers(s, r, advised) if p.key not in said],
-                "allowed": list(said.values()),
+                    for c in ordered(shown) if not (said and any(pack.get(h).quantity == "command" for h in c.evidence))],
+                "offers": [{"key": p.key, "ask": p.ask, "why": p.why} for p in self._still_to_ask(s, r, advised, said)],
+                "allowed": list(dict.fromkeys(said.values())),
             }
 
     def answer(self, ask_id: int) -> dict | None:

@@ -216,3 +216,76 @@ def test_the_kit_still_says_it_cannot_measure_co2(home):
     air(home)
     a = asked(home, "What is the CO2 level?")
     assert "No CO₂ sensor is installed" in a["claims"][0]["text"] and keys(a) == []
+
+
+# ------------------------------------------------------------- Auto is a standing yes, for the saved range (22 to 26)
+
+@pytest.fixture
+def auto(home):
+    home.set_auto(True)
+    return home
+
+
+@pytest.mark.parametrize("order, set_, switched", [
+    ("Set the living room to 23", {"living": 23.0}, {}),
+    ("Turn on the fan", {}, {"living-fan": True}),
+])
+def test_with_auto_an_order_inside_the_range_is_done_without_asking(auto, order, set_, switched):
+    air(auto)
+    a = asked(auto, order)
+    assert wishes(auto) == (set_, switched) and a["offers"] == []
+    assert len(a["allowed"]) == 1 and "without asking" in a["allowed"][0]
+    assert not any("only when you say yes" in c["text"] for c in a["claims"])
+
+
+@pytest.mark.parametrize("order, expected", [("Set the living room to 30", ["climate:living:30"]), ("Turn off the AC in the living room", ["climate:living:off"]),
+                                             ("Switch off the exhaust fan", ["switch:bathroom-exhaust:off"])])
+def test_with_auto_everything_else_is_still_asked(auto, order, expected):
+    air(auto)
+    assert keys(asked(auto, order)) == expected and wishes(auto) == ({}, {})
+
+
+def test_a_room_that_auto_looks_after_is_left_to_it(auto):
+    air(auto, living=(29.0, 50.0))
+    a = asked(auto, "What should I do in the living room?")
+    assert wishes(auto) == ({}, {}) and a["offers"] == []           # set by hand, Auto would stop there for two hours
+    assert a["allowed"] == ["Auto is on and looks after the living room. You need not do anything."]
+
+
+def test_how_a_person_feels_is_acted_on_inside_the_range_only(auto):
+    air(auto, living=(25.5, 50.0))
+    asked(auto, "I feel too hot in the living room")
+    assert wishes(auto)[0] == {"living": 24.0}
+
+
+def test_below_the_range_a_person_is_asked_even_with_auto(auto):
+    air(auto, living=(22.0, 50.0))
+    a = asked(auto, "I feel too hot in the living room")
+    assert "climate:living:21" in keys(a) and wishes(auto)[0] == {}
+
+
+@pytest.mark.parametrize("how", ["sensor", "person"])
+def test_auto_never_switches_while_gas_is_suspected(auto, how):
+    air(auto)
+    if how == "sensor":
+        auto.history.store.open_alert(
+            kind="GAS_RESPONSE_ELEVATED", channel_id="living.gas", zone_id="living", text="Leave.", reason="r",
+            boot_id="boot-1", session_id="s1", onset_mono_ns=1, raised_mono_ns=2, raised_utc="x", observation_ids=[1])
+    else:
+        asked(auto, "I smell gas")
+    asked(auto, "Set the living room to 23")
+    asked(auto, "Turn on the fan")
+    assert wishes(auto) == ({}, {})
+
+
+def test_staff_and_the_apps_own_notes_switch_nothing_with_auto(auto):
+    air(auto, living=(25.5, 50.0))
+    for who in ("dashboard", "event"):
+        auto.ask("Set the living room to 23", asked_from=who)
+    assert wishes(auto) == ({}, {})
+
+
+def test_in_extreme_heat_a_fan_is_not_switched_on_by_itself(auto):
+    air(auto, living=(42.0, 20.0))
+    a = asked(auto, "Turn on the fan")
+    assert wishes(auto)[1] == {} and keys(a) == ["switch:living-fan:on"]
