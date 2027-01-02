@@ -434,10 +434,17 @@ class PackBuilder:
         if not r.wants_advice:
             return {}
         reasons: dict[str, str] = {}
-        # What somebody complains about comes first: at most three pieces of advice are shown.
-        for rid in r.reports:
-            for a in self.lex.occupant_reports[rid].actions:
-                reasons.setdefault(a, self.lex.occupant_reports[rid].label)
+
+        def by_reports(first: bool) -> None:
+            for rid in r.reports:
+                report = self.lex.occupant_reports[rid]
+                if report.outranks_range is first:
+                    for a in report.actions:
+                        reasons.setdefault(a, report.label)
+
+        # At most three pieces of advice are shown. What somebody feels comes first, such as "too hot". A vague word such as
+        # "stuffy" comes last: put first, it once suggested a fan in a cold room.
+        by_reports(True)
         many = len(self.inv.zones) > 1
         reports = [self.lex.occupant_reports[x] for x in r.reports]
         # "I feel too hot" in a room below the saved range: believe the person, not the range.
@@ -459,6 +466,7 @@ class PackBuilder:
                 why = f"{self.inv.zones[z].label} is {cond.label[0].lower()}{cond.label[1:]}" if many else cond.label
                 for a in cond.actions:
                     reasons.setdefault(a, why)
+        by_reports(False)
         return {
             a: why for a, why in reasons.items()
             if a not in avoid and self.policy.actions.actions[a].requires in (None, *self.equipment)}
