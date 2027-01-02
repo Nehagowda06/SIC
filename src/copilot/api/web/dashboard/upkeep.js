@@ -96,15 +96,15 @@ async function loadHealth() {
 
 // The newest value of everything, room by room, as on an instrument panel: short names, the number as the sensor gives it, and its unit.
 const SHORT = { air_temperature: "Temp", relative_humidity: "RH", co2: "CO₂", pm25: "PM2.5", voc_index: "VOC index", illuminance: "Light", air_pressure: "Pressure", motion_detected: "Motion",
-  sound_relative: "Noise", gas_response_ratio: "Gas", gas_threshold_output: "Gas, digital", electricity_used: "Energy" };
+  sound_relative: "Noise", sound_level_db: "Noise", gas_response_ratio: "Gas", gas_threshold_output: "Gas, digital", electricity_used: "Energy" };
 function gauge(name, number, unit, foot, kind = "", title = null) {
   return h("div", { class: `gauge ${kind}`, title }, h("dt", {}, name), h("dd", {}, h("b", {}, number), unit && h("span", {}, ` ${unit}`)), h("small", {}, foot));
 }
 function sensorGauge(x) {
   const flags = Object.keys(x.flags).filter((f) => f !== "UNCALIBRATED").map(flagLabel), lost = x.value === null;
-  const number = lost ? "– –" : x.state_label ?? x.value.toFixed(x.decimals), unit = lost || x.state_label ? "" : x.unit.startsWith("×") ? "Rs/R0" : x.unit;
+  const number = lost ? "– –" : x.value.toFixed(x.decimals), unit = lost || x.state_label ? "" : x.unit.startsWith("×") ? "Rs/R0" : x.unit;
   const foot = lost ? (x.status === "silent" ? "No signal" : x.reason ? first(x.reason) : "No reading")
-    : [x.accuracy !== null && !x.state_label && `± ${x.accuracy}`, ago(x.age_s), ...flags, x.certainty === "unsure" && "doubted"].filter(Boolean).join(", ");
+    : [x.state_label ?? (x.accuracy !== null && `± ${x.accuracy}`), ago(x.age_s), ...flags, x.certainty === "unsure" && "doubted"].filter(Boolean).join(", ");
   return gauge(SHORT[x.quantity] ?? x.label, number, unit, foot, lost ? "lost" : flags.length || x.certainty === "unsure" ? "doubt" : "", x.channel_id);
 }
 export async function loadLive() {
