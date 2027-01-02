@@ -1,0 +1,14 @@
+# When a rule about a central air unit counts (quality/air_unit.py).
+# The first seven values are the ones NIST used in real buildings (NISTIR 7365, 2006), not values fitted to our test data.
+step_min: 10          # readings are averaged over this long
+settle_min: 90        # no rule counts for this long after the fan starts
+change_min: 60        # or after the unit changes between heating, free cooling and cooling
+hold_min: 60          # a rule must be broken for this long without a break
+temperature_c: 2.0    # how far two temperatures may be apart
+valve: 0.02           # an opening up to this counts as closed, and from 1 minus this as fully open
+air_share: 0.3        # how far the share of outdoor air may be from the opening of the damper
+apart_c: 5.6          # the share of outdoor air is only worked out when outdoor and return air differ by this much
+learned_margin_c: 0.5 # our own: added to what a unit strayed on its known good days (python -m eval.air_unit says how)
+learned_margin_share: 0.05  # our own: the same for the share of outdoor air
+works_from: 0.5       # our own: a valve that is open this far...
+works_c: 1.0          # ...must change the air by at least this much

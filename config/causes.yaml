@@ -28,6 +28,24 @@ findings:
   worked_before: Earlier today it changed this room as it should.
   air_changed: "Humidity in this room moved {change} points while it ran, and most other rooms stayed as they were."
   air_steady: Humidity in this room hardly moved.
+  heats_alone: "The air got {coil} °C warmer in the unit while both valves were told to be closed, for {time}."
+  cools_alone: "The air got {coil} °C colder in the unit while both valves were told to be closed, for {time}."
+  warmer_while_cooling: "The air came out {coil} °C warmer than it went in while the unit was cooling, for {time}."
+  colder_while_heating: "The air came out {coil} °C colder than it went in while the unit was heating, for {time}."
+  no_cooling: "The cooling valve was {cooling} open, but the air hardly got colder, for {time}."
+  no_heat: "The heating valve was {heating} open, but the air hardly got warmer, for {time}."
+  heats_and_cools: "Heating and cooling were open at the same time, for {time}."
+  cooling_not_enough: "The cooling valve was fully open and the air was still {off} °C too warm, for {time}."
+  heating_not_enough: "The heating valve was fully open and the air was still {off} °C too cold, for {time}."
+  mix_impossible: "The mixed air was {mixed} °C, which outdoor air of {outdoor} °C and return air of {return} °C cannot give, for {time}."
+  too_little_outdoor_air: "The damper was {damper} open, but too little outdoor air came in, for {time}."
+  outdoor_a_little_off: "With the damper fully open, the mixed air should equal the outdoor air, but was {mixed} °C instead of {outdoor} °C, for {time}."
+  share_a_little_off: "The share of outdoor air did not fit a damper that is {damper} open as it did on good days, for {time}."
+  same_amount: "The difference stayed the same all the time, as when a sensor is off."
+  no_heating_coil: This unit has no heating of its own that could have warmed the air.
+  too_much_outdoor_air: "The damper was only {damper} open, but much more outdoor air came in, for {time}."
+  damper_open_in_vain: "The damper was {damper} open although it was warmer outside than inside, for {time}."
+  damper_not_used: "Outdoor air would have cooled for nothing, but the damper stayed at {damper}, for {time}."
   many_homes: "The same fault is in other homes too: {names}."
   one_home: No other home has this fault.
   comes_back: "This is fault number {n} of this kind here in 7 days."
@@ -112,3 +130,27 @@ faults:
     causes:
       page_closed: {label: The page with the virtual board was closed, signs: {one_home: 3, many_homes: -1}, do: Open the virtual board and press Run.}
       server_down: {label: The public server between the boards and the app is down, signs: {many_homes: 3, one_home: -2}, do: Look at the link to the boards on the page System.}
+  # A central air unit. One part is named, not how it failed: a leaking and a stuck valve are found by the same visit.
+  air_unit_wrong:
+    ask: [air, memory]
+    causes:
+      heating_valve:
+        label: The heating valve leaks or is stuck
+        signs: {heats_alone: 3, no_heating_coil: -5, warmer_while_cooling: 3, no_heat: 4, heating_not_enough: 2, heats_and_cools: 2, cooling_not_enough: 1, colder_while_heating: -2}
+        do: Close the heating valve by hand and feel whether the pipe behind it gets cold.
+      cooling_valve:
+        label: The cooling valve leaks or is stuck
+        signs: {cools_alone: 3, colder_while_heating: 4, no_cooling: 3, cooling_not_enough: 2, heats_and_cools: 1, heating_not_enough: 1, warmer_while_cooling: -2}
+        do: Close the cooling valve by hand and feel whether the pipe behind it gets warm.
+      damper:
+        label: The outdoor air damper is stuck
+        signs: {too_little_outdoor_air: 3, outdoor_a_little_off: 2, share_a_little_off: 2, too_much_outdoor_air: 3, damper_open_in_vain: 3, damper_not_used: 3}
+        do: Watch the damper blades while somebody moves the damper from closed to open.
+      outdoor_sensor:
+        label: The outdoor air sensor is off
+        signs: {mix_impossible: 3, outdoor_a_little_off: 3, share_a_little_off: 3, too_little_outdoor_air: 1, too_much_outdoor_air: 1}
+        do: Compare the outdoor air sensor with a second thermometer in the shade.
+      supply_sensor:
+        label: The supply air sensor is off
+        signs: {heats_alone: 2, cools_alone: 2, same_amount: 2, no_heating_coil: 2}
+        do: Hold a second thermometer next to the supply air sensor and compare.

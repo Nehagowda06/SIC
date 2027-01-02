@@ -10,7 +10,7 @@ import yaml
 from pydantic import TypeAdapter
 
 from copilot.contracts import (
-    Actions, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
+    Actions, AirUnitRules, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
 )
 
 from .conditions import limits_valid
@@ -30,6 +30,7 @@ class Policy:
     message_kinds: dict[str, MessageKind]      # what a tenant may write to the manager about
     faults: dict[str, FaultKind]               # what can be wrong with the system, for the Engineer pages
     causes: CausesConfig                      # what can be behind a fault, and which findings speak for it
+    air_unit: AirUnitRules                    # when a rule about a central air unit counts
 
     def quantity_label(self, quantity: str) -> str:
         q = self.lexicon.quantities.get(quantity)
@@ -70,6 +71,7 @@ def load_policy(directory: str | Path | None = None) -> Policy:
         message_kinds=TypeAdapter(dict[str, MessageKind]).validate_python(read_yaml(d / "messages.yaml")),
         faults=TypeAdapter(dict[str, FaultKind]).validate_python(read_yaml(d / "faults.yaml")),
         causes=CausesConfig.model_validate(read_yaml(d / "causes.yaml")),
+        air_unit=AirUnitRules.model_validate(read_yaml(d / "air_unit.yaml")),
     )
     _check_policy(policy)
     return policy
