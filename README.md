@@ -33,7 +33,7 @@ The parts play in your browser. They are also in [docs](docs), and there is [one
 |---|---|---|---|
 | 🏠 **Tenant's screen** (change the temperature, start a gas alert) | [Open](https://avexa-copilot.onrender.com/tenant/flat-101/) | [Open](https://avexa-copilot.onrender.com/tenant/flat-102/) | [Open](https://avexa-copilot.onrender.com/tenant/flat-201/) |
 | 🔌 **Virtual kit lab** (a Raspberry Pi with our own parts) | [Open](https://pyrasp.com/lab/share/uXRiHQajrOZ3) | [Open](https://pyrasp.com/lab/share/9QO5L9YQKelh) | [Open](https://pyrasp.com/lab/share/ScRv4cNraPyt) |
-| 🏗️ **Virtual full-scale lab** (the best version we would build) | [Open](https://pyrasp.com/lab/share/fnfQlophk9Mt) | [Open](https://pyrasp.com/lab/share/549L95v8LX6Y) | [Open](https://pyrasp.com/lab/share/rIRYgbp7VzBl) |
+| 🏗️ **Virtual full-scale lab** (the best version we would build) | [Open](https://pyrasp.com/lab/share/RzQZppKnf7Dx) | [Open](https://pyrasp.com/lab/share/vEmhHWCTDa6Q) | [Open](https://pyrasp.com/lab/share/ejELncR4P0VF) |
 
 | For everyone | |
 |---|---|
@@ -104,7 +104,7 @@ When it runs, the dashboard says so:
 
 ### 3. Virtual full scale
 
-**A virtual Raspberry Pi 4 with the best version we would build.** Open the lab: [Flat 101](https://pyrasp.com/lab/share/fnfQlophk9Mt), [Flat 102](https://pyrasp.com/lab/share/549L95v8LX6Y), [Flat 201](https://pyrasp.com/lab/share/rIRYgbp7VzBl).
+**A virtual Raspberry Pi 4 with the best version we would build.** Open the lab: [Flat 101](https://pyrasp.com/lab/share/RzQZppKnf7Dx), [Flat 102](https://pyrasp.com/lab/share/vEmhHWCTDa6Q), [Flat 201](https://pyrasp.com/lab/share/ejELncR4P0VF).
 
 ![The virtual full-scale lab: every wire of the board](docs/mode-3-full-lab.jpg)
 
