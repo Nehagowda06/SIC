@@ -1,6 +1,6 @@
 // The pages about every home at once: which needs a person, what tenants wrote, their screens.
 import { ago, api, clockTime, h, put } from "../shared/dom.js";
-import { icon, popup, sign, toast } from "../shared/ui.js";
+import { done, icon, popup, sign, toast } from "../shared/ui.js";
 import { at } from "./here.js";
 
 const $ = (id) => document.getElementById(id);
@@ -94,7 +94,7 @@ const GUIDE = "https://github.com/Nehagowda06/SIC/blob/feat/m0-foundation/deploy
 export const modePill = (x) => h("span", { class: `mode ${x.mode}` }, SOURCES[x.mode][0]);
 const has = (x, mode) => x.mode === mode || x.modes.includes(mode);
 const setMode = (mode, homes) => api("api/building/mode", { method: "PUT", json: { mode, homes } })
-  .then(() => toast(`${homes.length === 1 ? building.homes.find((x) => x.home_id === homes[0]).label : "Every home"} now uses: ${SOURCES[mode][0]}.`)).catch(fail);
+  .then(() => done(`${homes.length === 1 ? building.homes.find((x) => x.home_id === homes[0]).label : "Every home"} now uses: ${SOURCES[mode][0]}.`)).catch(fail);
 const byLabel = (homes) => [...homes].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
 // The screen's own address. Without --demo it opens for signed-in staff only, and only on Demo.
 const address = (x) => new URL(`../tenant/${x.home_id}/`, location.href).href;
@@ -170,12 +170,12 @@ const contextLine = (c) => `${c.room}: ${c.temperature_c === null ? "temperature
 
 function messageCard(m, kept) {
   const key = `${m.home_id}/${m.id}`, last = m.replies.filter((r) => !r.private).at(-1), waiting = last?.author === "resident";
-  const change = (state) => post(`api/messages/${m.id}/state`, { state }, m.home_id).then(loadMessages).catch(fail);
+  const change = (state) => post(`api/messages/${m.id}/state`, { state }, m.home_id).then(loadMessages).then(() => done(`Marked as: ${STATES.find(([id]) => id === state)[1].toLowerCase()}.`)).catch(fail);
   const text = h("textarea", { rows: 2, maxlength: 500, "aria-label": "Your answer", placeholder: "Write an answer" });
   const mine = h("input", { type: "checkbox", role: "switch", class: "switch" });
   const send = () => {
     if (!text.value.trim()) return;
-    post(`api/messages/${m.id}/reply`, { text: text.value, private: mine.checked }, m.home_id).then(loadMessages).catch(fail);
+    post(`api/messages/${m.id}/reply`, { text: text.value, private: mine.checked }, m.home_id).then(loadMessages).then(() => done(mine.checked ? "Note saved for staff only." : `Your answer was sent to ${m.home}.`)).catch(fail);
   };
   const el = h("details", { class: `card message ${m.urgent ? "gas" : ""}`, "data-id": key, open: kept.has(key) },
     h("summary", {}, sign(KIND_ICON[m.kind] ?? "ask", m.urgent ? "gas" : m.state === "new" ? "blue" : ""),
@@ -214,7 +214,7 @@ function drawNoticeForm() {
     try {
       const { sent_to } = await api("api/building/notices", { method: "POST", json: { text: text.value, homes: [...chosen] } });
       text.value = "";
-      toast(`Sent to ${plural(sent_to, "home")}. It shows on their screens now.`);
+      done(`Sent to ${plural(sent_to, "home")}. It shows on their screens now.`);
     } catch (e) { fail(e); }
   });
   paint();
@@ -225,7 +225,7 @@ function drawNoticeForm() {
 function tenantLinks(x) {
   const home = building?.homes.find((y) => y.home_id === x.home_id);
   return home && [link(address(home), "compare", "Open"), h("button", { type: "button", class: "pill", onclick: () => navigator.clipboard.writeText(address(home))
-    .then(() => toast("Copied. Open it on any other device."), () => toast(address(home), true)) }, "Copy link")];
+    .then(() => done("Copied. Open it on any other device."), () => toast(address(home), true)) }, "Copy link")];
 }
 async function loadScreens() {
   const { needs_pairing, homes } = await api("api/building/monitors");
@@ -249,7 +249,7 @@ async function connectScreen(x) {
   } catch (e) { fail(e); }
 }
 function removeScreen(x, m) {
-  confirmBox(`Remove ${m.label} from ${x.home}?`, "It stops showing this home at once. It needs a new code to connect again.", "Remove", () => at(`api/monitors/${m.id}`, { method: "DELETE" }, x.home_id));
+  confirmBox(`Remove ${m.label} from ${x.home}?`, "It stops showing this home at once. It needs a new code to connect again.", "Remove", () => at(`api/monitors/${m.id}`, { method: "DELETE" }, x.home_id).then(() => done(`${m.label} was removed from ${x.home}.`)));
 }
 function confirmBox(title, text, label, act, extra = null, ready = () => true) {
   const go = h("button", { type: "button", class: "pill solid danger", disabled: !ready(), onclick: async () => { try { await act(); el.close(); await loadScreens(); } catch (e) { fail(e); } } }, label);
@@ -259,7 +259,7 @@ function newTenant(x) {
   const field = h("input", { class: "typed", "aria-label": `Type ${x.home} to confirm`, autocomplete: "off" });
   confirmBox(`A new tenant moves into ${x.home}`,
     "This deletes the last tenant's questions, answers, messages, photos, preferences and set temperatures, and disconnects their screens. It cannot be undone. Sensor readings and alerts stay, and the new tenant's screens do not show older ones.",
-    "Delete and start fresh", async () => { await post("api/new-tenant", { confirm: field.value }, x.home_id); toast(`${x.home} is ready for a new tenant.`); },
+    "Delete and start fresh", async () => { await post("api/new-tenant", { confirm: field.value }, x.home_id); done(`${x.home} is ready for a new tenant.`); },
     (check) => { field.addEventListener("input", check); return h("label", {}, `Type ${x.home} to confirm`, field); }, () => field.value === x.home);
 }
 

@@ -1,10 +1,10 @@
 import { ago, api, clockTime, h, put, withUnit } from "../shared/dom.js";
-import { barButtons, closePopups, icon, prototype, sign, toast } from "../shared/ui.js";
+import { barButtons, closePopups, done, icon, prototype, sign, toast } from "../shared/ui.js";
 import { climatePlot, lineChart, runChart, shortUnit, sparkline, zoneColour } from "./charts.js";
 import { answerView, flagLabel } from "./answers.js";
 import { ENGINEER, fillSensors, sensorRows } from "./engineer.js";
 import { BUILDING, drawHomes, drawModes, messagesChanged, modePill, setUp } from "./building.js";
-import { UPKEEP, setUpkeep } from "./upkeep.js";
+import { loadLive, UPKEEP, setUpkeep } from "./upkeep.js";
 import { WORK, setWork } from "./work.js";
 import { MANUALS } from "./manuals.js";
 import { PLANS } from "./plans.js";
@@ -26,7 +26,8 @@ async function start() {
     $("demo-says").textContent = `This is an open demo. The passcode is ${s.demo_passcode}`;
     $("where-passcode").hidden = $("to-monitor").hidden = Boolean(s.demo_passcode);
     source?.close();
-    toast("");
+    if (sessionStorage.getItem("signed-out")) done("You are signed out."); else toast("");
+    sessionStorage.removeItem("signed-out");
     $("signin-error").textContent = s.passcode_set ? "" : "No passcode is set yet. Put COPILOT_PASSCODE in the .env file and restart.";
     $("passcode").focus();
     return;
@@ -44,10 +45,11 @@ $("signin").querySelector("form").addEventListener("submit", async (e) => {
     await api("api/session", { method: "POST", json: { passcode: $("passcode").value } });
     $("passcode").value = "";
     await start();
+    done("You are signed in.");
   } catch (err) { $("signin-error").textContent = err.message; }
 });
 $("signout").addEventListener("click", async () => {
-  await api("api/session", { method: "DELETE" }).catch(() => {});
+  try { await api("api/session", { method: "DELETE" }); sessionStorage.setItem("signed-out", "1"); } catch { /* the page then still shows that you are signed in */ }
   location.reload();
 });
 
@@ -249,10 +251,10 @@ function drawHazards() {
     h("div", { class: "buttons" }, a.seen ? h("p", {}, "You have seen this alert.") : h("button", { type: "button", class: "pill", onclick: () => acknowledge(a.id, a.home.home_id) }, "I have seen this"), go(a.home)))),
   smells.map((x) => h("article", {}, h("p", {}, where(x), "Someone there reported a smell of gas or smoke."),
     h("p", {}, `At ${clockTime(x.smell.ts_utc)}. Their screen told them to leave. A sensor that is quiet does not prove them wrong.`),
-    h("div", { class: "buttons" }, h("button", { type: "button", class: "pill", onclick: () => at(`api/messages/${x.smell.id}/state`, { method: "POST", json: { state: "seen" } }, x.home_id).catch(showError) }, "I have seen this"), go(x)))));
+    h("div", { class: "buttons" }, h("button", { type: "button", class: "pill", onclick: () => at(`api/messages/${x.smell.id}/state`, { method: "POST", json: { state: "seen" } }, x.home_id).then(() => done(`Noted that you have seen the report from ${x.label}.`)).catch(showError) }, "I have seen this"), go(x)))));
 }
 const acknowledge = (id, home) => at(`api/alerts/${id}/ack`, { method: "POST" }, home)
-  .then(() => location.hash === "#alerts" && loadAlerts()).catch(showError);
+  .then(() => { done("Noted that you have seen this alert."); return location.hash === "#alerts" && loadAlerts(); }).catch(showError);
 
 /* ---------------------------------------------------------------- Manager: overview */
 const zoneLabel = (id) => state?.zones.find((z) => z.zone_id === id)?.label ?? id;
@@ -476,6 +478,9 @@ async function loadAlerts() {
 /* ---------------------------------------------------------------- start */
 start().catch((e) => { $("signin").hidden = false; $("signin-error").textContent = e.message; });
 setInterval(() => refresh().catch(() => {}), 10000);
+setInterval(() => {        // the instrument panel is live
+  if (building && !document.hidden && !$("app").hidden && !$("page-health").hidden) loadLive().catch(() => {});
+}, 3000);
 let turns = 0;
 setInterval(() => {        // the lists of the Engineer keep up by themselves, but never under somebody's hand
   turns += 1;

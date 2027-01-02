@@ -1,6 +1,6 @@
 // Microphones beside machines: on or off, how far they have learned, and how a machine sounds now. No sound is ever stored.
 import { api, h, put, s } from "../shared/dom.js";
-import { popup, sign, toast } from "../shared/ui.js";
+import { done, popup, sign, toast } from "../shared/ui.js";
 
 const $ = (id) => document.getElementById(id), BASE = "api/building/microphones";
 const when = (utc) => new Date(utc).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -18,7 +18,7 @@ async function again() {
 const start = async () => { await load(); clearTimeout(timer); timer = setTimeout(again, 10000); };
 
 const at = (m) => `${BASE}/${m.home_id}/${m.microphone_id}`;
-const act = async (what, words) => { try { await what(); await load(); toast(words); } catch (e) { toast(e.message); } };
+const act = async (what, words) => { try { await what(); await load(); done(words); } catch (e) { toast(e.message); } };
 const isOpen = (m) => m.changes.some((k) => k.state === "open");
 
 function draw() {

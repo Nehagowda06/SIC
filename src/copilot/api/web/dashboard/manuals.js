@@ -1,6 +1,6 @@
 // The documents of the building: what is here, what they say about something, and adding one.
 import { api, h, put } from "../shared/dom.js";
-import { icon, popup, sign, toast } from "../shared/ui.js";
+import { done, icon, popup, sign, toast } from "../shared/ui.js";
 
 const $ = (id) => document.getElementById(id);
 export const pageLink = (id, page, text = `Open page ${page}`) => h("a", { class: "doc-link", href: `/api/building/manuals/${id}/file#page=${page}`, target: "_blank", rel: "noopener" }, text);
@@ -37,7 +37,7 @@ function addBox(x, again) {
     const q = new URLSearchParams({ title: title.value, tenants: tenants.checked });
     new FormData(form).getAll("about").forEach((a) => q.append("about", a));
     if (home.value) q.set("home_id", home.value);
-    try { await api(`api/building/manuals?${q}`, { method: "POST", body: file.files[0], headers: { "content-type": "application/pdf" } }); el.close(); again(); } catch (err) { says.textContent = err.message; save.disabled = false; }
+    try { await api(`api/building/manuals?${q}`, { method: "POST", body: file.files[0], headers: { "content-type": "application/pdf" } }); el.close(); again(); done("The document was added."); } catch (err) { says.textContent = err.message; save.disabled = false; }
   } }, h("label", {}, "PDF", file), h("label", {}, "Name", title), h("label", {}, "For", home),
     about.length > 0 && h("fieldset", { class: "choices" }, h("legend", {}, "What is it about?"), about),
     h("label", { class: "choice" }, tenants, "Tenants' answers may quote it"), h("p", { class: "quiet" }, "Leave this off for repair manuals: a tenant should not be told to open equipment."), says, save);
@@ -45,6 +45,6 @@ function addBox(x, again) {
 }
 function removeBox(m, again) {
   const el = popup(`Remove “${m.title}”?`, h("div", { class: "column" }, h("p", {}, "The file and its text are deleted. Answers will not quote it any more."),
-    h("button", { type: "button", class: "pill danger solid", style: "justify-self:start", onclick: async () => { try { await api(`api/building/manuals/${m.id}`, { method: "DELETE" }); el.close(); again(); } catch (e) { toast(e.message); } } }, "Remove")));
+    h("button", { type: "button", class: "pill danger solid", style: "justify-self:start", onclick: async () => { try { await api(`api/building/manuals/${m.id}`, { method: "DELETE" }); el.close(); again(); done(`${m.title} was removed.`); } catch (e) { toast(e.message); } } }, "Remove")));
 }
 export const MANUALS = ["Manuals", "book", "What the documents of this building say, with the page to look it up.", loadManuals];
