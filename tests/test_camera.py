@@ -330,6 +330,7 @@ def test_it_is_off_until_staff_turn_it_on_and_tenants_are_told(shared, keeper):
     assert c.post(f"{AT}/normal").status_code == 409
     assert c.put(AT, json={"on": True}).status_code == 200
     assert ("shared", "corridor") in keeper.watches
+    assert c.post(f"{AT}/normal").status_code == 409                 # no clear picture yet: a reason, not a server error
     assert cameras.notice(building, keeper) == [{"where": "Corridor", "on": True, "recording": True}]
     assert c.put(AT, json={"on": False}).status_code == 200
     assert keeper.watches == {}
@@ -379,6 +380,8 @@ def test_every_way_to_be_blind_has_words_and_a_cause(shared, keeper, policy):
     building, db = shared
     keeper.turn("shared", cameras.cameras_of(building.homes["shared"].service)[0], True)
     w = keeper.watches["shared", "corridor"]
+    while w.sight is None:                  # its own thread reports once that nothing answers
+        time.sleep(0.01)
     db.add("corridor.temp", 20.0)
     wanted = {"covered": "covered", "blurred": "dirty", "other_view": "moved", "frozen": "hangs", "silent": "no_power"}
     from copilot.api.investigate import Case, investigate

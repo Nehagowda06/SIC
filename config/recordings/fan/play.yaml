@@ -1,0 +1,7 @@
+# A real fan that runs well, and the same fan after it was broken on purpose. Played in a circle, one entry for each recording.
+# Sound: MIMII Dataset, Purohit, Tanabe, Ichige, Endo, Nikaido, Suefusa and Kawaguchi, Hitachi, 2019, https://zenodo.org/records/3384388
+# (CC BY-SA 4.0): fan id_06 at 6 dB, one of its eight microphones, eight files of 10 seconds, renamed. The noise of a real factory is
+# mixed in by its authors. These files stay under CC BY-SA 4.0.
+- {sounds: [usual-1.wav, usual-2.wav, usual-3.wav, usual-4.wav], times: 300}
+- {sounds: [other-1.wav, other-2.wav, other-3.wav, other-4.wav], times: 600}
+- {sounds: [usual-1.wav, usual-2.wav, usual-3.wav, usual-4.wav], times: 300}

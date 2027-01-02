@@ -693,7 +693,7 @@ async function drawMenu() {
       const { profile: p, auto } = await api("api/profile");
       const now = { manager: home?.unread ? "There is something new to read" : "Ask for help, or report a problem", range: `${p.temp_min_c}° to ${p.temp_max_c}°, ${p.rh_min_pct}% to ${p.rh_max_pct}% humidity`,
         auto: auto ? "Auto is on. I keep each room in your range" : "I ask you each time",
-        have: p.equipment.map(equipmentName).join(", ") || "Nothing chosen", electricity: "What you used, what is likely next, and what stays on", limits: "What no sensor here can measure, and where the building has cameras, if any", about: "What this screen does and does not do" };
+        have: p.equipment.map(equipmentName).join(", ") || "Nothing chosen", electricity: "What you used, what is likely next, and what stays on", limits: "What no sensor here can measure, and where the building has cameras or microphones, if any", about: "What this screen does and does not do" };
       if (tab !== "menu" || page) return;
       put(box, h("div", { class: "card list" }, Object.entries(PAGES).filter(([id]) => id !== "electricity" || home?.electricity).map(([id, [name, title]]) =>
         h("button", { type: "button", onclick: () => { page = id; drawMenu(); } }, sign(name), h("span", { class: "what" }, h("b", {}, title), h("small", {}, now[id])), icon("next")))));
@@ -779,11 +779,13 @@ async function havePage() {
   ];
 }
 async function limitsPage() {
-  const [list, cameras] = await Promise.all([api("api/home/limits"), api("api/home/cameras")]);
+  const [list, cameras, mics] = await Promise.all([api("api/home/limits"), api("api/home/cameras"), api("api/home/microphones")]);
   return [h("p", { class: "quiet" }, "If you ask about one of these, I will say that I do not know."),
     h("div", { class: "card list" }, list.map((x) => h("div", {}, sign("", "unknown"), h("span", { class: "what" }, h("b", {}, x.label), h("small", {}, x.reason))))),
     cameras.length > 0 && h("div", { class: "card" }, h("h3", {}, "Cameras in this building"), cameras.map((c) => h("p", {}, `${c.where}: ${c.on ? "on" : "off"}.${c.recording ? " It plays a recording." : ""}`)),
-      h("p", { class: "quiet" }, "They are only in shared places, never in a home. They notice when a place stays changed. They do not recognise people, and pictures are kept only when nobody seems to be in them."))];
+      h("p", { class: "quiet" }, "They are only in shared places, never in a home. They notice when a place stays changed. They do not recognise people, and pictures are kept only when nobody seems to be in them.")),
+    mics.length > 0 && h("div", { class: "card" }, h("h3", {}, "Microphones in this building"), mics.map((m) => h("p", {}, `${m.where}, beside the ${m.machine}: ${m.on ? "on" : "off"}.${m.recording ? " It plays a recording." : ""}`)),
+      h("p", { class: "quiet" }, "They are only beside machines in shared places, never in a home. They notice when a machine sounds different. No sound is stored, and nobody can hear what was said there."))];
 }
 function aboutPage() {
   return h("div", { class: "card" },

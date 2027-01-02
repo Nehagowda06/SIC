@@ -20,7 +20,7 @@ from copilot.sensors import registry
 from copilot.sensors.network import what_it_said
 from copilot.store import ApiStore
 
-from . import air_units, cameras, meters, wear
+from . import air_units, cameras, meters, sounds, wear
 from .building import Building, Home
 from .service import Edge
 from .twin import beside, elsewhere
@@ -286,6 +286,40 @@ def _camera(case: Case, say: Callable) -> None:
     say("one_place") if len(here) == 1 else say("many_places", n=len(here))
 
 
+def _sound(case: Case, say: Callable) -> None:
+    """How the sound of a machine differs. It can hint at a part, and never tells which one it is."""
+    m = next((m for m in case.e.inventory.microphones if m.microphone_id == case.fault["equipment_id"]), None)
+    keeper = case.service.sounds
+    x = keeper.listeners.get((case.home.home_id, m.microphone_id)) if keeper and m else None
+    if x is None:
+        return
+    if m.recorded:
+        say("sound_recorded")
+    if case.fault["kind"] == sounds.DEAF:
+        signs = {"nothing": "hears_nothing", "too_loud": "hears_too_much", "gone": "microphone_silent"}
+        if x.hearing in signs:
+            say(signs[x.hearing])
+        return
+    here = keeper.changes(case.home.home_id, m.microphone_id, "open")
+    if not here:
+        return
+    c, rule = here[0]["found"], keeper.rule
+    if c.louder_db <= -rule.stopped:
+        say("sound_stopped", db=f"{-c.louder_db:.0f}")
+    elif c.louder_db >= rule.louder:
+        say("sound_louder", db=f"{c.louder_db:.0f}")
+    elif c.louder_db <= -rule.louder:
+        say("sound_quieter", db=f"{-c.louder_db:.0f}")
+    if c.louder_db > -rule.stopped and c.where_db >= sounds.MOVED_DB and c.where != "middle":
+        say("sound_high" if c.where == "high" else "sound_low")
+    if c.tone_hz:
+        say("sound_tone", hz=f"{float(f'{c.tone_hz:.2g}'):.0f}")
+    others = [o for key, o in list(keeper.listeners.items()) if o is not x and key[0] == case.home.home_id and o.config.zone_id == m.zone_id and o.usual]
+    if others:
+        too = [o.config.label for o in others if o.open_id is not None]
+        say("sounds_too", names=", ".join(too)) if too else say("sounds_alone")
+
+
 def _building(case: Case, say: Callable) -> None:
     kind = case.fault["kind"]
     same = [h for h, faults in case.others.items() if any(f["kind"] == kind for f in faults)]
@@ -310,7 +344,7 @@ def _memory(case: Case, say: Callable) -> None:
         say("comes_back", n=case.count)
 
 
-SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "air": _air_unit, "power": _power, "wear": _wear, "camera": _camera, "building": _building, "memory": _memory}
+SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "air": _air_unit, "power": _power, "wear": _wear, "camera": _camera, "sound": _sound, "building": _building, "memory": _memory}
 
 
 # ----------------------------------------------------------------- coordinator
@@ -325,7 +359,7 @@ def investigate(case: Case) -> Investigation | None:
         row = case.s.edge_status()
         case.e = case.service.edge(case.s) if row is not None else None
         for name in plan.ask:
-            if case.e is None and name in ("sensor", "equipment", "air", "power", "wear", "camera"):
+            if case.e is None and name in ("sensor", "equipment", "air", "power", "wear", "camera", "sound"):
                 continue
 
             def say(sign: str, *, channel_id: str | None = None, readings=None, by=name, **seen) -> None:

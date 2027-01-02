@@ -344,6 +344,8 @@ table .pill { min-height: 2.2rem; padding: .15rem .9rem; font-size: .92rem; whit
 .camera-views { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem 1.2rem; align-items: start; }
 .camera figure { margin: 0; } .camera figure img { display: block; width: 100%; border-radius: .7rem; } .camera figcaption { margin-top: .4rem; } .camera figcaption small { display: block; }
 .camera-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.sound-tones { margin: 0; } .sound-tones text { font-size: 17px; } .tones-now { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; } .tones-now.odd { stroke: var(--warm); }
+.key { display: inline-block; width: 1.4rem; margin: 0 .4rem 0 0; vertical-align: middle; } .band-key { height: .7rem; background: var(--band); border: 1.5px solid var(--band-edge); } .line-key { height: 0; border-top: 2px solid var(--ink); margin-left: .8rem; } .line-key.odd { border-color: var(--warm); }
 .plan-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem 1.2rem; } .plan-card h2 { margin: 0; }
 .plan-notes { margin: .3rem 0 0; padding-left: 1.2rem; }
 .plan-view { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(14rem, 1fr); gap: 1rem 1.4rem; align-items: start; }

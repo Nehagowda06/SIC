@@ -41,6 +41,7 @@ from .proposals import Proposal, proposals
 
 if TYPE_CHECKING:                        # cameras.py reads the inventory through this file
     from .cameras import Cameras
+    from .sounds import Sounds
 
 log = logging.getLogger("copilot.api")
 
@@ -103,6 +104,7 @@ class Service:
         self.library: Library | None = None      # set by the building, with the home this is a side of
         self.home_id: str | None = None
         self.cameras: Cameras | None = None      # what watches the shared places, when there are any
+        self.sounds: Sounds | None = None        # the same for microphones beside machines
         self.plans: Plans | None = None          # plans of the building, for the shape of the rooms
         self.ears: Ears | None = None            # listens to spoken questions, on this machine. One for all homes
         with self.open() as s:

@@ -32,7 +32,7 @@ from copilot.quality import view as look
 from copilot.store import utc_now
 
 from .eyes import Eyes
-from .service import EdgeNotReady, Service
+from .service import EdgeNotReady, NotNow, Service
 
 log = logging.getLogger("copilot.api")
 
@@ -56,10 +56,6 @@ CREATE TABLE IF NOT EXISTS changes (
   id INTEGER PRIMARY KEY, home_id TEXT NOT NULL, camera_id TEXT NOT NULL, spot TEXT NOT NULL, began_utc TEXT NOT NULL, ended_utc TEXT,
   state TEXT NOT NULL CHECK (state IN ('open', 'gone', 'normal')), before TEXT, after TEXT, thing TEXT, way TEXT);
 """
-
-
-class NotNow(RuntimeError):
-    """This cannot be done at the moment, and the text says why."""
 
 
 # ------------------------------------------------------------------- sources

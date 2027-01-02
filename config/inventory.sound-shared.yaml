@@ -1,0 +1,45 @@
+# A plant room of the building, with one microphone beside a fan that plays a RECORDING. Start it with COPILOT_HOMES_FILE=homes.sound.yaml.
+# The sound comes from the MIMII Dataset (Hitachi, 2019, CC BY-SA 4.0): see config/recordings/fan/play.yaml.
+# A real microphone is   source: mic:1   with its number on this computer. `python -m sounddevice` lists them. Leave every_s out: one
+# recording every 10 minutes is enough.
+site_id: plant-room
+emergency_number: "your local emergency number (not set in the simulation)"
+
+outputs:
+  - {kind: console}
+
+zones:
+  plant:
+    label: Plant room
+    plan: {x: 0, y: 0, width: 4, depth: 3, kind: other, openings: [{kind: door, wall: west, at: 0.5, width: 0.9}]}
+
+microphones:
+  - microphone_id: exhaust-fan
+    zone_id: plant
+    label: exhaust fan
+    shared: true              # never inside a home
+    people_told: true         # put up a sign, and tell everybody who works here
+    source: recording:config/recordings/fan
+    every_s: 1
+    note: "A real fan from a public collection, first as it should be and then broken on purpose."
+
+devices:
+  - device_id: sim-climate-plant
+    model: SIM-CLIMATE
+    driver: sim
+    zone_id: plant
+    interval_s: 4
+    options:
+      seed: 22
+      signals:
+        plant.temp: {base: 23.1, swing: 0.3, period_s: 1300, noise: 0.05}
+    channels:
+      - channel_id: plant.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-10, 60]
+        accuracy: 0.5
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [air_temperature]

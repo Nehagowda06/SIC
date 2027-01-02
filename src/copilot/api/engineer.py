@@ -17,7 +17,7 @@ from copilot.sensors import registry
 from copilot.sensors.network import what_it_said
 from copilot.store import ApiStore, utc_now
 
-from . import air_units, cameras, meters, wear
+from . import air_units, cameras, meters, sounds, wear
 from .boards import Boards
 from .building import BOARD_SILENT_S, Building, Home
 from .service import Edge, EdgeNotReady, Service
@@ -97,6 +97,7 @@ def names(service: Service, of: str | None = None) -> list[str]:
         return []
     here = [*((c.control_id, [c.label]) for c in inv.controls), *((x.switch_id, [x.label]) for x in inv.switches),
             *((u.unit_id, ["central air unit", u.label]) for u in inv.air_units), *((m.meter_id, [m.label]) for m in inv.meters), *((c.camera_id, [c.label]) for c in inv.cameras),
+            *((m.microphone_id, [m.label]) for m in inv.microphones),
             *((c.channel_id, [d.model]) for d in inv.devices for c in d.channels)]
     return list(dict.fromkeys(name for id_, found in here if of in (None, id_) for name in found))
 
@@ -204,6 +205,9 @@ def faults(home: Home) -> list[dict]:
         for kind, c, since, detail in cameras.found(service.cameras, home.home_id, e.inventory.cameras):
             add(kind, f"{zones[c.zone_id].label} {c.label}", _seconds_ago(since, now), zone=zones[c.zone_id].label, equipment_id=c.camera_id,
                 detail=detail + (" This camera plays a recording." if c.recorded else ""))
+        for kind, m, since, detail in sounds.found(service.sounds, home.home_id, e.inventory.microphones):
+            add(kind, f"{zones[m.zone_id].label} {m.label}", _seconds_ago(since, now), zone=zones[m.zone_id].label, equipment_id=m.microphone_id,
+                detail=detail + (" This is a recording." if m.recorded else ""))
         if not e.clock_ok:
             add("clock_wrong", "The device of this home")
         asked = [r for r in s.recent_responses(20) if r["is_fallback"] or r["provider"] != "template"][:10]
