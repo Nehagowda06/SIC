@@ -12,7 +12,11 @@ services:
     envVars:
       - key: COPILOT_RELAY_TOKEN      # the Raspberry Pi needs the same value to send live readings
         generateValue: true
-      - key: COPILOT_PROVIDER         # built-in answers. "gemini" needs a GEMINI_API_KEY too: add it on Render, never here
-        value: template
+      - key: COPILOT_PROVIDER         # "template" for built-in answers only
+        value: gemini
+      - key: GEMINI_API_KEY           # typed in on Render, never here. Without one, people get the built-in answers
+        sync: false
+      - key: COPILOT_HOSTED_PHOTOS    # lets people send a photo to Gemini, after they agree each time
+        value: "yes"
       - key: COPILOT_HISTORY_URL
         fromDatabase: {name: avexa-history, property: connectionString}
