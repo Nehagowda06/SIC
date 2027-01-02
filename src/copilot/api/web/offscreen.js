@@ -1,7 +1,7 @@
 // The black screen. On an OLED panel a black pixel is switched off, so this page lights as few as it can:
 // thin lines, no pictures, no movement, one change a minute. It still says what a person needs to know.
 import { h, put } from "./shared/dom.js";
-import { icon } from "./shared/ui.js";
+import { icon, prototype } from "./shared/ui.js";
 import { change, degrees, doing, switchOff, target } from "./climate.js";
 
 const ROOM_KEY = "copilot.room";
@@ -56,7 +56,7 @@ export class OffScreen {
     const p = this.parts, now = new Date(), known = Boolean(this.health?.clock_ok);
     say(p.time, known ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
     say(p.day, known ? now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }) : "");
-    say(p.origin, { sim: "Simulated sensors", replay: "Replayed recording" }[this.home?.origin] ?? "");
+    say(p.origin, prototype(this.home?.origin, this.health?.mode));
     const room = this.room, live = this.live;
     this.side.hidden = !room?.climate;
     if (!room) { say(p.state, "The sensors have not started yet."); return; }

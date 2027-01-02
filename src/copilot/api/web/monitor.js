@@ -1,5 +1,5 @@
 import { api, clockTime, h, put, s } from "./shared/dom.js";
-import { CLAIM_SIGN, barButtons, closePopups, icon, sign, toast } from "./shared/ui.js";
+import { CLAIM_SIGN, barButtons, closePopups, icon, prototype, sign, toast } from "./shared/ui.js";
 import { AIR, HomeScene, airOf } from "./home3d.js";
 import { setRows, switchRows } from "./climate.js";
 import { managerPage } from "./messages.js";
@@ -86,8 +86,7 @@ function draw() {
     return;
   }
   $("origin").hidden = home.origin === "live" || !home.origin;
-  $("origin").textContent = { sim: "Simulated sensors. None of these readings are real.",
-    replay: "Replayed recording. These readings are not live." }[home.origin] ?? "";
+  $("origin").textContent = prototype(home.origin, health.mode);
   const time = new Date(), hour = time.getHours(), late = Boolean(health.clock_ok) && (hour >= 20 || hour < 6);
   document.body.dataset.part = !health.clock_ok ? "day" : hour < 11 ? "morning" : hour < 17 ? "day" : "evening";
   $("clock").textContent = health.clock_ok ? time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -250,7 +249,7 @@ function drawDemo() {
     demoLimits ??= api("api/home/demo").then((limits) => {
       const now = (q) => home.demo?.[q] ?? known(home.rooms[0], q);
       demo = demoControls({ limits, now, send: (change) => api("api/home/demo", { method: "POST", json: change }) });
-      put($("demo"), h("h2", {}, "Try it: change this simulated home"), h("p", {}, "The manager sees what you change here."), demo.el);
+      put($("demo"), h("h2", {}, "Try it: change this home"), h("p", {}, "The manager sees what you change here."), demo.el);
     }).catch(() => { demoLimits = null; });
     return;
   }

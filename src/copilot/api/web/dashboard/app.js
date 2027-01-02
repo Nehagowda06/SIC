@@ -1,5 +1,5 @@
 import { ago, api, clockTime, h, put, withUnit } from "../shared/dom.js";
-import { barButtons, closePopups, icon, sign, toast } from "../shared/ui.js";
+import { barButtons, closePopups, icon, prototype, sign, toast } from "../shared/ui.js";
 import { climatePlot, lineChart, runChart, shortUnit, sparkline, zoneColour } from "./charts.js";
 import { answerView, flagLabel } from "./answers.js";
 import { ENGINEER, fillSensors, sensorRows } from "./engineer.js";
@@ -181,7 +181,6 @@ function connect() {
 }
 
 const WATCH = { lost: "Gas monitoring is not known", watching: "Gas monitoring is on", unavailable: "Gas monitoring is unavailable", not_installed: "No gas sensor installed" };
-const ORIGIN = { sim: "Simulated sensors. None of these readings are real.", replay: "Replayed recording. These readings are not live." };
 
 // For every home together, so a blind spot in one is seen from any page.
 function gasWatch() {
@@ -201,10 +200,10 @@ function draw() {
     if (!first) { if (!$("side").contains(document.activeElement)) drawSide(current()); messagesChanged(); }
   }
   drawHazards();
-  const unreal = building.homes.filter((x) => x.origin in ORIGIN);
+  const unreal = building.homes.filter((x) => x.origin && x.origin !== "live");
   $("origin").hidden = !unreal.length;
-  $("origin").textContent = !unreal.length ? "" : unreal.length === building.homes.length && new Set(unreal.map((x) => x.origin)).size === 1
-    ? ORIGIN[unreal[0].origin] : `Simulated or replayed, not real: ${unreal.map((x) => x.label).join(", ")}.`;
+  $("origin").textContent = !unreal.length ? "" : unreal.length === building.homes.length && new Set(unreal.map((x) => x.origin + x.mode)).size === 1
+    ? prototype(unreal[0].origin, unreal[0].mode) : `Prototype: ${unreal.map((x) => x.label).join(", ")}`;
   drawPath();
   drawModes(building);
   drawHomes(building);
@@ -242,7 +241,7 @@ function drawHazards() {
   if (key === hazardKey) return;   // redrawing would make screen readers repeat it every second
   hazardKey = key;
   if (smells.length || gas.some((a) => a.active && !a.seen)) closePopups();
-  const where = (x) => (several() ? `${x.label}${x.origin === "sim" ? ", simulated" : ""}. ` : ""), go = (x) => several() && h("button", { type: "button", class: "pill", onclick: () => openHome(x.home_id) }, `Open ${x.label}`);
+  const where = (x) => (several() ? `${x.label}${x.origin === "sim" ? ", prototype" : ""}. ` : ""), go = (x) => several() && h("button", { type: "button", class: "pill", onclick: () => openHome(x.home_id) }, `Open ${x.label}`);
   put($("hazard"), gas.map((a) => h("article", {},
     h("p", {}, where(a.home), a.active ? a.text : `Readings are quiet again after this alert: ${a.text}`),
     h("p", {}, a.active ? `Since ${clockTime(a.raised_utc)}.`

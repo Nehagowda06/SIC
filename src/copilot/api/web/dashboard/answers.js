@@ -10,7 +10,7 @@ const FLAG = {
 };
 export const flagLabel = (f) => FLAG[f] ?? f;
 
-const ORIGIN = { sim: "Simulated sensors.", replay: "Replayed recording.", live: "" };
+const ORIGIN = { sim: "Prototype.", replay: "Prototype, from a recording.", live: "" };
 
 export function answerView(a) {
   const meta = [

@@ -64,6 +64,10 @@ export const CLAIM_SIGN = { measurement: ["reading"], derived: ["reading"], tren
   hypothesis: ["question", "maybe"], recommendation: ["idea", "blue"] };
 
 // An alert must never sit behind a small window.
+// The label of everything that does not come from real sensors: the word Prototype, and the mode that makes the readings.
+const MODE = { demo: "On-screen demo", kit: "Virtual kit", full: "Virtual full scale" };
+export const prototype = (origin, mode) => (!origin || origin === "live" ? "" : `Prototype${origin === "replay" ? ": recording" : MODE[mode] ? `: ${MODE[mode]}` : ""}`);
+
 export const closePopups = () => document.querySelectorAll("dialog[open]").forEach((d) => d.close());
 
 // The floating bar, and the same list as a side menu: [[id, label, icon], ...]

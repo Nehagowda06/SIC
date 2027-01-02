@@ -29,6 +29,6 @@ export function dayPlan({ label, zone_label, plan: p }) {
   svg.addEventListener("pointerleave", () => { out.textContent = rest; });
   box.addEventListener("keydown", (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!by) return; e.preventDefault(); i = Math.max(0, Math.min(n - 1, i + by)); out.textContent = say(i); });
   return [title, box,
-    h("p", { class: "quiet" }, "Simulated: this room, its weather and the prices are made up. Only pretend equipment plans ahead."),
+    h("p", { class: "quiet" }, "Prototype: the room, its weather and the prices are examples."),
     h("p", { class: "quiet" }, "These are expectations, not measurements. The plan is made again every half hour.")];
 }
