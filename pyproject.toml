@@ -22,6 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 pi = ["gpiozero>=2", "lgpio"]
+plans = ["ifcopenshell>=0.8", "shapely>=2", "opencv-python-headless>=4.10"]
 voice = ["sherpa-onnx>=2", "certifi"]
 dev = ["pytest>=8", "httpx>=0.27", "gpiozero>=2"]
 
