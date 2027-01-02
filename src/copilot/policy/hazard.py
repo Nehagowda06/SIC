@@ -80,6 +80,11 @@ def cold_text(where: str, degrees: str, emergency_number: str) -> str:
         f"If anyone is confused or very sleepy, call {emergency_number}.")
 
 
+def in_case_text(emergency_number: str) -> str:
+    """Our word lists miss some emergencies. This stands beside every answer that may be one."""
+    return (f"If you smell gas, see smoke or fire, or someone feels ill, do not wait for an answer from me. Leave the home and call {emergency_number} from outside.")
+
+
 MOULD = ("Mould comes back until its cause is repaired, such as poor ventilation or a leak. Tell the building manager, with the button on this screen. "
          "I cannot see mould, and I cannot tell if it makes someone ill. If you worry about that, ask a doctor.")
 
