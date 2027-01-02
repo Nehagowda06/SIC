@@ -1,0 +1,27 @@
+# Planning ahead (quality/ahead.py): when to heat or cool, so that a room stays in its range for less money.
+# For simulated equipment only. The edge process refuses a plan for anything real.
+# Chosen on trial weeks in two simulated buildings, tested on other weeks and a third building (python -m eval.ahead).
+
+steps_a_day: 48          # a step is half an hour
+ahead_steps: 48          # how far a plan looks
+
+# Learning what a room does
+learn_days: 7            # fewer days say too little
+keep_days: 21            # older days are forgotten
+least_steps_run: 6       # equipment that hardly ran teaches nothing
+judged: 48               # a model is judged by how well it foretells so many steps
+start_every: 3
+slow_steps: [12, 48, 144]        # walls and floor follow the air in 6 h, 1 day or 3 days
+lag_steps: [1, 4, 12]            # the warmth arrives at once, in 2 h or in 6 h (a warm floor)
+fit_rounds: 15
+habit_rounds: 4          # people and computers come at the same time every day: learn the room, then the habits, and again
+search_again_days: 7     # learns every night from where it was, and from nothing once a week
+daily_doubt: 7           # days until half of a daily habit is believed
+most_error_c: 2.0        # a worse model is not used, and today's Auto goes on
+
+# Planning
+margin_c: 0.1            # stay this far inside the range
+correct_steps: 4         # if the model was off in the last steps, expect the same for a while
+correct_fades: 12
+hard: 10                 # cost of one degree outside the range, squared. Energy for one full step costs about 1
+even: 0.5                # cost of running hard instead of longer
