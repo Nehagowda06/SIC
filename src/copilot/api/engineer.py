@@ -226,7 +226,7 @@ def _sentence(text: str | None) -> str | None:
 def ai(service: Service) -> dict:
     """How the last hundred answers of a home were made. No question and no answer is in here."""
     with service.open() as s:
-        rows = s.recent_responses(100)
+        rows, worded = s.recent_responses(100), s.work_words()
     models = [r for r in rows if r["provider"] != "template" and not r["is_fallback"]]
     took = sorted(r["latency_ms"] for r in models)
     rules: dict[str, dict[str, int]] = {}
@@ -243,7 +243,10 @@ def ai(service: Service) -> dict:
             "by_model": len(models), "fallback": sum(bool(r["is_fallback"]) for r in rows),
             "first_try": sum(bool(r["first_pass_ok"]) for r in models), "unprompted": sum(r["asked_from"] == "event" for r in rows),
             "median_ms": statistics.median(took) if took else None, "slowest_ms": took[-1] if took else None,
-            "shown": shown, "blocked": blocked, "reworded": reworded, "rules": dict(sorted(rules.items(), key=lambda x: int(x[0][1:])))}
+            "shown": shown, "blocked": blocked, "reworded": reworded, "rules": dict(sorted(rules.items(), key=lambda x: int(x[0][1:]))),
+            "worded": {"orders": len(worded), "by_model": sum(r["words"]["by_model"] for r in worded),
+                       "median_ms": statistics.median(r["latency_ms"] for r in worded) if worded else None,
+                       "stopped": [d for r in worded for d in r["words"]["decisions"] if d["rule"]][:20]}}
 
 
 # ---------------------------------------------------------------------- system

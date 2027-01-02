@@ -333,6 +333,18 @@ CREATE TABLE IF NOT EXISTS work_orders (       -- written by the api process: wh
 );
 CREATE INDEX IF NOT EXISTS work_orders_place ON work_orders (place, id);
 
+CREATE TABLE IF NOT EXISTS work_words (        -- written by the api process: the findings of an order in sentences, after the checks
+    order_id      INTEGER PRIMARY KEY REFERENCES work_orders (id),
+    words         TEXT NOT NULL,               -- JSON: what is shown, and what the checks said about each sentence of the model
+    provider      TEXT NOT NULL,
+    model         TEXT,
+    raw           TEXT NOT NULL,               -- exactly what the model wrote. Never shown on the page Work
+    attempts      INTEGER NOT NULL,
+    first_pass_ok INTEGER NOT NULL,
+    latency_ms    REAL NOT NULL,
+    created_utc   TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS work_log (          -- append-only: every change of a work order, and who made it
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
     order_id INTEGER NOT NULL REFERENCES work_orders (id),

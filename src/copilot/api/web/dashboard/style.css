@@ -100,7 +100,7 @@ button.link { padding: 0; border: 0; background: none; font: inherit; color: var
 .fault > summary::-webkit-details-marker { display: none; }
 .fault > summary > .icon { width: 1.1rem; height: 1.1rem; color: var(--ink-2); } .fault[open] > summary > .icon { transform: rotate(90deg); }
 .fault .what b { display: block; font-weight: 640; } .fault .what small { color: var(--ink-2); font-size: .93rem; }
-.found li + li { margin-top: .35rem; } .fault .inside small { color: var(--ink-2); }
+.found li + li { margin-top: .35rem; } .in-short { font-size: 1.1rem; } .in-short small { display: block; margin-top: .25rem; font-size: .85rem; } .fault .inside small { color: var(--ink-2); }
 .choices { border: 0; padding: 0; margin: 0; display: grid; gap: .5rem; } .choices legend { font-weight: 640; margin-bottom: .4rem; } .choice { display: flex; gap: .7rem; align-items: baseline; }
 .level { padding: .15rem .8rem; border-radius: 99rem; font-size: .85rem; font-weight: 640; background: var(--inset); }
 .level.l1 { background: var(--hazard); color: #fff; } .level.l2 { background: #fdeebf; color: #4a3700; }

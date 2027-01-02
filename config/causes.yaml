@@ -29,9 +29,9 @@ findings:
   view_elsewhere: Most of the picture is different from the known one.
   picture_frozen: Every picture is exactly the same, which a living camera never sends.
   camera_silent: No picture arrives.
-  looks_new: "The picture model takes the new thing for {thing}. It can be wrong."
-  looks_gone: "The picture model takes the missing thing for {thing}. It can be wrong."
-  not_named: No picture model could say what changed.
+  looks_new: "The picture model takes the new thing for {thing}, but it can be wrong."
+  looks_gone: "The picture model takes the missing thing for {thing}, but it can be wrong."
+  not_named: No picture model recognised what changed.
   one_place: One place in the view changed, and the rest is as it was.
   many_places: "{n} places in the view changed."
   sound_recorded: What the microphone hears is a recording, not a machine in this building.
@@ -75,7 +75,7 @@ findings:
   outdoor_a_little_off: "With the damper fully open, the mixed air should equal the outdoor air, but was {mixed} °C instead of {outdoor} °C, for {time}."
   share_a_little_off: "The share of outdoor air did not fit a damper that is {damper} open as it did on good days, for {time}."
   same_amount: "The difference stayed the same all the time, as when a sensor is off."
-  no_heating_coil: This unit has no heating of its own that could have warmed the air.
+  no_heating_coil: This unit has no heating of its own that can warm the air.
   too_much_outdoor_air: "The damper was only {damper} open, but much more outdoor air came in, for {time}."
   damper_open_in_vain: "The damper was {damper} open although it was warmer outside than inside, for {time}."
   damper_not_used: "Outdoor air would have cooled for nothing, but the damper stayed at {damper}, for {time}."

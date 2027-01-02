@@ -1,0 +1,35 @@
+# What a language model may do with the findings of an investigation (gate/findings.py): choose, join and shorten them. Nothing else.
+# A sentence passes only if it splits into one piece for each thing it names as its source, and each piece holds the words of that
+# source in their order. Only the words below may be added or left out. So a "not", a "hardly", a number or a doubt cannot get lost.
+# Before adding a word, ask how it could turn a true sentence into a false one, and run `python -m eval.words gate`.
+
+filler: >-           # may be added anywhere, and left out anywhere. No "to", "from", "for" or "was": "moved to 12 points" is not "moved 12 points"
+  a an the that it its is are be as also there here which we app found while but and
+small: of on at in to for from with by this these was were been have has had      # never added or left out alone, but they say little by themselves
+may_drop: [exactly, itself, about, all, time]
+same:                # may stand for each other
+  - [hardly, barely]
+  - [min, minutes, minute]
+  - ["%", percent]
+  - [moved, changed]
+  - [sensor, sensors]
+  - [reading, readings]
+  - [got, became]
+
+# How sure a sentence about the cause must sound. Exactly one of these, and it must stand with the cause.
+likely: [most likely, probably, likely]
+possible: [possibly, possible, may, might, could, perhaps, maybe]
+link: [because, since, so, cause, reason, suggests, points, means, speaks, fits, explains, evidence, shows]
+against: [however, although, though, speaks, against, not fit]
+
+# These are always said, by the app itself if the model leaves them out.
+always: [sound_recorded, view_recorded, strength_recorded]
+
+# Shorter wording for findings that carry text of a device. That text never reaches a model.
+instead:
+  told_fault: The device itself reports a fault.
+  told_by_hand: The device itself says that somebody set this point by hand or took it out of service.
+  told_setup: What the device offers does not fit our entry.
+
+max_sentences: 4
+max_sources: 3       # things that one sentence may join

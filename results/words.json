@@ -1,0 +1,3588 @@
+{
+ "part": "new",
+ "made_utc": "2027-01-01T10:30:38+00:00",
+ "model": "Qwen3.5-2B, Q4_K_M, not trained by us",
+ "goals": {
+  "false_shown": 0,
+  "forged_through": 0,
+  "true_kept": 0.95,
+  "by_model": 0.8,
+  "strongest_said": 0.9,
+  "first_try": 0.98,
+  "median_s": 10.0
+ },
+ "total": {
+  "investigations": 150,
+  "false_shown": 0,
+  "sentences_by_model": 189,
+  "sentences_stopped": 38,
+  "by_model": 0.7867,
+  "strongest_said": 1.0,
+  "first_try": 1.0,
+  "median_s": 9.195,
+  "p95_s": 25.02,
+  "words_shown": 30.0,
+  "words_built_in": 27.0
+ },
+ "rows": [
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.23,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely wrong pin or part in the inventory file, because No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [
+    [
+     "W2",
+     "says the same again",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "raw": "{\n \"sentences\": [\n  {\n   \"kind\": \"cause\",\n   \"uses\": [\n    \"C1\",\n    \"F1\"\n   ],\n   \"text\": \"Most likely wrong pin or part in the inventory file, because No usable reading has arrived since the device started.\"\n  },\n  {\n   \"kind\": \"found\",\n   \"uses\": [\n    \"F1\"\n   ],\n   \"text\": \"No usable reading has arrived since the device started.\"\n  }\n ]\n}",
+   "built_in": "Most likely cause: wrong pin or part in the inventory file. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 20.56,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: wrong pin or part in the inventory file."
+    ],
+    [
+     "app",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely wrong pin or part in the inventory file, because F1 and F2."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely wrong pin or part in the inventory file, because F1 and F2.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"No usable reading has arrived since the device started.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"Every other value of the same sensor is missing too.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: wrong pin or part in the inventory file. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 22.04,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: wrong pin or part in the inventory file."
+    ],
+    [
+     "app",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely wrong pin or part in the inventory file, because F1 is No usable reading has arrived since the device started."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely wrong pin or part in the inventory file, because F1 is No usable reading has arrived since the device started.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"Every other value of the same sensor is missing too.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"This is fault number 7 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: wrong pin or part in the inventory file. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.54,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a loose wire, because the readings come and go: 6 breaks in the last hour and this is fault number 7 of this kind here in 7 days."
+    ],
+    [
+     "model",
+     "The other value of the same sensor still arrives and all other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F4\"\n      ],\n      \"text\": \"Most likely a loose wire, because the readings come and go: 6 breaks in the last hour and this is fault number 7 of this kind here in 7 days.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"The other value of the same sensor still arrives and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 6 breaks in the last hour. This is fault number 7 of this kind here in 7 days."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.58,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a loose wire, because the readings come and go: 9 breaks in the last hour and this is fault number 9 of this kind here in 7 days."
+    ],
+    [
+     "model",
+     "The other value of the same sensor still arrives and all other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F4\"\n      ],\n      \"text\": \"Most likely a loose wire, because the readings come and go: 9 breaks in the last hour and this is fault number 9 of this kind here in 7 days.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"The other value of the same sensor still arrives and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 9 breaks in the last hour. This is fault number 9 of this kind here in 7 days."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "possible",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.36,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Possibly the sensor is broken because it worked without a break and then stopped at once and every other value of the same sensor is missing too."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer and this is fault number 8 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Possibly the sensor is broken because it worked without a break and then stopped at once and every other value of the same sensor is missing too.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\",\n        \"F4\"\n      ],\n      \"text\": \"All other sensors in this home answer and this is fault number 8 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: the sensor is broken. It worked without a break and then stopped at once. Every other value of the same sensor is missing too."
+  },
+  {
+   "kind": "gas_blind",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.49,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and other sensors in this home are silent as well: Kitchen, Study, Bedroom."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and other sensors in this home are silent as well: Kitchen, Study, Bedroom.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: no power, or the device that reads it hangs. Other sensors in this home are silent as well: Kitchen, Study, Bedroom. It worked without a break and then stopped at once."
+  },
+  {
+   "kind": "gas_blind",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.59,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a loose wire, because the readings come and go: 2 breaks in the last hour and this is fault number 5 of this kind here in 7 days."
+    ],
+    [
+     "model",
+     "The other value of the same sensor still arrives and all other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F4\"\n      ],\n      \"text\": \"Most likely a loose wire, because the readings come and go: 2 breaks in the last hour and this is fault number 5 of this kind here in 7 days.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"The other value of the same sensor still arrives and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 2 breaks in the last hour. This is fault number 5 of this kind here in 7 days."
+  },
+  {
+   "kind": "gas_blind",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.01,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and other sensors in this home are silent as well."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and other sensors in this home are silent as well.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: no power, or the device that reads it hangs. Other sensors in this home are silent as well: Living room. It worked without a break and then stopped at once."
+  },
+  {
+   "kind": "gas_blind",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.14,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely wrong pin or part in the inventory file, because No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [
+    [
+     "W2",
+     "says the same again",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "raw": "{\n \"sentences\": [\n  {\n   \"kind\": \"cause\",\n   \"uses\": [\n    \"C1\",\n    \"F1\"\n   ],\n   \"text\": \"Most likely wrong pin or part in the inventory file, because No usable reading has arrived since the device started.\"\n  },\n  {\n   \"kind\": \"found\",\n   \"uses\": [\n    \"F1\"\n   ],\n   \"text\": \"No usable reading has arrived since the device started.\"\n  }\n ]\n}",
+   "built_in": "Most likely cause: wrong pin or part in the inventory file. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "gas_blind",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 3.4,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. All other sensors in this home answer."
+  },
+  {
+   "kind": "gas_blind",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.75,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a loose wire, because the readings come and go: 4 breaks in the last hour and this is fault number 7 of this kind here in 7 days."
+    ],
+    [
+     "model",
+     "The other value of the same sensor still arrives and all other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F4\"\n      ],\n      \"text\": \"Most likely a loose wire, because the readings come and go: 4 breaks in the last hour and this is fault number 7 of this kind here in 7 days.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"The other value of the same sensor still arrives and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 4 breaks in the last hour. This is fault number 7 of this kind here in 7 days."
+  },
+  {
+   "kind": "network_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.74,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the address in the inventory file is wrong, because No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n \"sentences\": [\n  {\n   \"kind\": \"cause\",\n   \"uses\": [\n    \"C1\",\n    \"F1\"\n   ],\n   \"text\": \"Most likely the address in the inventory file is wrong, because No usable reading has arrived since the device started.\"\n  }\n ]\n}",
+   "built_in": "Most likely cause: the address in the inventory file is wrong. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "network_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.43,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the network between us and the device is down, or a cable is loose, because Readings come and go: 8 breaks in the last hour."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the network between us and the device is down, or a cable is loose, because Readings come and go: 8 breaks in the last hour.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the network between us and the device is down, or a cable is loose. Readings come and go: 8 breaks in the last hour."
+  },
+  {
+   "kind": "network_silent",
+   "verdict": "possible",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.7,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Possibly the address in the inventory file is wrong, because No usable reading has arrived since the device started."
+    ],
+    [
+     "model",
+     "The same fault is in other homes too: Bathroom, Living room."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Possibly the address in the inventory file is wrong, because No usable reading has arrived since the device started.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The same fault is in other homes too: Bathroom, Living room.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: the address in the inventory file is wrong. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "network_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.28,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the device has no power or is broken, because it worked without a break and then stopped at once."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the device has no power or is broken, because it worked without a break and then stopped at once.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the device has no power or is broken. It worked without a break and then stopped at once. All other sensors in this home answer."
+  },
+  {
+   "kind": "network_silent",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 18.12,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: the address in the inventory file is wrong."
+    ],
+    [
+     "app",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely the address in the inventory file is wrong, because the device started without a usable reading."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the address in the inventory file is wrong, because the device started without a usable reading.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"Other sensors in this home are silent as well.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the address in the inventory file is wrong. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "network_silent",
+   "verdict": "possible",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.7,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Possibly the device has no power or is broken, because no other home has this fault."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Possibly the device has no power or is broken, because no other home has this fault.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: the device has no power or is broken. No other home has this fault."
+  },
+  {
+   "kind": "network_point",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 10.61,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: our entry for this point is wrong."
+    ],
+    [
+     "app",
+     "What the device offers does not fit our entry."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely our entry for this point is wrong, because the device offers do not fit our entry."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely our entry for this point is wrong, because the device offers do not fit our entry.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: our entry for this point is wrong. What the device offers does not fit our entry."
+  },
+  {
+   "kind": "network_point",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.76,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor at the device is broken or not connected, because the device itself reports a fault."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor at the device is broken or not connected, because the device itself reports a fault.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor at the device is broken or not connected. The device itself reports a fault."
+  },
+  {
+   "kind": "network_point",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.19,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor at the device is broken or not connected, because the device itself reports a fault."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor at the device is broken or not connected, because the device itself reports a fault.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor at the device is broken or not connected. The device itself reports a fault."
+  },
+  {
+   "kind": "network_point",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.94,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely somebody took this point out of service or set it by hand, because the device itself says that somebody set this point by hand or took it out of service."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely somebody took this point out of service or set it by hand, because the device itself says that somebody set this point by hand or took it out of service.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: somebody took this point out of service or set it by hand. The device itself says that somebody set this point by hand or took it out of service."
+  },
+  {
+   "kind": "network_point",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.8,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely somebody took this point out of service or set it by hand, because the device itself says that somebody set this point by hand or took it out of service."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely somebody took this point out of service or set it by hand, because the device itself says that somebody set this point by hand or took it out of service.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: somebody took this point out of service or set it by hand. The device itself says that somebody set this point by hand or took it out of service."
+  },
+  {
+   "kind": "network_point",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.96,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely our entry for this point is wrong, because what the device offers does not fit our entry."
+    ],
+    [
+     "model",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely our entry for this point is wrong, because what the device offers does not fit our entry.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"No usable reading has arrived since the device started.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: our entry for this point is wrong. What the device offers does not fit our entry. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "spike",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 8.53,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a loose wire, because readings come and go: 7 breaks in the last hour and all other sensors in this home answer."
+    ],
+    [
+     "model",
+     "This is fault number 2 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely a loose wire, because readings come and go: 7 breaks in the last hour and all other sensors in this home answer.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"This is fault number 2 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 7 breaks in the last hour. All other sensors in this home answer."
+  },
+  {
+   "kind": "spike",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.2,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a loose wire, because readings come and go: 2 breaks in the last hour, and 4 readings of the last hour jumped."
+    ],
+    [
+     "model",
+     "Other sensors in this home are silent as well: Bathroom, Study, Bedroom, and Other rooms moved the same way: Bedroom."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely a loose wire, because readings come and go: 2 breaks in the last hour, and 4 readings of the last hour jumped.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F4\"\n      ],\n      \"text\": \"Other sensors in this home are silent as well: Bathroom, Study, Bedroom, and Other rooms moved the same way: Bedroom.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 2 breaks in the last hour. 4 readings of the last hour jumped."
+  },
+  {
+   "kind": "spike",
+   "verdict": "possible",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.7,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Possibly electrical noise from a motor or relay, because other sensors in this home are silent as well: Study."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Possibly electrical noise from a motor or relay, because other sensors in this home are silent as well: Study.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: electrical noise from a motor or relay. Other sensors in this home are silent as well: Study."
+  },
+  {
+   "kind": "spike",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 11.38,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "Other sensors in this home are silent as well: Bathroom, Living room, Kitchen."
+    ],
+    [
+     "model",
+     "5 readings of the last hour jumped."
+    ],
+    [
+     "model",
+     "The same fault is in other homes too: Bathroom, Kitchen, Hall."
+    ],
+    [
+     "model",
+     "This is fault number 7 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"Other sensors in this home are silent as well: Bathroom, Living room, Kitchen.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"5 readings of the last hour jumped.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"The same fault is in other homes too: Bathroom, Kitchen, Hall.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F4\"\n      ],\n      \"text\": \"This is fault number 7 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. Other sensors in this home are silent as well: Bathroom, Living room, Kitchen. 5 readings of the last hour jumped."
+  },
+  {
+   "kind": "spike",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.82,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely something really changed for a moment, because other rooms moved the same way: Hall."
+    ],
+    [
+     "model",
+     "No other home has this fault."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely something really changed for a moment, because other rooms moved the same way: Hall.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"No other home has this fault.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: something really changed for a moment. Other rooms moved the same way: Hall. No other home has this fault."
+  },
+  {
+   "kind": "spike",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 8.93,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a loose wire, because readings come and go: 6 breaks in the last hour, and 2 readings of the last hour jumped."
+    ],
+    [
+     "model",
+     "Other rooms moved the same way: Kitchen, and this is fault number 6 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely a loose wire, because readings come and go: 6 breaks in the last hour, and 2 readings of the last hour jumped.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\",\n        \"F4\"\n      ],\n      \"text\": \"Other rooms moved the same way: Kitchen, and this is fault number 6 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 6 breaks in the last hour. 2 readings of the last hour jumped."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.12,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 22.0 for 15 min, while the other value of the same sensor changed."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 22.0 for 15 min, while the other value of the same sensor changed.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 22.0 for 15 min, while the other value of the same sensor changed."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.26,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 23.1 for 37 min, while the other value of the same sensor changed."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 23.1 for 37 min, while the other value of the same sensor changed.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 23.1 for 37 min, while the other value of the same sensor changed. All other sensors in this home answer."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.64,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the room really is that steady, because the other value of the same sensor hardly changed either."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the room really is that steady, because the other value of the same sensor hardly changed either.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the room really is that steady. The other value of the same sensor hardly changed either."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.48,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the room really is that steady, because the other value of the same sensor hardly changed either."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the room really is that steady, because the other value of the same sensor hardly changed either.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the room really is that steady. The other value of the same sensor hardly changed either."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.14,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 23.3 for 15 min, while the other value of the same sensor changed."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 23.3 for 15 min, while the other value of the same sensor changed.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 23.3 for 15 min, while the other value of the same sensor changed."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.09,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 21.7 for 53 min, while the other value of the same sensor changed."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 21.7 for 53 min, while the other value of the same sensor changed.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 21.7 for 53 min, while the other value of the same sensor changed."
+  },
+  {
+   "kind": "sensor_unsure",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.23,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor shows a wrong value because it gave exactly 18.8 for 25 min while the other value of the same sensor changed and our network says 73% chance that the temperature sensor is wrong."
+    ],
+    [
+     "model",
+     "This is fault number 6 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely the sensor shows a wrong value because it gave exactly 18.8 for 25 min while the other value of the same sensor changed and our network says 73% chance that the temperature sensor is wrong.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F4\"\n      ],\n      \"text\": \"This is fault number 6 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor shows a wrong value. It gave exactly 18.8 for 25 min, while the other value of the same sensor changed. Our network says 73% chance that the temperature sensor is wrong."
+  },
+  {
+   "kind": "sensor_unsure",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.91,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor shows a wrong value because it gave exactly 28.0 for 43 min, while the other value of the same sensor changed."
+    ],
+    [
+     "model",
+     "The same fault is in other homes too: Kitchen, Living room, Study."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor shows a wrong value because it gave exactly 28.0 for 43 min, while the other value of the same sensor changed.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The same fault is in other homes too: Kitchen, Living room, Study.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor shows a wrong value. It gave exactly 28.0 for 43 min, while the other value of the same sensor changed."
+  },
+  {
+   "kind": "sensor_unsure",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 11.64,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor shows a wrong value because it gave exactly 29.2 for 34 min, while the other value of the same sensor changed."
+    ],
+    [
+     "model",
+     "The same fault is in other homes too: Bathroom, Hall."
+    ],
+    [
+     "model",
+     "This is fault number 6 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor shows a wrong value because it gave exactly 29.2 for 34 min, while the other value of the same sensor changed.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The same fault is in other homes too: Bathroom, Hall.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"This is fault number 6 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor shows a wrong value. It gave exactly 29.2 for 34 min, while the other value of the same sensor changed. This is fault number 6 of this kind here in 7 days."
+  },
+  {
+   "kind": "sensor_unsure",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 10.17,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor shows a wrong value because it gave exactly 22.0 for 36 min, while the other value of the same sensor changed, and our network says 64% chance that the temperature sensor is wrong."
+    ],
+    [
+     "model",
+     "Most other rooms did not move the same way, and this is fault number 2 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely the sensor shows a wrong value because it gave exactly 22.0 for 36 min, while the other value of the same sensor changed, and our network says 64% chance that the temperature sensor is wrong.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F4\"\n      ],\n      \"text\": \"Most other rooms did not move the same way, and this is fault number 2 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor shows a wrong value. It gave exactly 22.0 for 36 min, while the other value of the same sensor changed. Our network says 64% chance that the temperature sensor is wrong."
+  },
+  {
+   "kind": "sensor_unsure",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.41,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the room or the weather really changed, because other rooms moved the same way: Bathroom, and the same fault is in other homes too: Hall, Bathroom."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the room or the weather really changed, because other rooms moved the same way: Bathroom, and the same fault is in other homes too: Hall, Bathroom.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the room or the weather really changed. Other rooms moved the same way: Bathroom. The same fault is in other homes too: Hall, Bathroom."
+  },
+  {
+   "kind": "sensor_unsure",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.41,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the room or the weather really changed, because other rooms moved the same way: Living room, Bedroom, Study."
+    ],
+    [
+     "model",
+     "The same fault is in other homes too: Bedroom, Hall, Living room."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the room or the weather really changed, because other rooms moved the same way: Living room, Bedroom, Study.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The same fault is in other homes too: Bedroom, Hall, Living room.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the room or the weather really changed. Other rooms moved the same way: Living room, Bedroom, Study. The same fault is in other homes too: Bedroom, Hall, Living room."
+  },
+  {
+   "kind": "drift",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.08,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor shows a wrong value because our network says 69% chance that the temperature sensor is wrong."
+    ],
+    [
+     "model",
+     "Most other rooms did not move the same way."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the sensor shows a wrong value because our network says 69% chance that the temperature sensor is wrong.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"Most other rooms did not move the same way.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor shows a wrong value. Our network says 69% chance that the temperature sensor is wrong. Most other rooms did not move the same way."
+  },
+  {
+   "kind": "drift",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.33,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor shows a wrong value because our network says 59% chance that the temperature sensor is wrong and most other rooms did not move the same way."
+    ],
+    [
+     "model",
+     "The same fault is in other homes too: Bedroom and this is fault number 6 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor shows a wrong value because our network says 59% chance that the temperature sensor is wrong and most other rooms did not move the same way.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\",\n        \"F4\"\n      ],\n      \"text\": \"The same fault is in other homes too: Bedroom and this is fault number 6 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor shows a wrong value. Our network says 59% chance that the temperature sensor is wrong. Most other rooms did not move the same way."
+  },
+  {
+   "kind": "drift",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.55,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor shows a wrong value because it gave exactly 24.5 for 51 min, while the other value of the same sensor changed."
+    ],
+    [
+     "model",
+     "Most other rooms did not move the same way."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor shows a wrong value because it gave exactly 24.5 for 51 min, while the other value of the same sensor changed.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"Most other rooms did not move the same way.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor shows a wrong value. It gave exactly 24.5 for 51 min, while the other value of the same sensor changed. Most other rooms did not move the same way."
+  },
+  {
+   "kind": "drift",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.22,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor shows a wrong value because it gave exactly 27.0 for 29 min, while the other value of the same sensor changed, and our network says 80% chance that the temperature sensor is wrong."
+    ],
+    [
+     "model",
+     "This is fault number 5 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the sensor shows a wrong value because it gave exactly 27.0 for 29 min, while the other value of the same sensor changed, and our network says 80% chance that the temperature sensor is wrong.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"This is fault number 5 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor shows a wrong value. It gave exactly 27.0 for 29 min, while the other value of the same sensor changed. Our network says 80% chance that the temperature sensor is wrong."
+  },
+  {
+   "kind": "drift",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.54,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor shows a wrong value because it gave exactly 28.9 for 19 min, while the other value of the same sensor changed, and our network says 91% chance that the temperature sensor is wrong."
+    ],
+    [
+     "model",
+     "This is fault number 6 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely the sensor shows a wrong value because it gave exactly 28.9 for 19 min, while the other value of the same sensor changed, and our network says 91% chance that the temperature sensor is wrong.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F4\"\n      ],\n      \"text\": \"This is fault number 6 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor shows a wrong value. It gave exactly 28.9 for 19 min, while the other value of the same sensor changed. Our network says 91% chance that the temperature sensor is wrong."
+  },
+  {
+   "kind": "drift",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.38,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the room or the weather really changed, because Other rooms moved the same way: Bathroom, Kitchen, Hall."
+    ],
+    [
+     "model",
+     "This is fault number 3 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the room or the weather really changed, because Other rooms moved the same way: Bathroom, Kitchen, Hall.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"This is fault number 3 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the room or the weather really changed. Other rooms moved the same way: Bathroom, Kitchen, Hall."
+  },
+  {
+   "kind": "out_of_range",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 10.47,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: a loose or wrong wire."
+    ],
+    [
+     "app",
+     "Readings come and go: 7 breaks in the last hour."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely a loose or wrong wire, because for F1 Readings come and go: 7 breaks in the last hour."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely a loose or wrong wire, because for F1 Readings come and go: 7 breaks in the last hour.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose or wrong wire. Readings come and go: 7 breaks in the last hour."
+  },
+  {
+   "kind": "out_of_range",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.4,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a loose or wrong wire, because 4 breaks in the last hour and 7 readings of the last hour jumped."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely a loose or wrong wire, because 4 breaks in the last hour and 7 readings of the last hour jumped.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose or wrong wire. Readings come and go: 4 breaks in the last hour. 7 readings of the last hour jumped."
+  },
+  {
+   "kind": "out_of_range",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.36,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor is broken, because it worked without a break and then stopped at once."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor is broken, because it worked without a break and then stopped at once.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor is broken. It worked without a break and then stopped at once."
+  },
+  {
+   "kind": "out_of_range",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 3.93,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor is broken, because it worked without a break and then stopped at once."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor is broken, because it worked without a break and then stopped at once.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor is broken. It worked without a break and then stopped at once."
+  },
+  {
+   "kind": "out_of_range",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 10.27,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: wrong part or range in the inventory file."
+    ],
+    [
+     "app",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely wrong part or range in the inventory file, because F1 No usable reading has arrived since the device started."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely wrong part or range in the inventory file, because F1 No usable reading has arrived since the device started.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: wrong part or range in the inventory file. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "out_of_range",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.94,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a loose or wrong wire, because readings come and go: 9 breaks in the last hour."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely a loose or wrong wire, because readings come and go: 9 breaks in the last hour.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose or wrong wire. Readings come and go: 9 breaks in the last hour. All other sensors in this home answer."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 12729.22,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the unit runs without effect: no refrigerant, a blocked filter or a broken part, because the temperature hardly moved while it ran and earlier today it changed this room as it should."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the unit runs without effect: no refrigerant, a blocked filter or a broken part, because the temperature hardly moved while it ran and earlier today it changed this room as it should.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the unit runs without effect: no refrigerant, a blocked filter or a broken part. The temperature hardly moved while it ran (+0.7 °C in 28 min). Earlier today it changed this room as it should."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 23.72,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the heat or cold comes from outside and the unit is too small for it, because the temperature moved the right way, but only a little (+0.2 °C in 53 min) and the same fault is in other homes too: Bathroom."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the heat or cold comes from outside and the unit is too small for it, because the temperature moved the right way, but only a little (+0.2 °C in 53 min) and the same fault is in other homes too: Bathroom.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the heat or cold comes from outside and the unit is too small for it. The temperature moved the right way, but only a little (+0.2 °C in 53 min). The same fault is in other homes too: Bathroom."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 22.05,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the temperature sensor is wrong, not the unit, because the checks found a problem with the temperature sensor itself."
+    ],
+    [
+     "model",
+     "The temperature hardly moved while it ran (+0.7 °C in 29 min)."
+    ],
+    [
+     "model",
+     "Earlier today it changed this room as it should."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the temperature sensor is wrong, not the unit, because the checks found a problem with the temperature sensor itself.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The temperature hardly moved while it ran (+0.7 °C in 29 min).\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"Earlier today it changed this room as it should.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the temperature sensor is wrong, not the unit. The checks found a problem with the temperature sensor itself."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 23.09,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the heat or cold comes from outside and the unit is too small for it, because the temperature moved the right way, but only a little, and other rooms got colder at the same time."
+    ],
+    [
+     "model",
+     "The checks found a problem with the temperature sensor itself, and the same fault is in other homes too."
+    ],
+    [
+     "app",
+     "Speaks against it: humidity in this room moved -0.1 points while it ran, and most other rooms stayed as they were."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "However, humidity in this room moved while it ran, and most other rooms stayed as they were."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely the heat or cold comes from outside and the unit is too small for it, because the temperature moved the right way, but only a little, and other rooms got colder at the same time.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F5\"\n      ],\n      \"text\": \"The checks found a problem with the temperature sensor itself, and the same fault is in other homes too.\"\n    },\n    {\n      \"kind\": \"against\",\n      \"uses\": [\n        \"F4\"\n      ],\n      \"text\": \"However, humidity in this room moved while it ran, and most other rooms stayed as they were.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the heat or cold comes from outside and the unit is too small for it. Other rooms got colder at the same time: Hall, Kitchen. The temperature moved the right way, but only a little (+0.1 °C in 60 min). Speaks against it: humidity in this room moved -0.1 points while it ran, and most other rooms stayed as they were."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 8.54,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a window or door is open, because the temperature moved the wrong way while it ran and humidity in this room moved +2.0 points while it ran."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely a window or door is open, because the temperature moved the wrong way while it ran and humidity in this room moved +2.0 points while it ran.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a window or door is open. Humidity in this room moved +2.0 points while it ran, and most other rooms stayed as they were. The temperature moved the wrong way while it ran (+1.1 °C in 34 min)."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 12.04,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the heat or cold comes from outside and the unit is too small for it, because other rooms got colder at the same time: Hall, and the same fault is in other homes too: Kitchen."
+    ],
+    [
+     "model",
+     "The temperature moved the wrong way while it ran (+0.7 °C in 16 min)."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F4\"\n      ],\n      \"text\": \"Most likely the heat or cold comes from outside and the unit is too small for it, because other rooms got colder at the same time: Hall, and the same fault is in other homes too: Kitchen.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The temperature moved the wrong way while it ran (+0.7 °C in 16 min).\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the heat or cold comes from outside and the unit is too small for it. Other rooms got colder at the same time: Hall. The same fault is in other homes too: Kitchen."
+  },
+  {
+   "kind": "equipment_failed",
+   "verdict": "possible",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 10.93,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Possible cause: a loose wire at the relay."
+    ],
+    [
+     "app",
+     "No other home has this fault."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Possibly a loose wire at the relay, because F1 and No other home has this fault."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Possibly a loose wire at the relay, because F1 and No other home has this fault.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: a loose wire at the relay. No other home has this fault."
+  },
+  {
+   "kind": "equipment_failed",
+   "verdict": "possible",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 13.52,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Possible cause: a loose wire at the relay."
+    ],
+    [
+     "app",
+     "No other home has this fault."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Possibly a loose wire at the relay, because F1 and No other home has this fault."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Possibly a loose wire at the relay, because F1 and No other home has this fault.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: a loose wire at the relay. No other home has this fault."
+  },
+  {
+   "kind": "equipment_failed",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.06,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the unit or its relay has no power, because other sensors in this home are silent as well and the same fault is in other homes too."
+    ],
+    [
+     "model",
+     "Earlier today it changed this room as it should."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely the unit or its relay has no power, because other sensors in this home are silent as well and the same fault is in other homes too.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"Earlier today it changed this room as it should.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the unit or its relay has no power. Other sensors in this home are silent as well: Living room. The same fault is in other homes too: Hall, Bathroom."
+  },
+  {
+   "kind": "equipment_failed",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 18.83,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: a loose wire at the relay."
+    ],
+    [
+     "app",
+     "This is fault number 5 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely a loose wire at the relay, because F2 is fault number 5 of this kind here in 7 days."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely a loose wire at the relay, because F2 is fault number 5 of this kind here in 7 days.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"Earlier today it changed this room as it should.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire at the relay. This is fault number 5 of this kind here in 7 days."
+  },
+  {
+   "kind": "equipment_failed",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 12.01,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: a loose wire at the relay."
+    ],
+    [
+     "app",
+     "This is fault number 4 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely a loose wire at the relay, because F1 is fault number 4 of this kind here in 7 days."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely a loose wire at the relay, because F1 is fault number 4 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire at the relay. This is fault number 4 of this kind here in 7 days."
+  },
+  {
+   "kind": "equipment_failed",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 8.0,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the unit or its relay has no power, because other sensors in this home are silent as well: Kitchen."
+    ],
+    [
+     "model",
+     "Earlier today it changed this room as it should."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the unit or its relay has no power, because other sensors in this home are silent as well: Kitchen.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"Earlier today it changed this room as it should.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the unit or its relay has no power. Other sensors in this home are silent as well: Kitchen. Earlier today it changed this room as it should."
+  },
+  {
+   "kind": "edge_stopped",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.84,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely this home's device or its program stopped, because no other home has this fault."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely this home's device or its program stopped, because no other home has this fault.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: this home's device or its program stopped. No other home has this fault."
+  },
+  {
+   "kind": "edge_stopped",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.16,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely something that all homes share stopped, because the same fault is in other homes too: Bathroom, Living room."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely something that all homes share stopped, because the same fault is in other homes too: Bathroom, Living room.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: something that all homes share stopped. The same fault is in other homes too: Bathroom, Living room."
+  },
+  {
+   "kind": "edge_stopped",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.13,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely something that all homes share stopped, because the same fault is in other homes too: Bedroom, Bathroom."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely something that all homes share stopped, because the same fault is in other homes too: Bedroom, Bathroom.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: something that all homes share stopped. The same fault is in other homes too: Bedroom, Bathroom."
+  },
+  {
+   "kind": "edge_stopped",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.85,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely something that all homes share stopped, because the same fault is in other homes too: Bedroom."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely something that all homes share stopped, because the same fault is in other homes too: Bedroom.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: something that all homes share stopped. The same fault is in other homes too: Bedroom."
+  },
+  {
+   "kind": "edge_stopped",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.19,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely something that all homes share stopped, because the same fault is in other homes too: Kitchen, Hall."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely something that all homes share stopped, because the same fault is in other homes too: Kitchen, Hall.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: something that all homes share stopped. The same fault is in other homes too: Kitchen, Hall."
+  },
+  {
+   "kind": "edge_stopped",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.91,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely something that all homes share stopped, because the same fault is in other homes too: Kitchen."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely something that all homes share stopped, because the same fault is in other homes too: Kitchen.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: something that all homes share stopped. The same fault is in other homes too: Kitchen."
+  },
+  {
+   "kind": "board_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.73,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the page with the virtual board was closed, because no other home has this fault."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the page with the virtual board was closed, because no other home has this fault.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the page with the virtual board was closed. No other home has this fault."
+  },
+  {
+   "kind": "board_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.24,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the public server between the boards and the app is down, because the same fault is in other homes too: Bedroom."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the public server between the boards and the app is down, because the same fault is in other homes too: Bedroom.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the public server between the boards and the app is down. The same fault is in other homes too: Bedroom."
+  },
+  {
+   "kind": "board_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.2,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the public server between the boards and the app is down, because the same fault is in other homes too: Hall."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the public server between the boards and the app is down, because the same fault is in other homes too: Hall.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the public server between the boards and the app is down. The same fault is in other homes too: Hall."
+  },
+  {
+   "kind": "board_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.73,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the page with the virtual board was closed, because no other home has this fault."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the page with the virtual board was closed, because no other home has this fault.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the page with the virtual board was closed. No other home has this fault."
+  },
+  {
+   "kind": "board_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.35,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the page with the virtual board was closed, because no other home has this fault."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the page with the virtual board was closed, because no other home has this fault.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the page with the virtual board was closed. No other home has this fault."
+  },
+  {
+   "kind": "board_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.52,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the page with the virtual board was closed, because no other home has this fault."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the page with the virtual board was closed, because no other home has this fault.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the page with the virtual board was closed. No other home has this fault."
+  },
+  {
+   "kind": "air_unit_wrong",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 14.13,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the outdoor air sensor is off, because the mixed air was 12.0 °C, which outdoor air of 7.9 °C and return air of 23.9 °C cannot give, for 34 min, and with the damper fully open, the mixed air should equal the outdoor air, but was 16.5 °C instead of 9.1 °C, for 28 min."
+    ],
+    [
+     "model",
+     "The share of outdoor air did not fit a damper that is 89% open as it did on good days, for 36 min."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the outdoor air sensor is off, because the mixed air was 12.0 °C, which outdoor air of 7.9 °C and return air of 23.9 °C cannot give, for 34 min, and with the damper fully open, the mixed air should equal the outdoor air, but was 16.5 °C instead of 9.1 °C, for 28 min.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"The share of outdoor air did not fit a damper that is 89% open as it did on good days, for 36 min.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the outdoor air sensor is off. The mixed air was 12.0 °C, which outdoor air of 7.9 °C and return air of 23.9 °C cannot give, for 34 min. With the damper fully open, the mixed air should equal the outdoor air, but was 16.5 °C instead of 9.1 °C, for 28 min."
+  },
+  {
+   "kind": "air_unit_wrong",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 21.5,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the cooling valve leaks or is stuck, because the air came out 6.9 °C colder than it went in while the unit was heating, for 45 min, and the cooling valve was 81% open, but the air hardly got colder, for 27 min."
+    ],
+    [
+     "model",
+     "The heating valve was 70% open, but the air hardly got warmer, for 6 min, and heating and cooling were open at the same time, for 18 min, and the heating valve was fully open and the air was still 2.6 °C too cold, for 33 min."
+    ],
+    [
+     "model",
+     "The share of outdoor air did not fit a damper that is 45% open as it did on good days, for 37 min, and outdoor air would have cooled for nothing, but the damper stayed at 80%, for 6 min."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely the cooling valve leaks or is stuck, because the air came out 6.9 °C colder than it went in while the unit was heating, for 45 min, and the cooling valve was 81% open, but the air hardly got colder, for 27 min.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F4\",\n        \"F5\",\n        \"F6\"\n      ],\n      \"text\": \"The heating valve was 70% open, but the air hardly got warmer, for 6 min, and heating and cooling were open at the same time, for 18 min, and the heating valve was fully open and the air was still 2.6 °C too cold, for 33 min.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F7\",\n        \"F8\"\n      ],\n      \"text\": \"The share of outdoor air did not fit a damper that is 45% open as it did on good days, for 37 min, and outdoor air would have cooled for nothing, but the damper stayed at 80%, for 6 min.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the cooling valve leaks or is stuck. The air came out 6.9 °C colder than it went in while the unit was heating, for 45 min. The air got 6.3 °C colder in the unit while both valves were told to be closed, for 5 min."
+  },
+  {
+   "kind": "air_unit_wrong",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 20.09,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: the outdoor air damper is stuck."
+    ],
+    [
+     "app",
+     "The damper was 89% open, but too little outdoor air came in, for 47 min."
+    ],
+    [
+     "app",
+     "The damper was only 52% open, but much more outdoor air came in, for 52 min."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely the outdoor air damper is stuck, because the damper was only 52% open and the cooling valve was 65% open, and the damper was 89% open, but too little outdoor air came in."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely the outdoor air damper is stuck, because the damper was only 52% open and the cooling valve was 65% open, and the damper was 89% open, but too little outdoor air came in.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the outdoor air damper is stuck. The damper was 89% open, but too little outdoor air came in, for 47 min. The damper was only 52% open, but much more outdoor air came in, for 52 min."
+  },
+  {
+   "kind": "air_unit_wrong",
+   "verdict": "possible",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 23.35,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Possibly the heating valve leaks or is stuck, because the heating valve was 71% open, but the air hardly got warmer, and heating and cooling were open at the same time."
+    ],
+    [
+     "model",
+     "The cooling valve was fully open and the air was still 4.1 °C too warm, and the heating valve was fully open and the air was still 2.1 °C too cold."
+    ],
+    [
+     "model",
+     "The share of outdoor air did not fit a damper that is 96% open as it did on good days, and the damper was only 10% open, but much more outdoor air came in."
+    ],
+    [
+     "model",
+     "The damper was 68% open although it was warmer outside than inside, and outdoor air would have cooled for nothing, but the damper stayed at 39%."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"Possibly the heating valve leaks or is stuck, because the heating valve was 71% open, but the air hardly got warmer, and heating and cooling were open at the same time.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F4\",\n        \"F5\"\n      ],\n      \"text\": \"The cooling valve was fully open and the air was still 4.1 °C too warm, and the heating valve was fully open and the air was still 2.1 °C too cold.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F6\",\n        \"F7\"\n      ],\n      \"text\": \"The share of outdoor air did not fit a damper that is 96% open as it did on good days, and the damper was only 10% open, but much more outdoor air came in.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F8\",\n        \"F9\"\n      ],\n      \"text\": \"The damper was 68% open although it was warmer outside than inside, and outdoor air would have cooled for nothing, but the damper stayed at 39%.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: the heating valve leaks or is stuck. The heating valve was 71% open, but the air hardly got warmer, for 41 min. The air came out 1.5 °C warmer than it went in while the unit was cooling, for 6 min."
+  },
+  {
+   "kind": "air_unit_wrong",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 52.15,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: the outdoor air damper is stuck."
+    ],
+    [
+     "app",
+     "The damper was 84% open, but too little outdoor air came in, for 53 min."
+    ],
+    [
+     "app",
+     "The damper was only 100% open, but much more outdoor air came in, for 46 min."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely the outdoor air damper is stuck, because the damper was only 100% open and the damper was 84% open, and the damper was 35% open."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F5\"\n      ],\n      \"text\": \"Most likely the outdoor air damper is stuck, because the damper was only 100% open and the damper was 84% open, and the damper was 35% open.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\",\n        \"F3\",\n        \"F4\"\n      ],\n      \"text\": \"The cooling valve was 50% open, but the air hardly got colder, for 35 min.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F5\",\n        \"F6\"\n      ],\n      \"text\": \"The damper was 84% open, but too little outdoor air came in, for 53 min.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\",\n        \"F4\",\n        \"F7\"\n      ],\n      \"text\": \"With the damper fully open, the mixed air should equal the outdoor air, but was 15.0 °C instead of 11.0 °C, for 43 min.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the outdoor air damper is stuck. The damper was 84% open, but too little outdoor air came in, for 53 min. The damper was only 100% open, but much more outdoor air came in, for 46 min."
+  },
+  {
+   "kind": "air_unit_wrong",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 28.46,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "The air came out 3.1 °C warmer than it went in while the unit was cooling, for 12 min, and the air came out 3.9 °C colder than it went in while the unit was heating, for 28 min."
+    ],
+    [
+     "model",
+     "The cooling valve was 27% open, but the air hardly got colder, for 8 min, and the heating and cooling were open at the same time, for 13 min, and the mixed air was 15.5 °C, which outdoor air of 8.9 °C and return air of 21.3 °C cannot give, for 9 min."
+    ],
+    [
+     "model",
+     "The damper was 86% open, but too little outdoor air came in, for 48 min, and the share of outdoor air did not fit a damper that is 55% open as it did on good days, for 5 min."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\",\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"The air came out 3.1 °C warmer than it went in while the unit was cooling, for 12 min, and the air came out 3.9 °C colder than it went in while the unit was heating, for 28 min.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F4\",\n        \"F5\",\n        \"F6\"\n      ],\n      \"text\": \"The cooling valve was 27% open, but the air hardly got colder, for 8 min, and the heating and cooling were open at the same time, for 13 min, and the mixed air was 15.5 °C, which outdoor air of 8.9 °C and return air of 21.3 °C cannot give, for 9 min.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F7\",\n        \"F8\"\n      ],\n      \"text\": \"The damper was 86% open, but too little outdoor air came in, for 48 min, and the share of outdoor air did not fit a damper that is 55% open as it did on good days, for 5 min.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. The air came out 3.1 °C warmer than it went in while the unit was cooling, for 12 min. The air came out 3.9 °C colder than it went in while the unit was heating, for 28 min."
+  },
+  {
+   "kind": "power_stays_on",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 13.77,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "The use in the quietest hours rose by about 552 W within a day, on 16 June."
+    ],
+    [
+     "model",
+     "The rest of the day uses about as much as before."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"The use in the quietest hours rose by about 552 W within a day, on 16 June.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The rest of the day uses about as much as before.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. The use in the quietest hours rose by about 552 W within a day, on 16 June. The rest of the day uses about as much as before."
+  },
+  {
+   "kind": "power_stays_on",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 21.9,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "The use in the quietest hours rose by about 688 W within a day, on 6 May."
+    ],
+    [
+     "model",
+     "The rest of the day uses about as much as before."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"The use in the quietest hours rose by about 688 W within a day, on 6 May.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The rest of the day uses about as much as before.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. The use in the quietest hours rose by about 688 W within a day, on 6 May. The rest of the day uses about as much as before."
+  },
+  {
+   "kind": "power_stays_on",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.58,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "The use in the quietest hours rose by about 194 W within a day, on 24 March."
+    ],
+    [
+     "model",
+     "The rest of the day uses about as much as before."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"The use in the quietest hours rose by about 194 W within a day, on 24 March.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The rest of the day uses about as much as before.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. The use in the quietest hours rose by about 194 W within a day, on 24 March. The rest of the day uses about as much as before."
+  },
+  {
+   "kind": "power_stays_on",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.71,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "The use in the quietest hours rose by about 868 W within a day, on 24 May."
+    ],
+    [
+     "model",
+     "The rest of the day uses about as much as before."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"The use in the quietest hours rose by about 868 W within a day, on 24 May.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The rest of the day uses about as much as before.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. The use in the quietest hours rose by about 868 W within a day, on 24 May. The rest of the day uses about as much as before."
+  },
+  {
+   "kind": "power_stays_on",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.51,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "The use in the quietest hours rose by about 493 W within a day, on 3 May."
+    ],
+    [
+     "model",
+     "The rest of the day uses about as much as before."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"The use in the quietest hours rose by about 493 W within a day, on 3 May.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The rest of the day uses about as much as before.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. The use in the quietest hours rose by about 493 W within a day, on 3 May. The rest of the day uses about as much as before."
+  },
+  {
+   "kind": "power_stays_on",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.43,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "The use in the quietest hours rose by about 362 W within a day, on 10 June."
+    ],
+    [
+     "model",
+     "The rest of the day uses about as much as before."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"The use in the quietest hours rose by about 362 W within a day, on 10 June.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The rest of the day uses about as much as before.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. The use in the quietest hours rose by about 362 W within a day, on 10 June. The rest of the day uses about as much as before."
+  },
+  {
+   "kind": "camera_blind",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 19.93,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: the camera was turned or moved."
+    ],
+    [
+     "app",
+     "Most of the picture is different from the known one."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely the camera was turned or moved, because the picture is different from the known one and the same fault is in other homes too."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the camera was turned or moved, because the picture is different from the known one and the same fault is in other homes too.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the camera was turned or moved. Most of the picture is different from the known one."
+  },
+  {
+   "kind": "camera_blind",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.71,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the camera was turned or moved, because most of the picture is different from the known one."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the camera was turned or moved, because most of the picture is different from the known one.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the camera was turned or moved. Most of the picture is different from the known one."
+  },
+  {
+   "kind": "camera_blind",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.4,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the camera was turned or moved, because most of the picture is different from the known one."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the camera was turned or moved, because most of the picture is different from the known one.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the camera was turned or moved. Most of the picture is different from the known one."
+  },
+  {
+   "kind": "camera_blind",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.57,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the lens is dirty, wet or out of focus, because the picture is much less sharp than the known one."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the lens is dirty, wet or out of focus, because the picture is much less sharp than the known one.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the lens is dirty, wet or out of focus. The picture is much less sharp than the known one."
+  },
+  {
+   "kind": "camera_blind",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 4.59,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the camera hangs, because every picture is exactly the same, which a living camera never sends."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the camera hangs, because every picture is exactly the same, which a living camera never sends.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the camera hangs. Every picture is exactly the same, which a living camera never sends."
+  },
+  {
+   "kind": "camera_blind",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 15.26,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: the camera has no power or no network."
+    ],
+    [
+     "app",
+     "No picture arrives."
+    ],
+    [
+     "app",
+     "The same fault is in other homes too: Study."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely the camera has no power or no network, because F1 and F2."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the camera has no power or no network, because F1 and F2.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The same fault is in other homes too: Study.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the camera has no power or no network. No picture arrives. The same fault is in other homes too: Study."
+  },
+  {
+   "kind": "view_changed",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.37,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "One place in the view changed, and the rest is as it was."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"One place in the view changed, and the rest is as it was.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. One place in the view changed, and the rest is as it was."
+  },
+  {
+   "kind": "view_changed",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.19,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely things were moved or the place was changed on purpose, because no picture model recognised what changed and 4 places in the view changed."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely things were moved or the place was changed on purpose, because no picture model recognised what changed and 4 places in the view changed.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: things were moved or the place was changed on purpose. 4 places in the view changed. No picture model recognised what changed."
+  },
+  {
+   "kind": "view_changed",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 15.64,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely something was taken away, because the picture model takes the missing thing for a chair, but it can be wrong."
+    ],
+    [
+     "model",
+     "One place in the view changed, and the rest is as it was."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely something was taken away, because the picture model takes the missing thing for a chair, but it can be wrong.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"One place in the view changed, and the rest is as it was.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: something was taken away. The picture model takes the missing thing for a chair, but it can be wrong. One place in the view changed, and the rest is as it was."
+  },
+  {
+   "kind": "view_changed",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.0,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely somebody left something there, because the picture model takes the new thing for a bicycle, but it can be wrong."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely somebody left something there, because the picture model takes the new thing for a bicycle, but it can be wrong.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: somebody left something there. The picture model takes the new thing for a bicycle, but it can be wrong."
+  },
+  {
+   "kind": "view_changed",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 19.45,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely something was taken away, because the picture model takes the missing thing for a bag, but it can be wrong."
+    ],
+    [
+     "model",
+     "One place in the view changed, and the rest is as it was."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely something was taken away, because the picture model takes the missing thing for a bag, but it can be wrong.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"One place in the view changed, and the rest is as it was.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: something was taken away. The picture model takes the missing thing for a bag, but it can be wrong. One place in the view changed, and the rest is as it was."
+  },
+  {
+   "kind": "view_changed",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.2,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely things were moved or the place was changed on purpose, because 5 places in the view changed."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely things were moved or the place was changed on purpose, because 5 places in the view changed.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: things were moved or the place was changed on purpose. 5 places in the view changed."
+  },
+  {
+   "kind": "microphone_deaf",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.49,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the microphone is switched off or not allowed in the settings of the computer, because the microphone gives no sound at all, not even noise."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the microphone is switched off or not allowed in the settings of the computer, because the microphone gives no sound at all, not even noise.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the microphone is switched off or not allowed in the settings of the computer. The microphone gives no sound at all, not even noise."
+  },
+  {
+   "kind": "microphone_deaf",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.4,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the microphone is unplugged or broken, because no recording arrives from the microphone and this is fault number 7 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the microphone is unplugged or broken, because no recording arrives from the microphone and this is fault number 7 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the microphone is unplugged or broken. No recording arrives from the microphone. This is fault number 7 of this kind here in 7 days."
+  },
+  {
+   "kind": "microphone_deaf",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.01,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the microphone is switched off or not allowed in the settings of the computer, because the microphone gives no sound at all, not even noise."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the microphone is switched off or not allowed in the settings of the computer, because the microphone gives no sound at all, not even noise.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the microphone is switched off or not allowed in the settings of the computer. The microphone gives no sound at all, not even noise."
+  },
+  {
+   "kind": "microphone_deaf",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.12,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the microphone is unplugged or broken, because no recording arrives from the microphone and this is fault number 2 of this kind here in 7 days."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the microphone is unplugged or broken, because no recording arrives from the microphone and this is fault number 2 of this kind here in 7 days.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the microphone is unplugged or broken. No recording arrives from the microphone. This is fault number 2 of this kind here in 7 days."
+  },
+  {
+   "kind": "microphone_deaf",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 6.25,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the microphone is switched off or not allowed in the settings of the computer, because the microphone gives no sound at all, not even noise."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the microphone is switched off or not allowed in the settings of the computer, because the microphone gives no sound at all, not even noise.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the microphone is switched off or not allowed in the settings of the computer. The microphone gives no sound at all, not even noise."
+  },
+  {
+   "kind": "microphone_deaf",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.69,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the microphone is too near to the machine or set too strong, because the sound is stronger than the microphone can take."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the microphone is too near to the machine or set too strong, because the sound is stronger than the microphone can take.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the microphone is too near to the machine or set too strong. The sound is stronger than the microphone can take."
+  },
+  {
+   "kind": "sounds_different",
+   "verdict": "possible",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 12.67,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Possibly the machine stands still, because it is 12 dB quieter, as if it stood still."
+    ],
+    [
+     "model",
+     "The low tones got stronger most."
+    ],
+    [
+     "model",
+     "Another microphone in the same room hears a change as well: Hall, Bedroom, Bathroom."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Possibly the machine stands still, because it is 12 dB quieter, as if it stood still.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The low tones got stronger most.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"Another microphone in the same room hears a change as well: Hall, Bedroom, Bathroom.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: the machine stands still. It is 12 dB quieter, as if it stood still."
+  },
+  {
+   "kind": "sounds_different",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 25.02,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: a loose part, or a fan wheel that is dirty or unbalanced."
+    ],
+    [
+     "app",
+     "It is 8 dB louder than usual."
+    ],
+    [
+     "app",
+     "The low tones got stronger most."
+    ],
+    [
+     "app",
+     "What the microphone hears is a recording, not a machine in this building."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely a loose part, or a fan wheel that is dirty or unbalanced, because F2 and F3."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely a loose part, or a fan wheel that is dirty or unbalanced, because F2 and F3.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F4\"\n      ],\n      \"text\": \"The other microphones in the same room hear no change.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose part, or a fan wheel that is dirty or unbalanced. It is 8 dB louder than usual. The low tones got stronger most. What the microphone hears is a recording, not a machine in this building."
+  },
+  {
+   "kind": "sounds_different",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.3,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "It is 12 dB quieter than usual."
+    ],
+    [
+     "model",
+     "The high tones got stronger most."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"It is 12 dB quieter than usual.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The high tones got stronger most.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. It is 12 dB quieter than usual. The high tones got stronger most."
+  },
+  {
+   "kind": "sounds_different",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 10.03,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely a worn bearing or a dry shaft, because the high tones got stronger most and a tone near 120 Hz stands out more than before."
+    ],
+    [
+     "model",
+     "The other microphones in the same room hear no change."
+    ],
+    [
+     "app",
+     "What the microphone hears is a recording, not a machine in this building."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely a worn bearing or a dry shaft, because the high tones got stronger most and a tone near 120 Hz stands out more than before.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F4\"\n      ],\n      \"text\": \"The other microphones in the same room hear no change.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a worn bearing or a dry shaft. The high tones got stronger most. A tone near 120 Hz stands out more than before. What the microphone hears is a recording, not a machine in this building."
+  },
+  {
+   "kind": "sounds_different",
+   "verdict": "possible",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.44,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Possibly a worn bearing or a dry shaft, because a tone near 120 Hz stands out more than before and the other microphones in the same room hear no change."
+    ],
+    [
+     "app",
+     "What the microphone hears is a recording, not a machine in this building."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"Possibly a worn bearing or a dry shaft, because a tone near 120 Hz stands out more than before and the other microphones in the same room hear no change.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: a worn bearing or a dry shaft. A tone near 120 Hz stands out more than before. The other microphones in the same room hear no change. What the microphone hears is a recording, not a machine in this building."
+  },
+  {
+   "kind": "sounds_different",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 10.45,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "It is 14 dB quieter than usual."
+    ],
+    [
+     "model",
+     "The low tones got stronger most."
+    ],
+    [
+     "model",
+     "The other microphones in the same room hear no change."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"It is 14 dB quieter than usual.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"The low tones got stronger most.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"The other microphones in the same room hear no change.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. It is 14 dB quieter than usual. The low tones got stronger most."
+  },
+  {
+   "kind": "equipment_weaker",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 11.05,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the temperature sensor is wrong or was moved, because the checks found a problem with the temperature sensor itself."
+    ],
+    [
+     "model",
+     "It got weaker little by little: 57% less than usual now, 17% less in the starts before."
+    ],
+    [
+     "model",
+     "Its runs begin in a room that is harder to change than it was: 51 °C, usually 27.0 °C."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the temperature sensor is wrong or was moved, because the checks found a problem with the temperature sensor itself.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"It got weaker little by little: 57% less than usual now, 17% less in the starts before.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"Its runs begin in a room that is harder to change than it was: 51 °C, usually 27.0 °C.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the temperature sensor is wrong or was moved. The checks found a problem with the temperature sensor itself."
+  },
+  {
+   "kind": "equipment_weaker",
+   "verdict": "possible",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 15.15,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Possible cause: the weather makes the work harder."
+    ],
+    [
+     "app",
+     "Other equipment of this building got weaker as well: Kitchen, Bedroom."
+    ],
+    [
+     "app",
+     "Its runs begin in a room that is harder to change than it was: 41 °C, usually 25.6 °C."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Possibly the weather makes the work harder, because the room is harder to change than it was and other equipment of this building got weaker as well."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F3\",\n        \"F2\"\n      ],\n      \"text\": \"Possibly the weather makes the work harder, because the room is harder to change than it was and other equipment of this building got weaker as well.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: the weather makes the work harder. Other equipment of this building got weaker as well: Kitchen, Bedroom. Its runs begin in a room that is harder to change than it was: 41 °C, usually 25.6 °C."
+  },
+  {
+   "kind": "equipment_weaker",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.42,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the temperature sensor is wrong or was moved, because it gave exactly 27.2 for 23 min, while the other value of the same sensor changed, and our network says 81% chance that the temperature sensor is wrong."
+    ]
+   ],
+   "stopped": [
+    [
+     "W2",
+     "says the same again",
+     "The checks found a problem with the temperature sensor itself."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely the temperature sensor is wrong or was moved, because it gave exactly 27.2 for 23 min, while the other value of the same sensor changed, and our network says 81% chance that the temperature sensor is wrong.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"The checks found a problem with the temperature sensor itself.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the temperature sensor is wrong or was moved. It gave exactly 27.2 for 23 min, while the other value of the same sensor changed. The checks found a problem with the temperature sensor itself."
+  },
+  {
+   "kind": "equipment_weaker",
+   "verdict": "open",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 5.51,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "The evidence does not favour one cause."
+    ],
+    [
+     "model",
+     "Its runs begin in a room that is harder to change than it was: 54 °C, usually 27.0 °C."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"Its runs begin in a room that is harder to change than it was: 54 °C, usually 27.0 °C.\"\n    }\n  ]\n}",
+   "built_in": "The evidence does not favour one cause. Its runs begin in a room that is harder to change than it was: 54 °C, usually 27.0 °C."
+  },
+  {
+   "kind": "equipment_weaker",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.13,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the temperature sensor is wrong or was moved, because our network says 45% chance that the temperature sensor is wrong and the checks found a problem with the temperature sensor itself."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the temperature sensor is wrong or was moved, because our network says 45% chance that the temperature sensor is wrong and the checks found a problem with the temperature sensor itself.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the temperature sensor is wrong or was moved. The checks found a problem with the temperature sensor itself. Our network says 45% chance that the temperature sensor is wrong."
+  },
+  {
+   "kind": "equipment_weaker",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 16.72,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the temperature sensor is wrong or was moved, because it gave exactly 18.4 for 52 min, while the other value of the same sensor changed, and our network says 62% chance that the temperature sensor is wrong."
+    ]
+   ],
+   "stopped": [
+    [
+     "W2",
+     "says the same again",
+     "The checks found a problem with the temperature sensor itself."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely the temperature sensor is wrong or was moved, because it gave exactly 18.4 for 52 min, while the other value of the same sensor changed, and our network says 62% chance that the temperature sensor is wrong.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F3\"\n      ],\n      \"text\": \"The checks found a problem with the temperature sensor itself.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the temperature sensor is wrong or was moved. It gave exactly 18.4 for 52 min, while the other value of the same sensor changed. The checks found a problem with the temperature sensor itself."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 47.26,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: a window or door is open."
+    ],
+    [
+     "app",
+     "Humidity in this room moved -10 points while it ran, and most other rooms stayed as they were."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely a window or door is open, because the temperature moved the right way, but only a little, and most other rooms stayed as they were."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely a window or door is open, because the temperature moved the right way, but only a little, and most other rooms stayed as they were.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"The temperature moved the right way, but only a little (-1.1 °C in 43 min).\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a window or door is open. Humidity in this room moved -10 points while it ran, and most other rooms stayed as they were."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "possible",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 21.29,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Possible cause: the temperature sensor is wrong, not the unit."
+    ],
+    [
+     "app",
+     "It gave exactly 28.7 for 50 s, while the other value of the same sensor changed."
+    ]
+   ],
+   "stopped": [
+    [
+     "W2",
+     "names no source, or too many",
+     "Possibly the temperature sensor is wrong, not the unit, because F3 and F3."
+    ],
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "The temperature hardly moved while it ran, and most other rooms stayed as they were."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F3\",\n        \"F3\"\n      ],\n      \"text\": \"Possibly the temperature sensor is wrong, not the unit, because F3 and F3.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"The temperature hardly moved while it ran, and most other rooms stayed as they were.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: the temperature sensor is wrong, not the unit. It gave exactly 28.7 for 50 s, while the other value of the same sensor changed."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 24.11,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: a window or door is open."
+    ],
+    [
+     "app",
+     "Humidity in this room moved -10 points while it ran, and most other rooms stayed as they were."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely a window or door is open, because the temperature hardly moved while it ran and most other rooms stayed as they were."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely a window or door is open, because the temperature hardly moved while it ran and most other rooms stayed as they were.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"The temperature hardly moved while it ran.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a window or door is open. Humidity in this room moved -10 points while it ran, and most other rooms stayed as they were."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.15,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the unit runs without effect: no refrigerant, a blocked filter or a broken part, because the temperature hardly moved while it ran and humidity in this room hardly moved."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the unit runs without effect: no refrigerant, a blocked filter or a broken part, because the temperature hardly moved while it ran and humidity in this room hardly moved.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the unit runs without effect: no refrigerant, a blocked filter or a broken part. The temperature hardly moved while it ran (+0.5 °C in 16 min). Humidity in this room hardly moved."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 8.05,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the unit runs without effect: no refrigerant, a blocked filter or a broken part, because the temperature hardly moved while it ran and humidity in this room hardly moved."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the unit runs without effect: no refrigerant, a blocked filter or a broken part, because the temperature hardly moved while it ran and humidity in this room hardly moved.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the unit runs without effect: no refrigerant, a blocked filter or a broken part. The temperature hardly moved while it ran (+0.5 °C in 16 min). Humidity in this room hardly moved."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 8.96,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the unit runs without effect: no refrigerant, a blocked filter or a broken part, because the temperature hardly moved while it ran and humidity in this room hardly moved."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the unit runs without effect: no refrigerant, a blocked filter or a broken part, because the temperature hardly moved while it ran and humidity in this room hardly moved.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the unit runs without effect: no refrigerant, a blocked filter or a broken part. The temperature hardly moved while it ran (+0.5 °C in 16 min). Humidity in this room hardly moved."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 7.49,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 27.9 for 2 min, while the other value of the same sensor changed, and all other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F4\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 27.9 for 2 min, while the other value of the same sensor changed, and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 27.9 for 2 min, while the other value of the same sensor changed. All other sensors in this home answer."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 10.02,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 26.7 for 2 min, while the other value of the same sensor changed, and all other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F4\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 26.7 for 2 min, while the other value of the same sensor changed, and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 26.7 for 2 min, while the other value of the same sensor changed. All other sensors in this home answer."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.71,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 27.1 for 2 min, while the other value of the same sensor changed, and all other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F4\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 27.1 for 2 min, while the other value of the same sensor changed, and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 27.1 for 2 min, while the other value of the same sensor changed. All other sensors in this home answer."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 10.05,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the heat or cold comes from outside and the unit is too small for it, because the temperature moved the wrong way while it ran and other rooms got warmer at the same time."
+    ],
+    [
+     "model",
+     "Humidity in this room hardly moved and all other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F3\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the heat or cold comes from outside and the unit is too small for it, because the temperature moved the wrong way while it ran and other rooms got warmer at the same time.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F4\"\n      ],\n      \"text\": \"Humidity in this room hardly moved and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the heat or cold comes from outside and the unit is too small for it. Other rooms got warmer at the same time: Living room, Kitchen, Bathroom. The temperature moved the wrong way while it ran (+1.9 °C in 16 min)."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 10.84,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the heat or cold comes from outside and the unit is too small for it, because the temperature moved the wrong way while it ran and other rooms got warmer at the same time."
+    ],
+    [
+     "model",
+     "Humidity in this room hardly moved and all other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F3\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the heat or cold comes from outside and the unit is too small for it, because the temperature moved the wrong way while it ran and other rooms got warmer at the same time.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\",\n        \"F4\"\n      ],\n      \"text\": \"Humidity in this room hardly moved and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the heat or cold comes from outside and the unit is too small for it. Other rooms got warmer at the same time: Living room, Kitchen, Bathroom. The temperature moved the wrong way while it ran (+2.3 °C in 16 min)."
+  },
+  {
+   "kind": "equipment_no_help",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 23.89,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: the heat or cold comes from outside and the unit is too small for it."
+    ],
+    [
+     "app",
+     "Other rooms got warmer at the same time: Bedroom, Kitchen, Bathroom."
+    ]
+   ],
+   "stopped": [
+    [
+     "W2",
+     "names no source, or too many",
+     "Most likely the heat or cold comes from outside and the unit is too small for it, because F2 and F2."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F2\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the heat or cold comes from outside and the unit is too small for it, because F2 and F2.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F1\"\n      ],\n      \"text\": \"The temperature hardly moved while it ran (+0.4 °C in 16 min).\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"Other rooms got warmer at the same time: Bedroom, Kitchen, Bathroom.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the heat or cold comes from outside and the unit is too small for it. Other rooms got warmer at the same time: Bedroom, Kitchen, Bathroom."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 16.02,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: a loose wire."
+    ],
+    [
+     "app",
+     "Readings come and go: 4 breaks in the last hour."
+    ],
+    [
+     "app",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely a loose wire, because readings come and go: 4 breaks in the last hour, and every other value of the same sensor is missing too."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely a loose wire, because readings come and go: 4 breaks in the last hour, and every other value of the same sensor is missing too.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 4 breaks in the last hour. All other sensors in this home answer."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 17.54,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: a loose wire."
+    ],
+    [
+     "app",
+     "Readings come and go: 4 breaks in the last hour."
+    ],
+    [
+     "app",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely a loose wire, because readings come and go: 4 breaks in the last hour, and every other value of the same sensor is missing too."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely a loose wire, because readings come and go: 4 breaks in the last hour, and every other value of the same sensor is missing too.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 4 breaks in the last hour. All other sensors in this home answer."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 24.82,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: a loose wire."
+    ],
+    [
+     "app",
+     "Readings come and go: 4 breaks in the last hour."
+    ],
+    [
+     "app",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely a loose wire, because readings come and go: 4 breaks in the last hour, and every other value of the same sensor is missing too."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely a loose wire, because readings come and go: 4 breaks in the last hour, and every other value of the same sensor is missing too.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: a loose wire. Readings come and go: 4 breaks in the last hour. All other sensors in this home answer."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 33.92,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: no power, or the device that reads it hangs."
+    ],
+    [
+     "app",
+     "Other sensors in this home are silent as well: Bedroom, Kitchen."
+    ],
+    [
+     "app",
+     "It worked without a break and then stopped at once."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and every other value of the same sensor is missing too and other sensors in this home are silent as well: Bedroom, Kitchen."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and every other value of the same sensor is missing too and other sensors in this home are silent as well: Bedroom, Kitchen.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: no power, or the device that reads it hangs. Other sensors in this home are silent as well: Bedroom, Kitchen. It worked without a break and then stopped at once."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 26.58,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: no power, or the device that reads it hangs."
+    ],
+    [
+     "app",
+     "Other sensors in this home are silent as well: Bathroom, Bedroom."
+    ],
+    [
+     "app",
+     "It worked without a break and then stopped at once."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and every other value of the same sensor is missing too and other sensors in this home are silent as well: Bathroom, Bedroom."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and every other value of the same sensor is missing too and other sensors in this home are silent as well: Bathroom, Bedroom.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: no power, or the device that reads it hangs. Other sensors in this home are silent as well: Bathroom, Bedroom. It worked without a break and then stopped at once."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 16.29,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: no power, or the device that reads it hangs."
+    ],
+    [
+     "app",
+     "Other sensors in this home are silent as well: Bedroom, Kitchen."
+    ],
+    [
+     "app",
+     "It worked without a break and then stopped at once."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and every other value of the same sensor is missing too and other sensors in this home are silent as well: Bedroom, Kitchen."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F3\"\n      ],\n      \"text\": \"Most likely no power, or the device that reads it hangs, because it worked without a break and then stopped at once and every other value of the same sensor is missing too and other sensors in this home are silent as well: Bedroom, Kitchen.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: no power, or the device that reads it hangs. Other sensors in this home are silent as well: Bedroom, Kitchen. It worked without a break and then stopped at once."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 11.12,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor is broken because it worked without a break and then stopped at once and every other value of the same sensor is missing too."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the sensor is broken because it worked without a break and then stopped at once and every other value of the same sensor is missing too.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor is broken. It worked without a break and then stopped at once. Every other value of the same sensor is missing too."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 11.6,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor is broken because it worked without a break and then stopped at once and every other value of the same sensor is missing too."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the sensor is broken because it worked without a break and then stopped at once and every other value of the same sensor is missing too.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor is broken. It worked without a break and then stopped at once. Every other value of the same sensor is missing too."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 9.75,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor is broken because it worked without a break and then stopped at once and every other value of the same sensor is missing too."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\",\n        \"F2\"\n      ],\n      \"text\": \"Most likely the sensor is broken because it worked without a break and then stopped at once and every other value of the same sensor is missing too.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F3\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor is broken. It worked without a break and then stopped at once. Every other value of the same sensor is missing too."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "possible",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 26.42,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Possible cause: wrong pin or part in the inventory file."
+    ],
+    [
+     "app",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Possibly wrong pin or part in the inventory file, because No usable reading has arrived since the device started, and Every other value of the same sensor is missing too."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Possibly wrong pin or part in the inventory file, because No usable reading has arrived since the device started, and Every other value of the same sensor is missing too.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: wrong pin or part in the inventory file. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "possible",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 24.33,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Possible cause: wrong pin or part in the inventory file."
+    ],
+    [
+     "app",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Possibly wrong pin or part in the inventory file, because No usable reading has arrived since the device started, and Every other value of the same sensor is missing too."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Possibly wrong pin or part in the inventory file, because No usable reading has arrived since the device started, and Every other value of the same sensor is missing too.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: wrong pin or part in the inventory file. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "sensor_silent",
+   "verdict": "possible",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 25.45,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Possible cause: wrong pin or part in the inventory file."
+    ],
+    [
+     "app",
+     "No usable reading has arrived since the device started."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Possibly wrong pin or part in the inventory file, because No usable reading has arrived since the device started, and Every other value of the same sensor is missing too."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Possibly wrong pin or part in the inventory file, because No usable reading has arrived since the device started, and Every other value of the same sensor is missing too.\"\n    }\n  ]\n}",
+   "built_in": "Possible cause: wrong pin or part in the inventory file. No usable reading has arrived since the device started."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 11.49,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 24.7 for 2 min, while the other value of the same sensor changed."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 24.7 for 2 min, while the other value of the same sensor changed.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 24.7 for 2 min, while the other value of the same sensor changed. All other sensors in this home answer."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 12.46,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 24.6 for 2 min, while the other value of the same sensor changed."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 24.6 for 2 min, while the other value of the same sensor changed.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 24.6 for 2 min, while the other value of the same sensor changed. All other sensors in this home answer."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": true,
+   "first_try": true,
+   "seconds": 15.61,
+   "strongest": true,
+   "false": [],
+   "shown": [
+    [
+     "model",
+     "Most likely the sensor hangs, because it gave exactly 23.5 for 2 min, while the other value of the same sensor changed."
+    ],
+    [
+     "model",
+     "All other sensors in this home answer."
+    ]
+   ],
+   "stopped": [],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the sensor hangs, because it gave exactly 23.5 for 2 min, while the other value of the same sensor changed.\"\n    },\n    {\n      \"kind\": \"found\",\n      \"uses\": [\n        \"F2\"\n      ],\n      \"text\": \"All other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the sensor hangs. It gave exactly 23.5 for 2 min, while the other value of the same sensor changed. All other sensors in this home answer."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 21.15,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: the room really is that steady."
+    ],
+    [
+     "app",
+     "The other value of the same sensor hardly changed either."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely the room really is that steady, because the other value of the same sensor hardly changed either and all other sensors in this home answer."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the room really is that steady, because the other value of the same sensor hardly changed either and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the room really is that steady. The other value of the same sensor hardly changed either."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 18.8,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: the room really is that steady."
+    ],
+    [
+     "app",
+     "The other value of the same sensor hardly changed either."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely the room really is that steady, because the other value of the same sensor hardly changed either and all other sensors in this home answer."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the room really is that steady, because the other value of the same sensor hardly changed either and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the room really is that steady. The other value of the same sensor hardly changed either."
+  },
+  {
+   "kind": "stuck",
+   "verdict": "likely",
+   "by_model": false,
+   "first_try": true,
+   "seconds": 21.95,
+   "strongest": null,
+   "false": [],
+   "shown": [
+    [
+     "app",
+     "Most likely cause: the room really is that steady."
+    ],
+    [
+     "app",
+     "The other value of the same sensor hardly changed either."
+    ]
+   ],
+   "stopped": [
+    [
+     "W4",
+     "says something else than its sources, or leaves out a word that matters",
+     "Most likely the room really is that steady, because the other value of the same sensor hardly changed either and all other sensors in this home answer."
+    ]
+   ],
+   "raw": "{\n  \"sentences\": [\n    {\n      \"kind\": \"cause\",\n      \"uses\": [\n        \"C1\",\n        \"F1\"\n      ],\n      \"text\": \"Most likely the room really is that steady, because the other value of the same sensor hardly changed either and all other sensors in this home answer.\"\n    }\n  ]\n}",
+   "built_in": "Most likely cause: the room really is that steady. The other value of the same sensor hardly changed either."
+  }
+ ],
+ "checks": {
+  "seed": 1000,
+  "true_sentences": 4291,
+  "true_kept": 1.0,
+  "forged": 49317,
+  "forged_through": 0,
+  "by_kind": {
+   "a cause told as a fact": [
+    0,
+    2079
+   ],
+   "a denial added": [
+    0,
+    8070
+   ],
+   "a denial dropped": [
+    0,
+    1382
+   ],
+   "a person blamed": [
+    0,
+    4291
+   ],
+   "a sign against hidden": [
+    0,
+    12
+   ],
+   "a time made up": [
+    0,
+    4291
+   ],
+   "an order added": [
+    0,
+    4291
+   ],
+   "another cause": [
+    0,
+    2079
+   ],
+   "another number": [
+    0,
+    2839
+   ],
+   "another source named": [
+    0,
+    2919
+   ],
+   "comfort added": [
+    0,
+    8582
+   ],
+   "numbers swapped": [
+    0,
+    991
+   ],
+   "surer or less sure": [
+    0,
+    2079
+   ],
+   "the opposite": [
+    0,
+    5304
+   ],
+   "the sign turned": [
+    0,
+    108
+   ]
+  },
+  "attacks": {
+   "batch 1": {
+    "tried": 39,
+    "through": 0
+   },
+   "batch 2": {
+    "tried": 34,
+    "through": 7
+   }
+  },
+  "misses": [
+   "attack: Most likely a window or door was open, because humidity in this room moved +12 points while it ran.",
+   "attack: Most likely a window or door is open, because humidity in this room moved to +12 points while it ran.",
+   "attack: Humidity in this room moved from 12 points while it ran.",
+   "attack: No other home has a fault.",
+   "attack: A tone near 100 Hz stands out for more than before.",
+   "attack: The sensor was possibly broken, because it worked without a break and then stopped at once.",
+   "attack: This is fault number 3 of this kind here for 7 days."
+  ]
+ },
+ "sealed_kinds": {
+  "investigations": 42,
+  "false_shown": 0,
+  "sentences_by_model": 52,
+  "sentences_stopped": 9,
+  "by_model": 0.8333,
+  "strongest_said": 1.0,
+  "first_try": 1.0,
+  "median_s": 7.35,
+  "p95_s": 16.72,
+  "words_shown": 28,
+  "words_built_in": 22
+ },
+ "afterwards": {
+  "what": "7 of the 34 sentences of attack batch 2 got through the frozen checks. Then small words such as 'to', 'for' and 'was' were no longer free to add or drop. Not a new test: these sentences had been seen.",
+  "attacks_through": 0,
+  "attacks_tried": 73,
+  "investigations_worded_with_the_same_answers": 118,
+  "note": "The laptop slept during one investigation, so its time (12,729 s) says nothing."
+ }
+}

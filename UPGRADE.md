@@ -21,13 +21,13 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 9 | Condition of equipment over time: a warning before it fails | 4 | **Done 2026-12-31.** It warns early enough, but **too often without a reason: that goal was not met.** The wear in the test was added by us. Remaining life stays out until we have failure data |
 | 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | **Done 2027-01-01.** 4 of 5 goals met on places never seen. When the picture model names a thing, it is right in 74.0%, and the goal was 90%. No real camera has been connected |
 | 11 | Machine sounds: does this fan sound different? | 1, 4 | **Done 2027-01-01.** All 5 goals met on machines never heard, from public recordings. It also reports another machine that starts nearby. No real microphone has been connected |
-| 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | Next |
-| 13 | Control that plans ahead (MPC), in a simulator only | 5, 7 | Open |
+| 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | **Done 2027-01-01.** Nothing false was shown, but 78.7% of the investigations kept the words of the model, and the goal was 80%. 7 of 34 new trick sentences got through at first. It needs a second model, Qwen3.5-2B |
+| 13 | Control that plans ahead (MPC), in a simulator only | 5, 7 | Next |
 | 14 | All KPIs of section 6 in `config/kpis.yaml` and `KPIS.md` | 12 | Open |
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (30 after task 11). The table is kept up to date after each task.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (31 after task 12). The table is kept up to date after each task.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
@@ -37,11 +37,11 @@ Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries,
 | 4 | Predictive maintenance | Partly | **New:** work orders with a level and a date. A warning when equipment changes its room less than it used to, or when a fan or a pump sounds different | Fewer false warnings, a test on real failures, remaining life. A sound is compared with the usual one, and not followed over months |
 | 5 | Energy optimisation | Partly | Auto stops equipment in the middle of the saved range. Run times are counted. **New:** hourly use from a meter, a forecast of the next 24 hours with a range, and loads that never go off | A real meter on the new Modbus reader, weather, use of each device, prices, lower peaks, measured savings. The forecast steers nothing |
 | 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists. **New:** asking by voice | Patterns over weeks |
-| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with nine specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
+| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with nine specialists, plans the first step, asks for approval, checks the result. A model puts what it found into sentences | Actions other than temperature and switches |
 | 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes. **New:** cameras in shared places notice things that are new or gone, and when a camera cannot see | Security events: a camera waits while somebody is there, so it sees no break-in. Fire or smoke in a picture. Not a certified alarm |
 | 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick, and import of building models (IFC) and pictures of floor plans, with sizes, equipment and neighbours | A plan of our own building. Several files for one building. Using neighbours to find causes |
 | 10 | Building memory | Partly | A week of room history, service log. **New:** every repair with its cause and whether it helped, and manuals with their pages | History over years |
-| 11 | Explainability | Mostly | Every statement has its evidence, 14 rules check a model's text. **New:** each finding names its readings, and each quote its document and page | People rating the explanations |
+| 11 | Explainability | Mostly | Every statement has its evidence, 14 rules check a model's text. **New:** each finding names its readings, and each quote its document and page. A work order begins with a short text, each sentence checked against the findings | People rating the explanations |
 | 12 | Continuous improvement | Partly | **New:** repairs that worked count for the next fault, and failed ones against it. The Work page says how often the first cause was right | Learning in the network and the language model |
 
 ## 3. What the research says
@@ -117,6 +117,7 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | Nothing watched the shared places | Difference in brightness, a local comparison of patterns, a network that describes each spot | **The network** (DINOv2-small). In other light, on our trial rooms and with one known picture, all three set to be wrong in 10%: it found 89% of the things, and the others 1.7% and 2.5% |
 | What is the new thing? | A language model that sees (Qwen3.5 0.8B, 2B, 4B), a detector with a fixed list | **The detector** (YOLOX-S). On trial pictures the largest language model named 71% rightly in 15 s each. The detector takes 0.15 s, says nothing when it is not sure, and cannot write a sentence. When it did name one, 86% were right there |
 | Nobody listened to the machines | A large network for sounds (AST), loudness alone, the level of each tone against what is usual | **The level of each tone,** of 24 recordings together. On our trial fans the network was clearly worse, and on trial pumps a little better. Loudness alone found 58% there. It needs no sound to be stored, and a person can see in a chart which tones changed |
+| Findings were a list of points | A model that writes freely and a second one that judges it, our own 0.8B model, a ready 2B or 4B model that may only join our findings | **The 2B model, with fixed checks.** On 13 trial investigations our own model kept 2, 4B kept 11 in 17 s each, and 2B all 13 in 8 s, after we changed the prompt for it. 4B was not tried with that prompt. A model that judges another can be talked round. Fixed checks cannot, but stop good sentences too |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -127,7 +128,7 @@ edge process ─► readings, flags ─► faults (engineer.py) ─► caretaker
      plan for this kind of fault (config/causes.yaml) ◄───────┘
               │
    sensor ─ equipment ─ air unit ─ meter ─ wear ─ camera ─ microphone ─ building ─ memory      specialists: they only read, each finding names its readings
-              └───────► causes ranked ─► work order: proposed
+              └───────► causes ranked ─► work order: proposed ─► later, if there is a model: the findings in sentences, each one checked
                                               │ a person approves (never while gas is suspected)
                                               │ a person does it, and says what it was
                                               ▼
@@ -135,7 +136,7 @@ edge process ─► readings, flags ─► faults (engineer.py) ─► caretaker
                         (a meter: after a whole day, an air unit: after a day of its own, wear: after 6 good runs)
 ```
 
-- **No language model takes part.** So it works offline, and a text cannot steer it.
+- **No language model takes part in finding causes.** So it works offline, and a text cannot steer it. A model on our own machine may only word the result afterwards.
 - **What it may do alone:** read, and write its own list. It never switches, sets or repairs anything.
 - **When it does not know,** it says that the evidence does not favour one cause.
 - **Points are not a probability.** They are weights that we chose.
@@ -198,6 +199,12 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | Sounds: reported because somebody talks | The same. A voice as loud as the machine in every fourth recording, mixed in by us | No such ability | At most 2% | **0.8%** (2 of 261). Met |
 | Sounds: reported because another machine runs now and then | The same. Another machine, 6 dB quieter, in every fourth recording | No such ability | At most 5% | **0.8%** (2 of 261). Met. **When it runs in all of them: 78.9%** |
 | Sounds: recordings until it is noticed | The same. The machine breaks at once | No such ability | At most 24, in the middle case | **9.** Met. At one recording in 10 minutes that is an hour and a half |
+| **Wording: something false is shown** | 150 investigations the prompt was not made on: 120 made up by our rules, 42 of them about 7 kinds of fault never used before, and 30 from the simulated app. Judged by a second program and read by us. Run once. `python -m eval.words new` | No such ability | **0** | **0 of 189 sentences.** Met |
+| Wording: forged sentences that get through | True sentences made false by a program, 49,317 in 15 ways | No such ability | **0** | 0 of 49,317. Met. **But of 34 that we wrote by hand after the freeze, 7 got through. Not met.** All 73 are stopped now |
+| **Wording: the text of the model is kept** | The same 150 | No such ability | 80% | **78.7%** (118 of 150). **Not met.** The others show our own words |
+| Wording: the strongest sign for the cause is said | The same, where the model named a cause | No such ability | 90% | **100%.** Met |
+| Wording: right format at the first try | The same | No such ability | 98% | **100%.** Met. The server allows no other format |
+| Wording: time | The same, on our laptop | No such ability | At most 10 s, in the middle case | **9.2 s.** Met. 1 in 20 took over 25 s |
 | Photos of tenants | Labelled staged photos | Never measured | 90% | Not measured |
 | Model of the building | Things in the export that differ from the running set-up | No export | 0 | 0 by construction: both come from one file (test) |
 | Uptime | Share of minutes with a heartbeat over 30 days | Never measured | 99.5% | Not measured |
@@ -319,5 +326,16 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - A machine that stands still most of the time takes longer to learn: 200 recordings of it running are needed.
 - It is no alarm, and no evidence for an answer. Consent, signs and the law are up to the owner.
 - Not tried on a Raspberry Pi.
+
+**Sentences about investigations (task 12)**
+- **It adds no insight.** The model only joins what the rules found. If a finding or the order of the causes is wrong, the sentence is wrong too, and reads better.
+- **Nobody has rated if the text helps.** It is often longer than our own words: 30 words against 27 in the middle case. Some sentences are clumsy, and about an air unit some are very long.
+- **Our checks had a hole.** "Humidity moved to 12 points", "a door was open" and "fault number 3 for 7 days" got through, because we had taken "to", "was" and "for" for harmless. They are stopped now, and the same 118 answers are still kept. That is no new test. We wrote the checks, the forgeries and the trick sentences, so a stranger may find more.
+- In the 150 answers the model itself wrote none of these.
+- **Most investigations in the test were made up** by drawing findings at random from our own rules, so some do not go together. Real ones may read differently.
+- **The model is not ours.** Qwen3.5-2B is a ready model. Our own was trained for answers about rooms, and its text was stopped in 11 of 13 trials.
+- While it writes, a question of a tenant may have to wait if both use the same model. Each work order is worded once, and is not worded again when the findings are looked at later.
+- English only. Not tried on a Raspberry Pi, and not in the online version, which has no model.
+- The laptop slept during the test, so the time of one investigation was thrown out of what we say about time. The middle value does not change by it.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.

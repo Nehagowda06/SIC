@@ -354,6 +354,8 @@ class Store:
         rows = [dict(r) for r in self.db.execute("SELECT * FROM work_orders ORDER BY id DESC LIMIT ?", (limit,))]
         for r in rows:
             r["found"] = json.loads(r["found"]) if r["found"] else None
+            words = self.db.execute("SELECT words, provider, model FROM work_words WHERE order_id = ?", (r["id"],)).fetchone()
+            r["words"] = json.loads(words["words"]) | {"provider": words["provider"], "model": words["model"]} if words else None
             r["log"] = [dict(x) for x in self.db.execute("SELECT by_, text, ts_utc FROM work_log WHERE order_id = ? ORDER BY id", (r["id"],))]
         return rows
 
@@ -604,6 +606,20 @@ class ApiStore(Store):
                 (place, kind, level, title, where, channel_id, equipment_id, found, task, now, due_utc, now)).lastrowid
             self.db.execute("INSERT INTO work_log (order_id, by_, text, ts_utc) VALUES (?, 'app', ?, ?)", (order_id, text, now))
         return order_id
+
+    def unworded_order(self) -> dict | None:
+        """The newest order that waits for a person and that no model has put into sentences yet."""
+        row = self.db.execute("SELECT id, kind, found FROM work_orders WHERE state = 'proposed' AND found IS NOT NULL"
+                              " AND id NOT IN (SELECT order_id FROM work_words) ORDER BY id DESC LIMIT 1").fetchone()
+        return dict(row) if row else None
+
+    def add_work_words(self, order_id: int, **row) -> None:
+        columns = {"order_id": order_id, **row, "created_utc": utc_now()}
+        with self.transaction():
+            self.db.execute(f"INSERT OR IGNORE INTO work_words ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})", tuple(columns.values()))
+
+    def work_words(self, limit: int = 100) -> list[dict]:
+        return [dict(r) | {"words": json.loads(r["words"])} for r in self.db.execute("SELECT * FROM work_words ORDER BY order_id DESC LIMIT ?", (limit,))]
 
     def change_work_order(self, order_id: int, was: tuple[str, ...], by: str, text: str, **new) -> bool:
         """False when it is not in one of the states `was` any more, so two people cannot decide twice."""
