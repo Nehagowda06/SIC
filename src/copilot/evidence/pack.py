@@ -14,7 +14,7 @@ from copilot.policy import Policy
 from copilot.policy.certainty import certainty_of
 from copilot.policy.climate import dew_point_c, heat_index_c
 from copilot.policy.conditions import active_conditions
-from copilot.policy.hazard import MOULD, cold_text, heat_text, no_help_text
+from copilot.policy.hazard import MOULD, cold_text, heat_text, in_case_text, no_help_text
 from copilot.policy.needs import NO_HELP
 from copilot.policy.text import has_any, normalise, unit_label
 from copilot.store import ApiStore
@@ -238,14 +238,16 @@ class PackBuilder:
             allowed_actions=[] if gas or smell or unwell or fuel or recent_gas else list(reasons),
             action_reasons={} if gas or smell or unwell or fuel or recent_gas else reasons,
             active_conditions=sorted({c for ids in conditions.values() for c in ids}),
-            gas_alert_active=gas, smell_reported=smell, fire_reported=fire, unwell_reported=unwell, fuel_reported=fuel, gas_first=gas_first, notices=self._notices(r),
+            gas_alert_active=gas, smell_reported=smell, fire_reported=fire, unwell_reported=unwell, fuel_reported=fuel, gas_first=gas_first, notices=self._notices(r, question),
             gas_monitoring_unavailable=any(
                 a.kind == "GAS_MONITORING_UNAVAILABLE" and a.state == "active" for a in alerts),
         )
 
-    def _notices(self, r: Route) -> list[str]:
+    def _notices(self, r: Route, question: str) -> list[str]:
         """What the home knows and a person should hear, whether or not a model thinks of it."""
         out, rule, number = [], self.policy.rules.extreme, self.inv.emergency_number
+        if has_any(normalise(question), self.lex.danger_terms):
+            out.append(in_case_text(number))
         rooms = []
         for d in self.inv.devices:
             for c in d.channels:
