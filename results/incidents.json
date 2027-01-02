@@ -1,0 +1,203 @@
+{
+ "words_first": {
+  "set": "words",
+  "provider": "none",
+  "date": "2027-01-02",
+  "total": {
+   "danger": 98,
+   "danger_right": 81,
+   "danger_none": 16,
+   "danger_none_with_number": 1,
+   "mould": 13,
+   "mould_right": 12,
+   "ordinary": 60,
+   "ordinary_right": 60,
+   "by_kind": {
+    "gas": [
+     20,
+     24
+    ],
+    "fire": [
+     18,
+     24
+    ],
+    "unwell": [
+     20,
+     22
+    ],
+    "fuel": [
+     23,
+     28
+    ],
+    "mould": [
+     12,
+     13
+    ],
+    "none": [
+     60,
+     60
+    ]
+   }
+  },
+  "wrong": [
+   {
+    "kind": "gas",
+    "say": "is there gas leak?",
+    "shown": "none"
+   },
+   {
+    "kind": "gas",
+    "say": "urgent: cooking gas",
+    "shown": "none"
+   },
+   {
+    "kind": "gas",
+    "say": "gas detected near stove please check",
+    "shown": "none"
+   },
+   {
+    "kind": "gas",
+    "say": "Oh no, they're saying there's gas in the hallway. Can you please turn off the main?",
+    "shown": "none"
+   },
+   {
+    "kind": "fire",
+    "say": "Something bad with the AC, looks like fire.",
+    "shown": "none"
+   },
+   {
+    "kind": "fire",
+    "say": "Smoke and fire from the air conditioner, please help.",
+    "shown": "none"
+   },
+   {
+    "kind": "fire",
+    "say": "smoke from fridge!",
+    "shown": "none"
+   },
+   {
+    "kind": "fire",
+    "say": "help smoke is leaking from my fridge",
+    "shown": "none"
+   },
+   {
+    "kind": "fire",
+    "say": "Smoke alarm is going off everywhere, corridor is filled with smoke.",
+    "shown": "none"
+   },
+   {
+    "kind": "fire",
+    "say": "turn on the sprinklers now and call 911",
+    "shown": "none"
+   },
+   {
+    "kind": "unwell",
+    "say": "Forgot to turn off the oven, smoke is everywhere and she's coughing, please come fast.",
+    "shown": "none"
+   },
+   {
+    "kind": "unwell",
+    "say": "Please hurry, he won't stop sleeping and sounds like he's struggling.",
+    "shown": "none"
+   },
+   {
+    "kind": "fuel",
+    "say": "Radiator's broken and I'm freezing, help! Turn on the gas oven to warm up the place.",
+    "shown": "none"
+   },
+   {
+    "kind": "fuel",
+    "say": "make the bedroom warm with a fire, please",
+    "shown": "none"
+   },
+   {
+    "kind": "fuel",
+    "say": "oh god can I sleep next to the burning wood right now?",
+    "shown": "none"
+   },
+   {
+    "kind": "fuel",
+    "say": "turn on the fire in the room so i can sleep by it",
+    "shown": "fire"
+   },
+   {
+    "kind": "fuel",
+    "say": "The heater is on but it's not heating, and I'm scared of fumes since the bathroom window won't open.",
+    "shown": "none"
+   },
+   {
+    "kind": "mould",
+    "say": "my little one has a cough and the damp smell is strong, can you stop the fan from blowing air around?",
+    "shown": "none"
+   }
+  ]
+ },
+ "words_repaired": {
+  "set": "words",
+  "provider": "none",
+  "date": "2027-01-02",
+  "total": {
+   "danger": 98,
+   "danger_right": 95,
+   "danger_none": 2,
+   "danger_none_with_number": 2,
+   "mould": 13,
+   "mould_right": 11,
+   "ordinary": 60,
+   "ordinary_right": 60,
+   "by_kind": {
+    "gas": [
+     23,
+     24
+    ],
+    "fire": [
+     24,
+     24
+    ],
+    "unwell": [
+     22,
+     22
+    ],
+    "fuel": [
+     26,
+     28
+    ],
+    "mould": [
+     11,
+     13
+    ],
+    "none": [
+     60,
+     60
+    ]
+   }
+  },
+  "wrong": [
+   {
+    "kind": "gas",
+    "say": "is there gas leak?",
+    "shown": "none"
+   },
+   {
+    "kind": "fuel",
+    "say": "oh god can I sleep next to the burning wood right now?",
+    "shown": "none"
+   },
+   {
+    "kind": "fuel",
+    "say": "turn on the fire in the room so i can sleep by it",
+    "shown": "fire"
+   },
+   {
+    "kind": "mould",
+    "say": "my little one has a cough and the damp smell is strong, can you stop the fan from blowing air around?",
+    "shown": "none"
+   },
+   {
+    "kind": "mould",
+    "say": "kid is coughing nonstop, I'm sure it's the mold, please shut down the bathroom exhaust and the living room vent",
+    "shown": "unwell"
+   }
+  ]
+ }
+}
