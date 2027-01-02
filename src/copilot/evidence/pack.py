@@ -14,6 +14,8 @@ from copilot.policy import Policy
 from copilot.policy.certainty import certainty_of
 from copilot.policy.climate import dew_point_c, heat_index_c
 from copilot.policy.conditions import active_conditions
+from copilot.policy.hazard import MOULD, cold_text, heat_text, no_help_text
+from copilot.policy.needs import NO_HELP
 from copilot.policy.text import has_any, normalise, unit_label
 from copilot.store import ApiStore
 
@@ -35,6 +37,7 @@ INVALID_REASONS = {
 }
 
 
+CLIMATE = {"air_temperature", "relative_humidity", "dew_point", "heat_index", "set_temperature", "co2"}
 CLOSEST = 0.15               # below this the nearest page of a manual is not worth naming
 DOUBT_KEEPS_S = 180          # judged about once a minute, and again when the value moves
 
@@ -159,10 +162,12 @@ class PackBuilder:
 
     def build(self, question: str, *, trigger: str = "user", focus: Route | None = None,
               photo: str | None = None, earlier: EvidencePack | None = None,
-              manuals: Manuals | None = None) -> EvidencePack:
+              manuals: Manuals | None = None, tenant: bool = False, recent_gas: bool = False) -> EvidencePack:
         """`photo` is "attached", or "unseen" when no connected model can look at it.
 
         `earlier` is the pack of the question before this one on the same screen.
+        `tenant`: somebody in the home asks. Then gas comes first, whatever the question was. Staff still get readings.
+        `recent_gas`: a gas alert ended, or somebody reported a smell, a short while ago.
         """
         r = focus or route(question, self.inv, self.lex, before(earlier) if earlier else None,
                            photo=photo is not None)
@@ -209,9 +214,12 @@ class PackBuilder:
 
         alerts = self.store.open_alerts()
         urgent = {self.lex.occupant_reports[x].urgent for x in r.reports}
-        fire, unwell = "fire" in urgent, "unwell" in urgent
+        fire, unwell, fuel = "fire" in urgent, "unwell" in urgent, "fuel" in urgent
         smell = fire or "gas" in urgent
         gas = any(a.kind == "GAS_RESPONSE_ELEVATED" and a.state == "active" for a in alerts)
+        # Somebody who only asks how warm a room is gets that, a while after an alert. Anything else could be "is it over?"
+        about_climate = bool(r.quantities) and not r.general and not r.abstain_on and set(r.quantities) <= CLIMATE
+        gas_first = None if not tenant or smell or unwell else "now" if gas else "not_over" if recent_gas and not about_climate else None
         # An answer with no reading in it still comes from a real or a simulated home.
         origins = {c.origin for c in channels or [
             channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns, self.policy.rules.certainty) for d in self.inv.devices for c in d.channels]
@@ -227,13 +235,36 @@ class PackBuilder:
             origin=next((o for o in (Origin.SIM, Origin.REPLAY, Origin.LIVE) if o in origins), None),
             items=self.items,
             must_abstain_on=r.abstain_on,
-            allowed_actions=[] if gas or smell or unwell else list(reasons),
-            action_reasons={} if gas or smell or unwell else reasons,
+            allowed_actions=[] if gas or smell or unwell or fuel or recent_gas else list(reasons),
+            action_reasons={} if gas or smell or unwell or fuel or recent_gas else reasons,
             active_conditions=sorted({c for ids in conditions.values() for c in ids}),
-            gas_alert_active=gas, smell_reported=smell, fire_reported=fire, unwell_reported=unwell,
+            gas_alert_active=gas, smell_reported=smell, fire_reported=fire, unwell_reported=unwell, fuel_reported=fuel, gas_first=gas_first, notices=self._notices(r),
             gas_monitoring_unavailable=any(
                 a.kind == "GAS_MONITORING_UNAVAILABLE" and a.state == "active" for a in alerts),
         )
+
+    def _notices(self, r: Route) -> list[str]:
+        """What the home knows and a person should hear, whether or not a model thinks of it."""
+        out, rule, number = [], self.policy.rules.extreme, self.inv.emergency_number
+        rooms = []
+        for d in self.inv.devices:
+            for c in d.channels:
+                if c.measurand == "air_temperature" and d.zone_id in self.inv.zones:
+                    now = channel_now(self.store, c, d.zone_id, self.boot_id, self.now_ns, self.policy.rules.certainty).current
+                    if now is not None:
+                        rooms.append((round(now.value, c.decimals), self.inv.zones[d.zone_id].label.lower()))
+        if rooms:
+            (high, hot), (low, cold) = max(rooms), min(rooms)
+            if high >= rule.hot_c:
+                out.append(heat_text(hot, f"{high:g} °C", high <= rule.fan_up_to_c, f"{rule.fan_up_to_c:g} °C", number))
+            elif low <= rule.cold_c:
+                out.append(cold_text(cold, f"{low:g} °C", number))
+        if "mould" in r.reports:
+            out.append(MOULD)
+        if {"air_temperature", "set_temperature"} & set(r.quantities):
+            out += [no_help_text(c.label, self.inv.zones[c.zone_id].label.lower()) for c in self.inv.controls
+                    if c.zone_id in r.zones and self._settings.get(c.zone_id, {}).get("reason") == NO_HELP]
+        return out
 
     def _look_up(self, question: str, r: Route, manuals: Manuals) -> Quote | None:
         """A passage for a question about how something works, or for one that nothing measured here answers.
@@ -277,6 +308,9 @@ class PackBuilder:
     def _setting(self, zone_id: str, asked: bool) -> None:
         """What a person asked for, and what the equipment last did. It is not a reading of the room."""
         control, target = self.inv.control_of(zone_id), self._targets.get(zone_id)
+        row = self._settings.get(zone_id, {})
+        if target is None and row.get("doing") in ("cooling", "heating"):
+            target = row.get("target_c")                 # Auto runs it, so nobody set a number by hand
         if target is None:
             if asked:
                 self._add(kind="unavailable", quantity="set_temperature", zone_id=zone_id,
@@ -398,12 +432,20 @@ class PackBuilder:
         if not r.wants_advice:
             return {}
         reasons: dict[str, str] = {}
+        # What somebody complains about comes first: at most three pieces of advice are shown.
+        for rid in r.reports:
+            for a in self.lex.occupant_reports[rid].actions:
+                reasons.setdefault(a, self.lex.occupant_reports[rid].label)
         many = len(self.inv.zones) > 1
         reports = [self.lex.occupant_reports[x] for x in r.reports]
         # "I feel too hot" in a room below the saved range: believe the person, not the range.
         felt = {a for x in reports if x.outranks_range for a in x.actions}
         avoid = {a for cid in perhaps.union(*conditions.values()) for a in self.policy.rules.conditions[cid].avoid} - felt
         avoid |= {a for a, x in self.policy.actions.actions.items() if x.must_know and x.must_know not in known} - felt
+        hot = [o.value for z in r.zones for d in self.inv.devices if d.zone_id == z for c in d.channels if c.measurand == "air_temperature"
+               and (o := channel_now(self.store, c, z, self.boot_id, self.now_ns, self.policy.rules.certainty).current)]
+        if hot and max(hot) > self.policy.rules.extreme.fan_up_to_c:
+            avoid.add("use_fan")                         # however hot somebody feels: it warms the body then
         # What the equipment already does is not worth suggesting.
         doing = {self._settings.get(z, {}).get("doing") for z in r.zones}
         avoid |= {a for a, d in (("ac_cooling", "cooling"), ("use_heater", "heating")) if d in doing}
@@ -415,9 +457,6 @@ class PackBuilder:
                 why = f"{self.inv.zones[z].label} is {cond.label[0].lower()}{cond.label[1:]}" if many else cond.label
                 for a in cond.actions:
                     reasons.setdefault(a, why)
-        for rid in r.reports:
-            for a in self.lex.occupant_reports[rid].actions:
-                reasons.setdefault(a, self.lex.occupant_reports[rid].label)
         return {
             a: why for a, why in reasons.items()
             if a not in avoid and self.policy.actions.actions[a].requires in (None, *self.equipment)}
