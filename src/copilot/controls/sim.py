@@ -2,11 +2,21 @@
 
 options:
   degc_per_min: 1.5     faster than a real one, so a person can watch it work
+  past_starts: config/recordings/starts-office.csv     a recording of earlier runs, for the page Equipment (api/wear.py)
+  note: What the screens say about that recording
 """
 
 from __future__ import annotations
 
+import csv
+
 from copilot.contracts import ControlConfig
+
+
+def recorded_starts(path: str) -> list[tuple[int, float, float]]:
+    """(days ago, temperature at the start, how far the room moved), oldest first."""
+    with open(path, encoding="utf-8", newline="") as f:
+        return [(int(r["days_ago"]), float(r["start_c"]), float(r["moved_c"])) for r in csv.DictReader(f)]
 
 
 class Driver:

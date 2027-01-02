@@ -20,7 +20,7 @@ from copilot.sensors import registry
 from copilot.sensors.network import what_it_said
 from copilot.store import ApiStore
 
-from . import air_units, meters
+from . import air_units, meters, wear
 from .building import Building, Home
 from .service import Edge
 from .twin import beside, elsewhere
@@ -31,6 +31,7 @@ JUMPS = 5
 STEADY_READS = 10               # so many good readings in a row before it stopped
 MOVED_C, HARDLY_C = 0.6, 0.3    # a room moved, a room hardly moved
 AIR_POINTS = 5.0                # humidity that only outside air or water moves this fast
+START_C = 1.0                   # runs begin in a clearly warmer or colder room than they used to
 LIKELY, LEAD = 3, 2
 TOLD = {"fault": "told_fault", "by_hand": "told_by_hand", "setup": "told_setup"}
 
@@ -238,6 +239,28 @@ def _power(case: Case, say: Callable) -> None:
         say("power_day_too" if more else "power_only", kwh=f"{rest:.0f}", **here)
 
 
+def _wear(case: Case, say: Callable) -> None:
+    """Weaker than it was: at once or little by little, from a hotter room, and only this one?"""
+    control = next((c for c in case.e.inventory.controls if c.control_id == case.fault["equipment_id"]), None)
+    hit = next(((doing, w) for c, doing, w in wear.weaker(case.service, case.s, case.e.inventory) if c is control), None)
+    if hit is None:
+        return
+    doing, w = hit
+    if wear.recorded(control):
+        say("strength_recorded")
+    if w.before_lost is not None:
+        say("weaker_at_once" if w.before_lost < 0.1 else "weaker_slowly", now=f"{100 * w.lost:.0f}", before=f"{max(0.0, 100 * w.before_lost):.0f}")
+    apart = w.now_start_c - w.usual_start_c if doing == "cooling" else w.usual_start_c - w.now_start_c
+    if apart >= START_C:
+        say("starts_harder", now=f"{w.now_start_c:.1f}", usual=f"{w.usual_start_c:.1f}")
+    elif apart <= -START_C:
+        say("starts_easier", now=f"{w.now_start_c:.1f}", usual=f"{w.usual_start_c:.1f}")
+    others = wear.others(case.building, case.service, control.control_id, doing)
+    if others:
+        weaker = [name for name, x in others if x.lost >= case.service.policy.rules.wear.weaker / 2]
+        say("weaker_too", names=", ".join(weaker)) if 2 * len(weaker) >= len(others) else say("others_strong")
+
+
 def _building(case: Case, say: Callable) -> None:
     kind = case.fault["kind"]
     same = [h for h, faults in case.others.items() if any(f["kind"] == kind for f in faults)]
@@ -262,7 +285,7 @@ def _memory(case: Case, say: Callable) -> None:
         say("comes_back", n=case.count)
 
 
-SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "air": _air_unit, "power": _power, "building": _building, "memory": _memory}
+SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "air": _air_unit, "power": _power, "wear": _wear, "building": _building, "memory": _memory}
 
 
 # ----------------------------------------------------------------- coordinator
@@ -277,7 +300,7 @@ def investigate(case: Case) -> Investigation | None:
         row = case.s.edge_status()
         case.e = case.service.edge(case.s) if row is not None else None
         for name in plan.ask:
-            if case.e is None and name in ("sensor", "equipment", "air", "power"):
+            if case.e is None and name in ("sensor", "equipment", "air", "power", "wear"):
                 continue
 
             def say(sign: str, *, channel_id: str | None = None, readings=None, by=name, **seen) -> None:

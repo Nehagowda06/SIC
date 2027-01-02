@@ -18,8 +18,8 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 6 | Voice questions, understood on our own machine | 1, 6 | **Done 2026-12-31.** 2 of 4 goals met on speakers never heard. 11.9% wrong words near the microphone, and the goal was 10%. No real person has asked our questions yet |
 | 7 | Floor plan and IFC import into the building model | 1, 9 | **Done 2026-12-31.** Building models: both goals met on models never seen, but 1 of 14 could not be read. Pictures: 61.1% of the rooms found, and the goal was 95% |
 | 8 | BACnet and Modbus sensors, reading only | 2 | **Done 2026-12-31.** All goals met, on public recordings of real devices and on practice devices that others programmed. **No real device has been connected** |
-| 9 | Condition of equipment over time: a warning before it fails | 4 | Next. Remaining life stays out until we have failure data |
-| 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | Open. Needs a camera and people's consent |
+| 9 | Condition of equipment over time: a warning before it fails | 4 | **Done 2026-12-31.** It warns early enough, but **too often without a reason: that goal was not met.** The wear in the test was added by us. Remaining life stays out until we have failure data |
+| 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | Next. Needs a camera and people's consent |
 | 11 | Machine sounds: does this fan sound different? | 1, 4 | Open. Needs a microphone |
 | 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | Open |
 | 13 | Control that plans ahead (MPC), in a simulator only | 5, 7 | Open |
@@ -27,17 +27,17 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (27 after task 8). The table is kept up to date after each task.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (28 after task 9). The table is kept up to date after each task.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
 | 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents, and spoken questions in English | Other languages, sounds that are not speech, live video, pictures and scans in documents |
 | 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is. **New:** readers for BACnet and Modbus, so controllers and meters of a building can be sensors. They cannot command anything | A real device connected. Occupancy. A whole building management system: we read single points that a person listed |
-| 3 | Fault detection | Partly | 20 kinds of fault. **New:** 15 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a real air unit on the new readers |
-| 4 | Predictive maintenance | Missing | **New:** work orders with a level and a date | Predictions and remaining life |
+| 3 | Fault detection | Partly | 21 kinds of fault. **New:** 16 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a real air unit on the new readers |
+| 4 | Predictive maintenance | Partly | **New:** work orders with a level and a date. A warning when equipment changes its room less than it used to | Fewer false warnings, a test on real failures, remaining life. Fans and central units are not watched for wear |
 | 5 | Energy optimisation | Partly | Auto stops equipment in the middle of the saved range. Run times are counted. **New:** hourly use from a meter, a forecast of the next 24 hours with a range, and loads that never go off | A real meter on the new Modbus reader, weather, use of each device, prices, lower peaks, measured savings. The forecast steers nothing |
 | 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists. **New:** asking by voice | Patterns over weeks |
-| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with six specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
+| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with seven specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
 | 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes | Security events, cameras. Not a certified alarm |
 | 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick, and import of building models (IFC) and pictures of floor plans, with sizes, equipment and neighbours | A plan of our own building. Several files for one building. Using neighbours to find causes |
 | 10 | Building memory | Partly | A week of room history, service log. **New:** every repair with its cause and whether it helped, and manuals with their pages | History over years |
@@ -78,6 +78,9 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (used) | 2025 | An open English speech model of NVIDIA, CC BY 4.0, and an engine that runs it without internet | English only. It may have seen public recordings in training | Task 6 |
 | [Remaining life of building assets](https://papers.phmsociety.org/index.php/phme/article/download/4993/2831) **S** | 2025 | Fan coils with little failure history: running data alone did not show the wear | One pilot building | Why we do not promise remaining life |
 | [Brick 1.4.4](https://github.com/BrickSchema/Brick) (file read) | 2025 | The open vocabulary for sensors, equipment and places | No class for a dehumidifier or a fresh air fan. 1.5.0 is out since October 2026, and we have not checked it | Used in task 2 |
+| [CU-BEMS](https://www.nature.com/articles/s41597-020-00582-3) **S** (data used) | Jun 2020 | Power of each air conditioner and the temperature of the rooms in an office in Bangkok, every minute for 18 months, 7 floors | No failures are noted. Many temperatures are missing. The file of floor 6 ends in October 2019. Licence CC BY 4.0 by the record at VTechWorks | Task 9: floors 1 to 3 to write with, 4 to 7 sealed |
+| [Field study of refrigerant loss, ORNL](https://www.osti.gov/servlets/purl/2352250) **S** | 2024 | Too little refrigerant was hard to see from the room temperature alone. Run time rose | Homes in the US | Why we say "weaker" and never name the refrigerant for sure |
+| [Finding faults with a thermostat, DOE project](https://www.energy.gov/sites/default/files/2024-11/bto-peer-2024-12275-developing-and-deploying-cost-effective-residential-afdd-im.pdf) **S** | 2024 | Thermostat and meter saw faults from about 30% severity | Slides of a project | Our warning begins at 25% |
 | [Security of building protocols](https://par.nsf.gov/servlets/purl/10639844) **S** | not checked | Survey of 7 protocols. Plain BACnet/IP and Modbus accept commands from anyone who reaches them | | Task 8 only reads |
 | [Modbus application protocol V1.1b3](https://modbus.org/modbus-specifications) **S** | 2012 | The four commands that read, and what a device says when it refuses | Names no units, and has no passwords | Task 8 |
 | BACnet status flags: ASHRAE interpretation IC 135-2012-5 and [OPC 30030](https://reference.opcfoundation.org/specs/OPC-30030/10.3.7) **S** | 2012 and later | A controller marks a point as faulty, overridden by hand or out of service. Its number then does not come from the sensor | | Task 8: such a number is never a reading |
@@ -100,6 +103,7 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | Nobody could ask by voice | The browser's own speech service (sends the sound to a company), a hosted model, an open model on our machine | **An open model on our machine.** We tried 8 on the same recordings. Parakeet 0.6B had the fewest wrong words near the microphone: 12.8%, against 15.2% for Whisper `small.en`, which also took about six times as long |
 | No real plans | A trained network for floor plans, a language model that looks at the picture, plain rules plus a person | **Plain rules plus a person.** The public plans may not be used to train a product. The app finding rooms alone got at most 32.8% of them on our trial plans, and one tap in each room 65.9%. For IFC we use an open library, and read rooms from their geometry |
 | Sensors of the building could not be read | A ready library, a gateway product, two small readers of our own | **Two readers of our own that hold no command that writes.** A library can write too, so one wrong line could switch real equipment. Our files name the six commands that read, and a test watches what is sent. The libraries play the devices in our tests, so others check our reading |
+| Nothing noticed slow wear | A trained model for remaining life, run time a day, how fast the room changes in a run | **How far the room moves in the first half hour,** against the first 40 good runs of the same unit. There are no failures to train on, run time follows the weather, and this needs nothing but the thermometer |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -109,13 +113,13 @@ edge process ─► readings, flags ─► faults (engineer.py) ─► caretaker
                                                               │ lasted for two looks?
      plan for this kind of fault (config/causes.yaml) ◄───────┘
               │
-   sensor ─ equipment ─ air unit ─ meter ─ building ─ memory      specialists: they only read, each finding names its readings
+   sensor ─ equipment ─ air unit ─ meter ─ wear ─ building ─ memory      specialists: they only read, each finding names its readings
               └───────► causes ranked ─► work order: proposed
                                               │ a person approves (never while gas is suspected)
                                               │ a person does it, and says what it was
                                               ▼
                         the app looks again after 5 minutes: fixed, or still there ─► memory
-                        (a meter: after a whole day, an air unit: after a day of its own)
+                        (a meter: after a whole day, an air unit: after a day of its own, wear: after 6 good runs)
 ```
 
 - **No language model takes part.** So it works offline, and a text cannot steer it.
@@ -146,6 +150,9 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | The day's total is inside the range that we show | The same forecasts. The range should hold 8 days in 10 | No such ability | 75 to 85% | **80.0%** homes, **78.3%** groups. Met |
 | **Waste found:** a load of 100 W that never goes off | Added in software to 690 of those homes | The plain alarm (three days above 1.5 times the usual use) found 22.7%, with 2.45 alarms a year | 80%, with at most 1 alarm for each home and year when nothing was added | **82.9%, with 0.98 alarms a year.** Met, but only just. 50 W: 32.3%. 200 W: 93.2%. It takes 3 days |
 | Energy saved | Same weeks with and without, corrected for weather | No meter | 10%, below the 13 to 16% of careful field tests | Not measured |
+| **Wear: warned before half of the strength is gone** | 16 office rooms on 4 floors never opened before, run once. We made the room move less and less over 60, 120 or 240 days, in software: 1,180 cases with at least 6 good runs on the way. `python -m eval.wear new` | The alarm the app had: 2.1% | 80% | **85.9%.** Met. The middle warning came at 37% lost. In all 1,725 cases, also those in which the thermometer was silent for months: 58.8% |
+| **Wear: warnings when nothing was added** | The same rooms, 3,255 days with a good run, counted as years of 365 such days | One weak run as a warning: 12.67 a year and room. The old alarm: 0.11 | At most 0.5 a year and room | **2.13. Not met.** 19 warnings, all in 6 of the 16 rooms. On the trial floors it was 0.31 |
+| Wear: rooms that can be judged | The same rooms | No such ability | 80% | **100%** (16 of 16). Met. On the trial floors 6 of 7 |
 | Remaining life | Error in days | No failure data | None set. A target without data would be made up | Not measured |
 | **Spoken questions:** wrong words, near the microphone | 1,000 commands to a home assistant, 60 people that nothing was chosen on, run once. `python -m eval.voice new` | No such ability | 10% | **11.9%** (95% interval 10.3 to 13.9). **Not met** |
 | Spoken questions: wrong words, across the room | 1,000 more, microphone far away | No such ability | None | 22.8% |
@@ -250,5 +257,19 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - The way through a BACnet router was checked message by message, and not with a router. Serial lines were tested through a network, and not on a cable. Nothing was tried on a Raspberry Pi.
 - A practice device must run on the same machine. If somebody runs one on another computer and lists it as real, the app cannot know.
 - After the test we only changed the words for four network errors.
+
+**Condition of equipment (task 9)**
+- **Too many false warnings.** With nothing added, a room gets about two a year, and some rooms five or six. We do not know why. Nobody noted what happened in those rooms, so some may be real. We kept the rules as they were, because these floors have been seen now.
+- **No real failure was in the data.** We added the wear ourselves, as a steady loss. Real equipment may also fail at once, and then there is no warning.
+- **No remaining life.** The app says that something is weaker, not how long it will last.
+- It cannot tell a dirty filter from lost refrigerant, a changed room or a wrong thermometer. It names the causes in an order, and often calls them only "possible". That order was not measured.
+- Only runs of half an hour after an hour of rest count. Equipment that runs all day, or reaches its goal sooner, is never judged. The simulated air conditioners of our homes are too fast for it, so their pages stay on "Learning".
+- It needs 40 good runs on at least 10 days first. Equipment that is weak from the first day looks usual.
+- With a thermometer in whole degrees, like our DHT11, a room that usually moves less than 4 °C in half an hour cannot be judged.
+- The app takes a run from the log of its own edge process. In the test it came from the power of the equipment. That difference was not measured.
+- Heating was tested only with made-up readings.
+- The example (`config/homes.wear.yaml`) is a recording with wear that we added. After a repair it stays on "being checked", because a recording gets no new runs.
+- After the rules were frozen (commit eabebc9) we changed only how the test reads one file that ends in the middle of a row.
+- A declined work order now stays away for as long as its level gives for the work, 7 days for this one. Before, it came back within a minute.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.

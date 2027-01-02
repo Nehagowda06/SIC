@@ -19,6 +19,20 @@ certainty:
   keep_until: 0.9    # and goes on below this one while the room follows: a sensor that reacts to the cooling works
   wide: 2.5          # also "fairly sure" when the range is this many times wider than the datasheet's own
 
+# Is equipment getting weaker? How far a room moves in the first half hour of a run is compared with the first good starts
+# (quality/wear.py). Chosen on three floors of an office building in Bangkok, tested on four others (python -m eval.wear).
+wear:
+  rest_min: 60         # it must have rested so long before a run that counts
+  run_min: 30          # and then run so long without a break
+  around_min: 5        # readings of so many minutes make one temperature
+  learn_starts: 40     # good starts that say what is usual...
+  learn_days: 10       # ...and lie at least this many days apart
+  recent_starts: 6     # the middle one of these says how strong it is now
+  recent_days: 30      # older ones say nothing about now
+  weaker: 0.25         # warn from this share of the usual strength lost
+  least_c: 0.5         # a room that usually moves less than this cannot be judged
+  most_spread: 0.3     # nor one where the good starts differ this much
+
 conditions:
   too_warm:
     label: Warmer than your preferred range

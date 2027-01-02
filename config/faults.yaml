@@ -116,6 +116,12 @@ model_failing:
   means: Tenants get the built-in answers instead. The gas alarm does not need a model.
   causes: [The model server is not running, The device has too little memory or is too slow]
   steps: ["Open an answer on the page AI and read what went wrong", Start llama-server again]
+equipment_weaker:
+  level: 3
+  title: Equipment is getting weaker
+  means: It still works, but in the first half hour of a run it changes the room clearly less than it used to. It is better to look now than when it fails. Nobody can say from this how long it will last.
+  causes: [A dirty filter or blocked outdoor unit, Too little refrigerant or a worn part, The room is used differently, Hotter or colder weather]
+  steps: [Clean the filter and look at the outdoor unit, Ask what changed in the room, Compare with the other rooms on this page, Call the service if it stays weak]
 power_stays_on:
   level: 3
   title: Something uses electricity all the time

@@ -108,6 +108,23 @@ async function serviceBox(s, done) {
 /* ---------------------------------------------------------------- equipment */
 const DOING = { cooling: ["Cooling", "blue"], heating: ["Heating", "warm"], on: ["On", "blue"], idle: ["Resting", ""], off: ["Off", ""], held: ["Held", "warm"], failed: ["Does not answer", "gas"], changing: ["Changing", ""], unknown: ["Not known", "unknown"] };
 const degrees = (x) => (x === null || x === undefined ? "" : `${Number(x).toFixed(1)} °C`);
+// How far the room moves in the first half hour of a run, against the first good runs that we know.
+const STRENGTH = { quiet: ["", "unknown", "No runs to go by lately"], unfit: ["", "unknown", "Cannot be judged in this room"], same: ["check", "right", "No loss seen"] };
+function strengthNow(x, needs) {
+  if (x.state === "weaker") return ["warning", "warm", `${Math.round(100 * x.lost)}% weaker`];
+  return x.state === "learning" ? ["", "unknown", `Learning, ${x.learned} of ${needs} starts`] : STRENGTH[x.state];
+}
+function strength(s) {
+  if (!s) return "";
+  const list = s.states.length ? s.states : [{ state: "learning", learned: 0 }];
+  return list.map((x) => { const [mark, kind, text] = strengthNow(x, s.needs); return h("span", { class: "how" }, sign(mark, kind), h("span", {}, list.length > 1 ? `${DOING[x.doing][0]}: ${text}` : text, s.note && h("small", {}, "From a recording"))); });
+}
+const month = (m) => new Date(`${m}-15T12:00`).toLocaleDateString([], { month: "long", year: "numeric" });
+const strengthBox = (s) => [h("h3", {}, "Is it getting weaker?"),
+  h("p", {}, `A run counts when the equipment had rested for an hour and then ran for half an hour. The first ${s.needs} such runs say what is usual. Six newer ones are compared with them. This cannot tell how long it will still work.`),
+  s.note && h("p", { class: "quiet" }, s.note),
+  s.months.length ? h("div", { class: "scroll" }, h("table", { class: "points" }, h("thead", {}, h("tr", {}, ["Month", "What", "Runs that count", "Room moved in half an hour"].map((t) => h("th", { scope: "col" }, t)))),
+    h("tbody", {}, s.months.toReversed().map((m) => h("tr", {}, h("td", {}, month(m.month)), h("td", {}, DOING[m.doing][0]), h("td", { class: "number" }, String(m.starts)), h("td", { class: "number" }, degrees(m.moved_c))))))) : h("p", { class: "quiet" }, "No run counted so far.")];
 async function loadEquipment() {
   const [homes, central, power] = await Promise.all([api("api/building/equipment"), api("api/building/air-units"), api("api/building/electricity")]);
   drawMeters(power.flatMap((x) => (x.meters ?? []).map((m) => ({ ...m, home: x.home }))));
@@ -117,11 +134,11 @@ async function loadEquipment() {
   put($("equipment-now"), sign("air", bad.length ? "warm" : "blue"), h("h2", {}, bad.length ? `${plural(bad.length, "unit")} with a problem` : `${busy} of ${plural(all.length, "unit")} running`),
     h("p", { class: "quiet" }, "The edge process switches these, for what a person set or for Auto. Nothing can be switched from this page."),
     h("button", { type: "button", class: "pill solid", onclick: () => loadEquipment().catch(fail) }, "Check again"));
-  put($("equipment-list"), all.length ? table(["Home", "Equipment", "Now", "Set to", "Room", "Ran, last 24 h", "Starts", "Set by", ""], all.map((q) => h("tr", {}, h("th", { scope: "row" }, homeLink(q, "trends")),
+  put($("equipment-list"), all.length ? table(["Home", "Equipment", "Now", "Set to", "Room", "Ran, last 24 h", "Starts", "Strength", "Set by", ""], all.map((q) => h("tr", {}, h("th", { scope: "row" }, homeLink(q, "trends")),
     h("td", {}, h("b", {}, first(q.label)), h("small", {}, `${q.zone_label}. ${q.driver.startsWith("sim") ? "Simulated" : q.driver}`)),
     h("td", {}, h("span", { class: "how" }, sign(q.doing === "failed" ? "close" : "power", DOING[q.doing][1]), h("span", {}, DOING[q.doing][0], h("small", {}, q.reason ?? "")))),
     h("td", { class: "number" }, q.limits ? (q.target === null ? "Off" : degrees(q.target)) : ""), h("td", { class: "number" }, q.limits ? degrees(q.temp) || "Not known" : ""),
-    h("td", { class: "number" }, q.ran_s ? time(q.ran_s) : "Not at all", h("small", {}, q.ran_s > 860 ? share(q.ran_s / 86400) : "")), h("td", { class: "number" }, String(q.starts)), h("td", {}, q.auto ? "Auto" : "By hand"),
+    h("td", { class: "number" }, q.ran_s ? time(q.ran_s) : "Not at all", h("small", {}, q.ran_s > 860 ? share(q.ran_s / 86400) : "")), h("td", { class: "number" }, String(q.starts)), h("td", {}, strength(q.strength)), h("td", {}, q.auto ? "Auto" : "By hand"),
     h("td", {}, h("button", { type: "button", class: "pill", onclick: () => equipmentBox(q) }, "History"))))) : h("p", { class: "card quiet" }, "No home has equipment that can be set from here."));
 }
 function drawMeters(meters) {
@@ -144,7 +161,7 @@ function drawAirUnits(units) {
 }
 const equipmentBox = (q) => popup(`${q.home}, ${q.zone_label.toLowerCase()}: ${q.label}`, h("div", { class: "column" },
   facts([["Driver", q.driver], ["Wiring", Object.entries(q.wiring).map(([k, v]) => `${k} ${v}`).join(", ") || "None, simulated"], ...(q.limits ? [["Can be set", `${q.limits[0]} to ${q.limits[1]} °C`], ["Rest between starts", time(q.rest_s)], ["Must help within", time(q.helps_within_s)]] : [])]),
-  h("h3", {}, "What it did, newest first"), q.log.length ? h("div", { class: "scroll" }, h("table", { class: "points" }, h("thead", {}, h("tr", {}, ["When", "What", "Set to", "Room", "Why"].map((t) => h("th", { scope: "col" }, t)))),
+  q.strength && strengthBox(q.strength), h("h3", {}, "What it did, newest first"), q.log.length ? h("div", { class: "scroll" }, h("table", { class: "points" }, h("thead", {}, h("tr", {}, ["When", "What", "Set to", "Room", "Why"].map((t) => h("th", { scope: "col" }, t)))),
     h("tbody", {}, q.log.map((r) => h("tr", {}, h("td", {}, when(r.ts_utc)), h("td", {}, DOING[r.doing][0]), h("td", { class: "number" }, degrees(r.target_c)), h("td", { class: "number" }, degrees(r.temp_c)), h("td", {}, r.reason ?? (r.target_c == null ? "Switched by hand" : "Keeps the temperature that was set by hand"))))))) : h("p", { class: "quiet" }, "Nothing in the last day.")), { wide: true });
 
 /* ---------------------------------------------------------------- AI */

@@ -108,11 +108,11 @@ class Store:
             "SELECT * FROM observations WHERE channel_id = ? AND boot_id = ?"
             " ORDER BY mono_ns DESC, id DESC LIMIT ?", (channel_id, boot_id, limit)))
 
-    def window(self, channel_id: str, boot_id: str, since_ns: int, origin: Origin) -> list[Observation]:
-        """Oldest first. Never mixes origins, so simulated rows cannot reach a live trend."""
+    def window(self, channel_id: str, boot_id: str, since_ns: int, origin: Origin, until_ns: int | None = None) -> list[Observation]:
+        """Oldest first, `until_ns` itself left out. Never mixes origins, so simulated rows cannot reach a live trend."""
         return self._observations(self.db.execute(
             "SELECT * FROM observations WHERE channel_id = ? AND boot_id = ? AND mono_ns >= ?"
-            " AND origin = ? ORDER BY mono_ns, id", (channel_id, boot_id, since_ns, origin.value)))
+            " AND origin = ? AND mono_ns < ? ORDER BY mono_ns, id", (channel_id, boot_id, since_ns, origin.value, 2**63 - 1 if until_ns is None else until_ns)))
 
     def reading_at(self, channel_id: str, boot_id: str, at_ns: int) -> Observation | None:
         """The last reading that was not a failure, up to a moment."""
@@ -122,6 +122,10 @@ class Store:
 
     def meter_hours(self, channel_id: str, since_utc: str) -> dict[str, float]:
         return dict(self.db.execute("SELECT hour_utc, kwh FROM meter_hours WHERE channel_id = ? AND hour_utc >= ?", (channel_id, since_utc)).fetchall())
+
+    def equipment_starts(self, control_id: str) -> list[dict]:
+        """Oldest first."""
+        return [dict(r) for r in self.db.execute("SELECT * FROM equipment_starts WHERE control_id = ? ORDER BY day, run", (control_id,))]
 
     def by_id_range(self, channel_id: str, first: int, last: int, limit: int = 200) -> list[Observation]:
         """Rows behind a piece of evidence, newest first."""
@@ -615,6 +619,11 @@ class ApiStore(Store):
     def add_meter_hours(self, rows: list[tuple]) -> None:
         with self.transaction():
             self.db.executemany("INSERT OR IGNORE INTO meter_hours (channel_id, hour_utc, kwh, origin) VALUES (?, ?, ?, ?)", rows)
+
+    def add_equipment_starts(self, rows: list[tuple]) -> None:
+        with self.transaction():
+            self.db.executemany("INSERT OR IGNORE INTO equipment_starts (control_id, run, doing, day, start_c, moved_c, origin)"
+                                " VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
 
     def start_tenancy(self) -> list[str]:
         """Remove everything personal the last tenant left. Returns the photo files to delete.

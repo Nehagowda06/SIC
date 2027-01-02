@@ -301,6 +301,17 @@ CREATE TABLE IF NOT EXISTS meter_hours (       -- written by the api process: wh
     PRIMARY KEY (channel_id, hour_utc)
 ) WITHOUT ROWID;
 
+CREATE TABLE IF NOT EXISTS equipment_starts (  -- written by the api process: how far a room moved in the first half hour of a run
+    control_id TEXT NOT NULL,
+    run        INTEGER NOT NULL,               -- the row of climate_log with which it began. Below 0: from a recording
+    doing      TEXT NOT NULL,                  -- cooling or heating
+    day        TEXT NOT NULL,                  -- only the date, so that the list does not say when people are at home
+    start_c    REAL NOT NULL,
+    moved_c    REAL NOT NULL,                  -- above 0: the right way
+    origin     TEXT NOT NULL,
+    PRIMARY KEY (control_id, run)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS work_orders (       -- written by the api process: what the app found out, and what people decided
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     place        TEXT NOT NULL,                -- fault kind and the sensor or equipment, so one fault has one open order
