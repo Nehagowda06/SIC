@@ -16,7 +16,7 @@ GROUPS = {"required": "Asked for in the problem statement", "proposal": "Promise
 
 
 def basis(run: EvalRun) -> str:
-    sensors = "real sensors" if run.origin == "live" else "simulated sensors"
+    sensors = "real sensors" if run.origin == "live" else "prototype in the On-screen demo mode"
     model = "no language model" if run.provider == "template" else f"real answers of {'our own fine-tuned model' if run.provider == 'own' else run.model}"
     return f"{run.created_utc[:10]}, {sensors}, {model}"
 
@@ -89,7 +89,7 @@ def pages(run: EvalRun, readme: str) -> dict[str, str]:
         "Almost everything under **See it yourself** works in the [online demo](https://avexa-copilot.onrender.com). Three need a laptop, and say so. The smart building phase needs a laptop too.\n\n"
         f"**Before you read the numbers**\n\n{caveats}\n\n" + "\n".join(out)
         + "\n" + (Path(__file__).parent / "models.md").read_text(encoding="utf-8")
-        + "\n## The smart building phase\n\nNo real building, meter, machine, camera or microphone was connected for any of these. The goals were set before the test, "
+        + "\n## The smart building phase\n\nPrototype: these were measured on public data, recordings and virtual homes, and each part says on which. The goals were set before the test, "
         "the test data was opened once, and goals that we missed stay as they are. [UPGRADE.md](UPGRADE.md) has the limits of each part.\n\n" + "\n".join(part)
         + "\n## What the brief of that phase asks for\n\nA KPI can answer more than one wish, so it can stand here more than once.\n\n" + "\n".join(wishes(registry, run)) + "\n"
         + "\n## Measure it again\n\n```powershell\npython -m eval.run --provider own --ours-only --publish\npython -m eval.load 3 10 25\npython -m eval.registry\n```\n\n"

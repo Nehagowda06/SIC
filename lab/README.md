@@ -1,6 +1,6 @@
 # Virtual boards
 
-Each home has two simulated **Raspberry Pi 4** boards in a web page, on [PyRasp](https://pyrasp.com/lab). Anyone can open one, move its sliders and watch our app react. The readings are made up, so the app always labels them as simulated.
+Each home has two virtual **Raspberry Pi 4** boards in a web page, on [PyRasp](https://pyrasp.com/lab). Anyone can open one, move its sliders and watch our app react. The app labels them as Prototype.
 
 | Board | What it has |
 |---|---|
@@ -14,7 +14,7 @@ The links are in the [main README](../README.md#the-four-modes).
 1. Open the dashboard, **Modes**, and choose **Virtual kit** or **Virtual full scale** for that home.
 2. Press **Open** next to it, then **Fork to edit**: the link is read-only, so this makes your own copy. Then press **Run**. The first run downloads about 14 MB. Use a computer, because a small screen hides the board.
 3. PyRasp asks if the board may reach `broker.emqx.io`. Press **Allow**: this is how it reaches the app.
-4. Click a sensor and drag its slider. The tenant's screen follows, slowly, because the simulated sensors warm up as slowly as real ones. The slider may jump back while the board runs, but the new value counts.
+4. Click a sensor and drag its slider. The tenant's screen follows, slowly, because the virtual sensors warm up as slowly as real ones. The slider may jump back while the board runs, but the new value counts.
 5. Drag the gas slider of an MQ-2 a little to the right. The board's own buzzer sounds and the app shows the alert. The buzzer needs neither the app nor the internet.
 6. On the full scale board, ask on the tenant's screen what to do about the heat, and say yes to the offer. The relay on the board clicks.
 
@@ -52,7 +52,7 @@ The simulator does not have every part. On the full scale board, a knob, read th
 
 ## Practice devices for BACnet and Modbus
 
-[devices.py](devices.py) is something else: a room controller that speaks BACnet and an electricity meter that speaks Modbus, both as programs on your own computer. They speak the real protocols through libraries that others wrote, but every value is made up, and the app labels it as simulated.
+[devices.py](devices.py) is something else: a room controller that speaks BACnet and an electricity meter that speaks Modbus, both as programs on your own computer. They speak the real protocols through libraries that others wrote, and the app labels their values as Prototype.
 
 ```powershell
 pip install -e ".[dev]"

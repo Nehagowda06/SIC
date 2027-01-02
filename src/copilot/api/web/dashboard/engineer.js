@@ -57,7 +57,7 @@ export function fillSensors(rows) {
 function details(x) {
   const c = x.config, newest = x.rows[0], bad = x.rows.filter((r) => r.quality === "invalid").length;
   return [h("p", { class: "quiet" }, `${verdict(x)[2]}. ${x.model}, ${x.zone}. ${newest ? `${bad} of the last ${x.rows.length} readings not used.` : ""}`), checkList(x),
-        facts([["Measures", c.measurand.replaceAll("_", " ")], ["Unit", c.unit], ["Driver", x.driver], ["Wiring", flat(x.bus) || "None, simulated"],
+        facts([["Measures", c.measurand.replaceAll("_", " ")], ["Unit", c.unit], ["Driver", x.driver], ["Wiring", flat(x.bus) || "None, prototype"],
           ["Read every", `${x.interval_s} s, gives up after ${x.timeout_s} s`], ["Range", c.range.join(" to ")], ["Accuracy", c.accuracy === null ? "Not stated" : `± ${c.accuracy}`],
           ["Our own network", x.doubt ? `${x.doubt.low.toFixed(1)} to ${x.doubt.high.toFixed(1)} for a reading of ${x.doubt.value.toFixed(1)}. ${Math.round(x.doubt.wrong * 100)}% chance that the sensor is off by more than its accuracy` : "No judgement for this sensor"],
           ["Resolution", c.resolution], ["Too old after", `${c.stale_after_s} s`], ["Stuck after", c.stuck_after_s ? `${c.stuck_after_s} s without change` : "Not checked"],

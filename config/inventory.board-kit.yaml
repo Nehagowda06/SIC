@@ -4,7 +4,7 @@
 # as a DHT11 is no better.
 # A person moves the sliders, so the readings are labelled as simulated. lab/build.py makes the board from this file.
 site_id: board-kit
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}

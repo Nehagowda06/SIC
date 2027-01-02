@@ -86,9 +86,9 @@ $("home-search-icon").append(icon("search"));
 /* ---------------------------------------------------------------- modes: where the readings come from */
 // [name, icon, what it is, what to do with it]. Everything but "live" is simulated.
 export const SOURCES = {
-  demo: ["On-screen demo", "home", "Simulated sensors. Nothing to set up.", "Press + and − on the tenant's own screen."],
-  kit: ["Virtual kit", "sensor", "A simulated Raspberry Pi with only the parts we own.", "Open the board in your browser and move its sensors."],
-  full: ["Virtual full scale", "building", "A simulated Raspberry Pi with the best set of parts we would build.", "Open the board in your browser and move its sensors."],
+  demo: ["On-screen demo", "home", "Nothing to set up.", "Press + and − on the tenant's own screen."],
+  kit: ["Virtual kit", "sensor", "A virtual Raspberry Pi with only the parts we own.", "Open the board in your browser and move its sensors."],
+  full: ["Virtual full scale", "building", "A virtual Raspberry Pi with the best set of parts we would build.", "Open the board in your browser and move its sensors."],
   live: ["Real sensors", "plug", "A real Raspberry Pi with real parts.", "Wire it once. It then sends its readings here."] };
 const GUIDE = "https://github.com/Nehagowda06/SIC/blob/feat/m0-foundation/deploy/README.md";
 export const modePill = (x) => h("span", { class: `mode ${x.mode}` }, SOURCES[x.mode][0]);
@@ -113,7 +113,7 @@ function nextStep(x) {
       b.link && link(b.link, "sensor", `Open the ${SOURCES[x.mode][0].toLowerCase()} board`, "solid"), screen];
   }
   const on = x.edge !== "never_started" && x.sensors.answering;
-  return [h("p", { class: `status ${on ? "good" : "wait"}` }, on ? `Connected. ${x.sensors.answering} of ${x.sensors.total} real sensors answer.` : "Waiting for a Raspberry Pi. No real sensor answers yet."),
+  return [h("p", { class: `status ${on ? "good" : "wait"}` }, on ? `Connected. ${x.sensors.answering} of ${x.sensors.total} real sensors answer.` : "Waiting for a Raspberry Pi. No sensor answers yet."),
     !on && steps(["Wire the sensors to the Raspberry Pi.", "Run the set-up on it.", "Give it this website's address and its token. Then it connects by itself."]),
     !on && link(GUIDE, "tool", "Open the step-by-step guide", "solid"), screen];
 }
@@ -266,6 +266,6 @@ function newTenant(x) {
 export const BUILDING = {
   homes: ["Homes", "building", "The most urgent first. Open one to see its rooms.", async () => { if (building) drawHomes(building); }],
   messages: ["Messages", "mail", "What tenants wrote to you. Their questions to the assistant stay private and are not here.", loadMessages],
-  modes: ["Modes", "sensor", "Four ways to run each home: three to try without any hardware, and one with real sensors.", loadModes],
+  modes: ["Modes", "sensor", "Prototype: try and simulate it in 4 different modes.", loadModes],
   screens: ["Tenants", "compare", "The screens of each home, and what to do when somebody moves.", loadScreens],
 };

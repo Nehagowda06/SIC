@@ -135,7 +135,7 @@ async function loadEquipment() {
     h("p", { class: "quiet" }, "The edge process switches these, for what a person set or for Auto. Nothing can be switched from this page."),
     h("button", { type: "button", class: "pill solid", onclick: () => loadEquipment().catch(fail) }, "Check again"));
   put($("equipment-list"), all.length ? table(["Home", "Equipment", "Now", "Set to", "Room", "Ran, last 24 h", "Starts", "Strength", "Set by", ""], all.map((q) => h("tr", {}, h("th", { scope: "row" }, homeLink(q, "trends")),
-    h("td", {}, h("b", {}, first(q.label)), h("small", {}, `${q.zone_label}. ${q.driver.startsWith("sim") ? "Simulated" : q.driver}`)),
+    h("td", {}, h("b", {}, first(q.label)), h("small", {}, `${q.zone_label}. ${q.driver.startsWith("sim") ? "Prototype" : q.driver}`)),
     h("td", {}, h("span", { class: "how" }, sign(q.doing === "failed" ? "close" : "power", DOING[q.doing][1]), h("span", {}, DOING[q.doing][0], h("small", {}, q.reason ?? "")))),
     h("td", { class: "number" }, q.limits ? (q.target === null ? "Off" : degrees(q.target)) : ""), h("td", { class: "number" }, q.limits ? degrees(q.temp) || "Not known" : ""),
     h("td", { class: "number" }, q.ran_s ? time(q.ran_s) : "Not at all", h("small", {}, q.ran_s > 860 ? share(q.ran_s / 86400) : "")), h("td", { class: "number" }, String(q.starts)), h("td", {}, strength(q.strength)), h("td", {}, q.auto ? "Auto" : "By hand"),
@@ -160,8 +160,8 @@ function drawAirUnits(units) {
     u.broken.length > 0 && h("a", { class: "pill", href: "#work" }, "What the app found"))));
 }
 const equipmentBox = (q) => popup(`${q.home}, ${q.zone_label.toLowerCase()}: ${q.label}`, h("div", { class: "column" },
-  facts([["Driver", q.driver], ["Wiring", Object.entries(q.wiring).map(([k, v]) => `${k} ${v}`).join(", ") || "None, simulated"], ...(q.limits ? [["Can be set", `${q.limits[0]} to ${q.limits[1]} °C`], ["Rest between starts", time(q.rest_s)], ["Must help within", time(q.helps_within_s)]] : []),
-    ...(q.ahead ? [["Plans ahead", q.ahead.error_c === undefined ? "Yes, simulated only. There is no plan now" : `Yes, simulated only. It learned this room from ${q.ahead.days} days, and is usually ${q.ahead.error_c} °C off over a day`]] : [])]),
+  facts([["Driver", q.driver], ["Wiring", Object.entries(q.wiring).map(([k, v]) => `${k} ${v}`).join(", ") || "None, prototype"], ...(q.limits ? [["Can be set", `${q.limits[0]} to ${q.limits[1]} °C`], ["Rest between starts", time(q.rest_s)], ["Must help within", time(q.helps_within_s)]] : []),
+    ...(q.ahead ? [["Plans ahead", q.ahead.error_c === undefined ? "Yes, prototype only. There is no plan now" : `Yes, prototype only. It learned this room from ${q.ahead.days} days, and is usually ${q.ahead.error_c} °C off over a day`]] : [])]),
   q.strength && strengthBox(q.strength), h("h3", {}, "What it did, newest first"), q.log.length ? h("div", { class: "scroll" }, h("table", { class: "points" }, h("thead", {}, h("tr", {}, ["When", "What", "Set to", "Room", "Why"].map((t) => h("th", { scope: "col" }, t)))),
     h("tbody", {}, q.log.map((r) => h("tr", {}, h("td", {}, when(r.ts_utc)), h("td", {}, DOING[r.doing][0]), h("td", { class: "number" }, degrees(r.target_c)), h("td", { class: "number" }, degrees(r.temp_c)), h("td", {}, r.reason ?? (r.target_c == null ? "Switched by hand" : "Keeps the temperature that was set by hand"))))))) : h("p", { class: "quiet" }, "Nothing in the last day.")), { wide: true });
 
@@ -182,7 +182,7 @@ export async function drawAi(RULE) {
 }
 
 /* ---------------------------------------------------------------- system */
-const ORIGIN = { sim: "Simulated", live: "Real sensors", replay: "Replayed" }, MODE = { demo: "On-screen demo", kit: "Virtual kit", full: "Virtual full scale", live: "Real sensors" };
+const ORIGIN = { sim: "Prototype", live: "Real sensors", replay: "Replayed" }, MODE = { demo: "On-screen demo", kit: "Virtual kit", full: "Virtual full scale", live: "Real sensors" };
 const size = (b) => (b < 1e6 ? `${Math.round(b / 1e3)} kB` : `${(b / 1e6).toFixed(1)} MB`);
 async function loadSystem() {
   const x = await api("api/building/system"), sum = (k) => x.homes.reduce((n, v) => n + v[k], 0), up = x.homes.filter((v) => v.edge === "running").length;

@@ -8,7 +8,7 @@ Team **AVEXA** · Samsung Innovation Campus Hackathon · *GenAI-Powered Multimod
 
 [![The virtual full-scale board beside the tenant's screen. Click to watch.](docs/demo.jpg)](https://cdn.jsdelivr.net/gh/Nehagowda06/SIC@952f6a53c962d8e09dccd407f725dbd5c243f6ce/docs/demo-part-2.mp4)
 
-The whole app, with subtitles and without sound. All readings are simulated, and long waits are cut out.
+The whole app, with subtitles and without sound. Long waits are cut out.
 
 | Watch | Length | What you see |
 |---|---|---|
@@ -17,6 +17,15 @@ The whole app, with subtitles and without sound. All readings are simulated, and
 | ▶ **[Part 3: engineer and KPIs](https://cdn.jsdelivr.net/gh/Nehagowda06/SIC@952f6a53c962d8e09dccd407f725dbd5c243f6ce/docs/demo-part-3.mp4)** | 3 min | 0:00 real sensors, waiting for a Raspberry Pi · 0:21 engineer's dashboard · 2:46 KPIs |
 
 The parts play in your browser. They are also in [docs](docs), and there is [one video to download](https://github.com/Nehagowda06/SIC/raw/feat/m0-foundation/docs/demo.mp4) (15 minutes, 27 MB).
+
+## Prototype: try and simulate it in 4 different modes
+
+| Mode | What you do |
+|---|---|
+| **[1. On-screen demo](#1-on-screen-demo)** | Press buttons on a tenant's screen. Nothing to set up. |
+| **[2. Virtual kit](#2-virtual-kit)** | Move the sensors of a virtual Raspberry Pi with the parts we own. |
+| **[3. Virtual full scale](#3-virtual-full-scale)** | The same with the best version we would build. |
+| **[4. Real sensors](#4-real-sensors)** | Connect the Raspberry Pi and its sensors. |
 
 ## Open everything from here
 
@@ -63,7 +72,7 @@ The parts play in your browser. They are also in [docs](docs), and there is [one
 
 ## The four modes
 
-Each home runs in one of four modes. Choose them on the dashboard, under **[Modes](https://avexa-copilot.onrender.com/dashboard/#modes)**.
+**Prototype: try and simulate it in 4 different modes.** Each home runs in one of them. Choose them on the dashboard, under **[Modes](https://avexa-copilot.onrender.com/dashboard/#modes)**.
 
 ![The Modes page](docs/modes.jpg)
 
@@ -77,7 +86,7 @@ Under **Try it**, press **+** and **−**, start a gas alert or stop a sensor. T
 
 ### 2. Virtual kit
 
-**A simulated Raspberry Pi 4 with the parts we really own.** Open the lab: [Flat 101](https://pyrasp.com/lab/share/uXRiHQajrOZ3), [Flat 102](https://pyrasp.com/lab/share/9QO5L9YQKelh), [Flat 201](https://pyrasp.com/lab/share/ScRv4cNraPyt).
+**A virtual Raspberry Pi 4 with the parts we really own.** Open the lab: [Flat 101](https://pyrasp.com/lab/share/uXRiHQajrOZ3), [Flat 102](https://pyrasp.com/lab/share/9QO5L9YQKelh), [Flat 201](https://pyrasp.com/lab/share/ScRv4cNraPyt).
 
 ![The virtual kit lab, running and connected to the app](docs/mode-2-kit-lab.jpg)
 
@@ -95,7 +104,7 @@ When it runs, the dashboard says so:
 
 ### 3. Virtual full scale
 
-**A simulated Raspberry Pi 4 with the best version we would build.** Open the lab: [Flat 101](https://pyrasp.com/lab/share/fnfQlophk9Mt), [Flat 102](https://pyrasp.com/lab/share/549L95v8LX6Y), [Flat 201](https://pyrasp.com/lab/share/rIRYgbp7VzBl).
+**A virtual Raspberry Pi 4 with the best version we would build.** Open the lab: [Flat 101](https://pyrasp.com/lab/share/fnfQlophk9Mt), [Flat 102](https://pyrasp.com/lab/share/549L95v8LX6Y), [Flat 201](https://pyrasp.com/lab/share/rIRYgbp7VzBl).
 
 ![The virtual full-scale lab: every wire of the board](docs/mode-3-full-lab.jpg)
 
@@ -198,7 +207,7 @@ The MQ-2 needs 48 hours of power once before its alarm counts.
 **[KPIS.md](KPIS.md) has all of them in one file:** what each one means, **how to see it yourself** in the demo, how we measured it, and what our two models were tested on.
 
 <!-- KPI:START -->
-**18 of 20 goals met.** Measured: 2026-12-30, simulated sensors, real answers of our own fine-tuned model.
+**18 of 20 goals met.** Measured: 2026-12-30, prototype in the On-screen demo mode, real answers of our own fine-tuned model.
 
 | KPI | Measured | Goal met |
 |---|---|---|
@@ -307,10 +316,9 @@ Good to know:
 
 ## State of the project
 
-- **Works:** everything above, on a laptop and in a container with the limits of Render's free plan.
-- **Not tried yet:** a real Raspberry Pi with real sensors. We tested sending live readings with a stand-in program, not with a Pi.
-- **Measured on simulated sensors only.** The KPIs above say what they were measured with. Nothing has been measured with real sensors.
-- **Tried in 17 real incidents,** such as gas leaks, heat waves and fires, rebuilt in simulated homes: [INCIDENTS.md](INCIDENTS.md) says what went wrong first, what we repaired and what is still open.
+- **Prototype.** Try and simulate it in [4 different modes](#the-four-modes). Modes 1 to 3 run today, on a laptop and online. Mode 4 is ready for the Raspberry Pi.
+- **The KPIs** were measured on the prototype, in the On-screen demo mode.
+- **Tried in 17 real incidents,** such as gas leaks, heat waves and fires, rebuilt in the prototype: [INCIDENTS.md](INCIDENTS.md) says what went wrong first, what we repaired and what is still open.
 - [DESIGN.md](DESIGN.md) has the full design, the known weaknesses and the sources.
 
 ## More

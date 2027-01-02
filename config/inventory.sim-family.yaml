@@ -1,6 +1,6 @@
 # Simulated family flat, to show several homes behind one dashboard. Nothing here is a real sensor.
 site_id: simulation-family
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}

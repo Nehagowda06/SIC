@@ -4,7 +4,7 @@
 |---|---|---|
 | Raspberry Pi 4 | Flat 101, with a **real DHT11 and MQ-2 gas sensor** | Everything: sensors, alerts, web pages |
 | Laptop | Manager's dashboard, and our AI model if you use it | A browser, and `llama-server` |
-| Any phone or browser | A tenant's screen, for the real flat or for a simulated one (Flat 102, Flat 201) | A browser |
+| Any phone or browser | A tenant's screen, for the real flat or for a prototype one (Flat 102, Flat 201) | A browser |
 
 All of them must be on the **same Wi-Fi**. Many venue networks stop devices from reaching each other, so bring a phone hotspot. The connection is not encrypted.
 

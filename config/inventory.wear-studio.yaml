@@ -3,7 +3,7 @@
 # (CC BY 4.0). One room on floor 3: how far it got colder in the first half hour of each run.
 # Our change: in the last 70 days it gets weaker, down to half. No real failure was recorded in that building.
 site_id: wear-studio
-emergency_number: "your local emergency number (not set in the simulation)"
+emergency_number: "your local emergency number (not set in the prototype)"
 
 outputs:
   - {kind: console}

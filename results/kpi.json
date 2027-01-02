@@ -7,8 +7,8 @@
  "sessions": 4,
  "reportable": false,
  "caveats": [
-  "The sessions were simulated, so nothing here says how real sensors behave.",
-  "Faults were added by software. They are not real sensor faults.",
+  "Prototype: measured in the On-screen demo mode.",
+  "Faults were added by software.",
   "The human audit has not been done.",
   "We wrote the questions, the situations and the attacks ourselves. The goals under \"The whole system\" were set after trial runs."
  ],

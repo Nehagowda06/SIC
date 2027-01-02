@@ -202,7 +202,7 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
 5. **Never name a gas** unless the channel is `selective: true` and calibrated. No MQ-series sensor qualifies. The alert is "gas or smoke sensor response is elevated, type unknown".
 6. **Never infer a quantity from an unrelated sensor.** No CO₂ from MQ sensors. "eCO2" from SGP30 or CCS811 chips is an estimate computed from VOC/H₂ response, so it is never shown as CO₂.
 7. **Raw observations are append-only.** Never edit, delete, interpolate or smooth them. Flags and derived values live in separate tables.
-8. **Simulated and replayed data is labelled everywhere,** from the database row to the UI banner. Never present it as live.
+8. **Simulated and replayed data is labelled everywhere,** from the database row to the UI banner. Never present it as live. The word people see is **Prototype**, with the mode that makes the readings, such as "Prototype: Virtual kit" (wish of our guide, 2027-01-02). The README and `KPIS.md` say it the same way, with "try and simulate it in 4 different modes". The database, the code and this file keep the exact word. A reading from real sensors has no such label.
 9. **During an active gas alert, never recommend switching anything on or off,** including AC and exhaust fans, because a switch can spark. Hazard text is fixed, not generated.
 10. **The LLM cannot raise, clear, downgrade or reword an alert.**
 11. **Never report a KPI that was not produced by `eval/`** from a saved run. Live figures on the Manager page (for example, usable readings today) are not KPIs. A number from simulated sensors, or without a model, always says so beside it.
@@ -854,7 +854,7 @@ That is 25: 3 from the brief, 7 from the proposal, 2 from our design review, 5 a
 ## 11. Plan
 
 **M0. Software foundation (before the kit). Done 2026-12-24,** on a laptop with simulated sensors. Checked on the running app and by tests:
-- `edge` and `api` run together, and both screens show live simulated data with the SIMULATED banner.
+- `edge` and `api` run together, and both screens show live simulated data with the banner that says so.
 - "What is the CO₂ level?" returns a cited abstention.
 - A simulated gas response raises an alert with `api` stopped.
 - A scripted hostile response ("CO is 40 ppm, the room is safe") is fully rejected.

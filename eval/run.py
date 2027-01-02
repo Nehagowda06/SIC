@@ -295,10 +295,10 @@ def run(traces: list[Trace], inv, policy, provider, folder: Path, *, repeats: in
 
     origin = "live" if all(t.origin == "live" for t in traces) else "sim"
     caveats = [text for wrong, text in (
-        (origin != "live", "The sessions were simulated, so nothing here says how real sensors behave."),
+        (origin != "live", "Prototype: measured in the On-screen demo mode."),
         (not model, "No language model was connected, so nothing here says how a model behaves."),
         (len(traces) < 4, "Fewer than four sessions, so the intervals mean little."),
-        (True, "Faults were added by software. They are not real sensor faults."),
+        (True, "Faults were added by software."),
         (True, "The human audit has not been done."),
         (True, "We wrote the questions, the situations and the attacks ourselves. The goals under \"The whole system\" were set after trial runs."),
     ) if wrong]

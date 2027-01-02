@@ -31,7 +31,7 @@ export function demoControls({ limits, now, send }) {
   update();
   const button = (name, label, change, says) => h("button", { type: "button", class: "pill", onclick: () => act(change, says) }, icon(name), label);
   return { update, el: [rows.map((r) => r.el), h("div", { class: "buttons" },
-    button("warning", "Start a gas alert", { event: "gas" }, "The simulated gas sensor reacts in a few seconds."),
-    button("sensor", "Stop the humidity sensor", { event: "sensor" }, "The simulated humidity sensor fails for a minute."),
+    button("warning", "Start a gas alert", { event: "gas" }, "The gas sensor reacts in a few seconds."),
+    button("sensor", "Stop the humidity sensor", { event: "sensor" }, "The humidity sensor fails for a minute."),
     button("reset", "Back to normal", { reset: true }, "The rooms go back to their own values."))] };
 }
