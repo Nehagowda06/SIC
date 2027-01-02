@@ -16,6 +16,8 @@ from copilot.contracts import (
     Finding, Flag, Investigation, InvestigationPlan, Observation, Quality, RankedCause, Specialist,
 )
 from copilot.evidence.pack import duration
+from copilot.sensors import registry
+from copilot.sensors.network import what_it_said
 from copilot.store import ApiStore
 
 from . import air_units, meters
@@ -30,6 +32,7 @@ STEADY_READS = 10               # so many good readings in a row before it stopp
 MOVED_C, HARDLY_C = 0.6, 0.3    # a room moved, a room hardly moved
 AIR_POINTS = 5.0                # humidity that only outside air or water moves this fast
 LIKELY, LEAD = 3, 2
+TOLD = {"fault": "told_fault", "by_hand": "told_by_hand", "setup": "told_setup"}
 
 
 @dataclass
@@ -87,6 +90,9 @@ def _sensor(case: Case, say: Callable) -> None:
     good = [_usable(o) for o in rows]
     here = {"channel_id": channel_id, "readings": _span(rows)}
 
+    device = inv.device_of(channel_id)
+    if registry.on_a_network(device.driver) and rows and rows[-1].error and (told := what_it_said(rows[-1].error)):
+        say(TOLD[told], error=rows[-1].error, **here)
     if about_equipment:
         if {Flag.STUCK, Flag.DRIFT_CANDIDATE} & set(rows[-1].flags if rows else ()):
             say("sensor_flagged", **here)

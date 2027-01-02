@@ -156,7 +156,7 @@ devices:
         calibration: factory
         may_claim: [relative_humidity]
 
-  # A real meter needs the same entry with a driver that reads it. No such driver is written yet.
+  # A real meter needs the same entry with a driver that reads it, such as `modbus` (inventory.network-studio.yaml).
   - device_id: studio-meter
     model: Recording of an electricity meter
     driver: meter_replay

@@ -7,6 +7,9 @@
 due_h: {1: 4, 2: 48, 3: 168, 4: 720}      # how soon each level should be looked at. Our choice.
 
 findings:
+  told_fault: "The device itself says: {error}."
+  told_by_hand: "The device itself says: {error}."
+  told_setup: "What the device offers does not fit our entry: {error}."
   comes_and_goes: "Readings come and go: {n} breaks in the last hour."
   stopped_at_once: It worked without a break and then stopped at once.
   never_worked: No usable reading has arrived since the device started.
@@ -80,6 +83,18 @@ faults:
         signs: {stopped_at_once: 2, device_silent: 1, others_fine: 1, never_worked: 1, comes_and_goes: -2}
         do: Replace the sensor, or put one that works in its place for a test.
   gas_blind: *silent
+  network_silent:
+    ask: [sensor, building, memory]
+    causes:
+      device_off: {label: The device has no power or is broken, manual: "How do I restart the device?", signs: {stopped_at_once: 2, others_fine: 1, one_home: 1, many_homes: -2, never_worked: -1, comes_and_goes: -2}, do: "Look at the device: is its display or its light on? Then check its fuse."}
+      network_down: {label: "The network between us and the device is down, or a cable is loose", signs: {comes_and_goes: 4, others_silent: 3, many_homes: 4}, do: Check the cable at both ends and the light of the network switch.}
+      wrong_address: {label: "The address in the inventory file is wrong", signs: {never_worked: 5}, do: "Compare the address with the display of the device, then ask it: python -m copilot.sensors.look."}
+  network_point:
+    ask: [sensor, building, memory]
+    causes:
+      sensor_there: {label: The sensor at the device is broken or not connected, manual: "How do I replace the sensor?", signs: {told_fault: 4}, do: Check the sensor and its wire at the device.}
+      by_hand: {label: Somebody took this point out of service or set it by hand, signs: {told_by_hand: 4}, do: Ask who did it and why. Then put the point back into service at the controller.}
+      wrong_entry: {label: Our entry for this point is wrong, signs: {told_setup: 4, never_worked: 1}, do: "Compare the entry with what the device offers: python -m copilot.sensors.look."}
   spike:
     ask: [sensor, building, memory]
     causes:

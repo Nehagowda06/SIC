@@ -28,6 +28,7 @@ from copilot.policy import Policy
 from copilot.policy.needs import NO_HELP
 from copilot.policy.hazard import fire_text, reported_smell_text, unwell_text, what_happened
 from copilot.policy.text import normalise, says, unit_label
+from copilot.sensors import registry
 from copilot.store import ApiStore, Clock, utc_now
 
 from . import home, photos
@@ -119,7 +120,7 @@ class Service:
         """No real sensor in this home. False when that is not known."""
         try:
             with self.open() as s:
-                return all(d.driver in ("sim", "replay", "meter_replay", "board") for d in self.edge(s).inventory.devices)
+                return all(registry.origin_of(d.driver) is not Origin.LIVE for d in self.edge(s).inventory.devices)
         except EdgeNotReady:
             return False
 
@@ -1005,18 +1006,23 @@ class Service:
     # -------------------------------------------------------------- development
 
     def inject(self, injections) -> None:
-        from copilot.sensors import registry
-
         with self.open() as s:
             inv = self.edge(s).inventory
             targets = [i.target(inv) for i in injections]
             for i, cid in zip(injections, targets):
                 if cid is None:
                     raise ValueError(f"This home has no {i.channel_id or i.measurand} sensor.")
-                if registry.origin_of(inv.device_of(cid).driver) is not Origin.SIM:
-                    raise PermissionError(f"{cid} is not simulated")
+                if not registry.can_be_moved(inv.device_of(cid).driver):
+                    raise PermissionError(f"{cid} cannot be changed from here")
             for i, cid in zip(injections, targets):
                 s.add_injection(cid, i.kind, i.value, i.duration_s)
+
+    def can_be_tried(self) -> bool:
+        """Every room follows when somebody tries another temperature or humidity."""
+        with self.open() as s:
+            inv = self.edge(s).inventory
+            return self.simulated() and all(registry.can_be_moved(d.driver) for d in inv.devices for c in d.channels
+                                            if c.measurand in ("air_temperature", "relative_humidity"))
 
     def hold(self, quantity: str, value: float | None, duration_s: float) -> None:
         """Move every simulated sensor of one kind to a value. None lets the room go back to its own."""

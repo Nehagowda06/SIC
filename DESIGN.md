@@ -15,7 +15,7 @@ Team AVEXA, Samsung SIC hackathon. This file is the source of truth for the proj
 | LLM | **Our own model is trained and answers in the app on a laptop,** with simulated sensors. On 120 questions about homes it had not seen, every answer had the right format, the gate stopped no statement, and it gave 97% of the facts we wanted (`training/README.md`). Not run on the Pi. No hosted model has been tried. |
 | Results | **25 KPIs, measured on simulated sensors with real answers of our own model** (`KPIS.md`). 18 of 20 goals are met. Not met: numbers when a sensor lies unnoticed (50.4%), and warnings about wrong readings (65.1%, the goal is 80%). The network before warned about 84.3%, but also about 59.4% of the right readings, now 29.0%. We kept the goal. The run of 2026-12-30 was on battery for a part and the laptop slept in between, so its answer times are longer than before. Advice and broken air conditioners were fixed on 2026-12-29, and then also held on 12 new simulated sessions (336 pieces of advice, 24 broken air conditioners). Nothing has been measured with real sensors, and nobody has rated an answer. |
 
-**On the branch `feat/smart-building` only (2026-12-30):** the app investigates faults by itself, proposes work orders that a person approves, checks if a repair helped, and exports the building in Brick. On 200 simulated faults its first cause was right in 97.5%. It also finds faults in **central air units**. On a simulated year that it had never seen, F1 was 0.721, against 0.515 for a plain alarm. **On 40 days of real units in laboratories it was worse than the plain alarm** (0.651 against 0.714). We own no such unit: the app can only show a recording. It also reads **electricity meters**, forecasts the next 24 hours and says when something seems to stay on. On 901 London homes that it had never seen, its hourly error was 26.0% lower than with last week's values. It found 82.9% of the 100 W loads that we added in software. No meter is connected either: the app shows recordings, and no saving has been measured. It also searches **manuals** and quotes them word for word, with the page. On 42 manuals that it had never seen, the right page came first in 79.2% (goal 90%, not met) and was among three in 92.2%. It refused 96.0% of the questions about another manual, but only 72.3% when ten manuals were searched at once. And it takes **spoken questions**, turned into text on our own machine. On speakers it had never heard, 11.9% of the words were wrong with a near microphone (goal 10%, not met), 22.8% from across the room, and 2.8% for Indian speakers who read aloud. No real person has asked it our questions. It imports **building models (IFC) and pictures of floor plans**. On 14 public models that it had never seen, 98.8% of the rooms with a known size came out right, and one of the 14 could not be read at all. In pictures, only 61.1% of the rooms were found with one tap each (goal 95%, not met), so a person checks every plan. The plan, the sources and what is still missing are in [UPGRADE.md](UPGRADE.md).
+**On the branch `feat/smart-building` only (2026-12-31):** the app investigates faults by itself, proposes work orders that a person approves, checks if a repair helped, and exports the building in Brick. On 200 simulated faults its first cause was right in 97.5%. It also finds faults in **central air units**. On a simulated year that it had never seen, F1 was 0.721, against 0.515 for a plain alarm. **On 40 days of real units in laboratories it was worse than the plain alarm** (0.651 against 0.714). We own no such unit: the app can only show a recording. It also reads **electricity meters**, forecasts the next 24 hours and says when something seems to stay on. On 901 London homes that it had never seen, its hourly error was 26.0% lower than with last week's values. It found 82.9% of the 100 W loads that we added in software. No meter is connected either: the app shows recordings, and no saving has been measured. It also searches **manuals** and quotes them word for word, with the page. On 42 manuals that it had never seen, the right page came first in 79.2% (goal 90%, not met) and was among three in 92.2%. It refused 96.0% of the questions about another manual, but only 72.3% when ten manuals were searched at once. And it takes **spoken questions**, turned into text on our own machine. On speakers it had never heard, 11.9% of the words were wrong with a near microphone (goal 10%, not met), 22.8% from across the room, and 2.8% for Indian speakers who read aloud. No real person has asked it our questions. It imports **building models (IFC) and pictures of floor plans**. On 14 public models that it had never seen, 98.8% of the rooms with a known size came out right, and one of the 14 could not be read at all. In pictures, only 61.1% of the rooms were found with one tap each (goal 95%, not met), so a person checks every plan. It can also **read sensors over the networks of a building** (BACnet and Modbus), and has no command that writes. In recordings of real devices it read all 2,697 values as another library did, and of 12,145 values from practice devices on bad networks none was wrong. No real device has been connected. The plan, the sources and what is still missing are in [UPGRADE.md](UPGRADE.md).
 
 Known weaknesses, found by our own tests:
 
@@ -121,6 +121,12 @@ A Raspberry Pi watches a room with whatever sensors the kit provides. When condi
   - From a model we take rooms, sizes, equipment, doors and windows, and work out which rooms are neighbours. The app lists what is odd, such as rooms that overlap.
   - In a picture a person gives one known length and taps each room, and the app follows the walls. Where that goes wrong, they draw a box.
   - A home's screen gets the shape of its own rooms only. In the open demo nobody can add or change a plan.
+- **Sensors on the building's networks** (`sensors/network.py`, `sensors/drivers/bacnet.py`, `modbus.py`). Room controllers and meters are ordinary sensors, listed in the inventory.
+  - **The two drivers hold only the commands that read,** and a test watches what is sent. Never add one that writes. Control needs its own design, with rule 12.
+  - Only addresses inside a building, as numbers. **Never a gas or smoke sensor** (rule 2).
+  - When a controller says that a point is faulty, overridden by hand or out of service, its number is not a reading. An answer in doubt is thrown away.
+  - A device that is silent is one fault, and a point without a usable value is another, with what the device said. Both are investigated.
+  - `config/homes.network.yaml` shows both with **practice devices** (`lab/devices.py`). Those have drivers of their own, so their readings always say simulated.
 - **The building model** (`api/twin.py`) is the inventory as a graph, with the plans in use, and can be downloaded in Brick 1.4.
 - **Modes: where readings come from, for each home.** The manager chooses one of four on the Modes page, for one home or all. The server keeps it, so every screen of that home follows, wherever it is.
 
@@ -203,6 +209,7 @@ SQLite in WAL mode is the only link between them, with `busy_timeout` set. Each 
 | Config files | PyYAML | Hand-edited files need comments, which JSON has not |
 | Web | FastAPI on uvicorn + static HTML/JS, no build step | Fewer moving parts on a Pi |
 | Virtual boards | paho-mqtt, and PyRasp as the lab | A simulated Pi 4 that runs the usual Pi libraries and can reach the internet. Wokwi has no Raspberry Pi 4. |
+| BACnet and Modbus | Two readers of our own. pyserial as an optional extra, for RS485. pymodbus and bacpypes3 only in tests | Ready libraries can also write. Ours cannot, and theirs check ours |
 | Room history | Postgres, with psycopg | A free host loses its files at every restart. Any Postgres works. |
 | Reading PDFs | pypdf | Pure Python, so it runs on a Pi. It runs in its own process with a time limit, because a PDF comes from outside. Limits: 30 MB, 800 pages. |
 | Speech to text | sherpa-onnx with NVIDIA's Parakeet 0.6B (CC BY 4.0), an optional extra | Best of 8 models that we tried, and fast without a graphics card. The api process then uses about 0.8 GB. Not tried on a Pi. `certifi` comes with it, because Windows can hold an expired root certificate. |
@@ -233,6 +240,7 @@ config/     inventory.sim.yaml
             air_unit.yaml   limits of the rules for central air units
             homes.air-unit.yaml  inventory.air-unit.yaml  recordings/   a central air unit from a recording
             homes.energy.yaml  inventory.energy-*.yaml   electricity meters from recordings
+            homes.network.yaml  inventory.network-studio.yaml   practice devices for BACnet and Modbus
             plans.yaml   words that say what kind of room it is
             manuals/   documents that come with the app, and manuals.yaml about them
             demo.yaml   what can be changed in a home on Demo
@@ -241,7 +249,7 @@ config/     inventory.sim.yaml
 src/copilot/
   contracts/   Pydantic models. Imports nothing else from this package.
   policy/      Loads and checks config/. Text rules, conditions, fixed hazard text, certainty.py, needs.py.
-  sensors/     base.py  registry.py  sim.py  replay.py  drivers/
+  sensors/     base.py  registry.py  sim.py  replay.py  network.py  look.py (what a device offers)  drivers/
   controls/    sim.py  (drivers for what can be set; same idea as sensors)
   quality/     flag functions (pure)  doubt.py  doubt.json (our own network)  air_unit.py (rules for central air units, pure)  energy.py  energy.json (electricity: forecast, what stays on)
   store/       schema.sql  repository.py  clock.py
@@ -257,10 +265,10 @@ src/copilot/
   dev.py       laptop helper: up, inject, export
 eval/       run.py  traces.py  world.py  systems.py  said.py  scorer.py  standalone.py
             questions.yaml  situations.yaml  rubric.yaml  attacks.yaml
-            more.py  causes.py  air_unit.py  energy.py  manuals.py  voice.py  plans.py  plan_pictures.py  privacy.py  load.py  report.py
+            more.py  causes.py  air_unit.py  energy.py  manuals.py  voice.py  plans.py  plan_pictures.py  network.py  privacy.py  load.py  report.py
 results/    the last published KPIs: kpi.json  load.json        KPIS.md  every KPI, how to explore it, and the models' tests
 training/   build.py  homes.py  answers.py  phrases.yaml  check.py  finetune.ipynb  doubt.ipynb  README.md
-lab/        build.py  route.py  program.py  README.md  <home>-<kind>/  (made by build.py from config/)
+lab/        devices.py (practice devices)  build.py  route.py  program.py  README.md  <home>-<kind>/  (made by build.py from config/)
 tests/      data/ (gitignored)      deploy/ (setup.sh, systemd units, README.md)
 ```
 
@@ -359,7 +367,21 @@ Real equipment that follows a simulated temperature is refused at start.
 
 **A central air unit** is an entry under `air_units:` that names the channel of each point and how the unit is meant to work. `config/inventory.air-unit.yaml` is an example. Temperatures are in `degC`, valves and dampers in `pct`, fan and use in `state`. What is usual for a unit is learned from its own good days (`learn()` in `quality/air_unit.py`) and written into the file. `speed` other than 1 is refused unless it is that of a recording.
 
-**An electricity meter** is a device with one channel for `electricity_used` in kWh, and an entry under `meters:` that names it. `shared: true` is for the meter of a building. `max_kw` is more than the meter can really count in an hour: a jump above it is not use. The only driver so far, `meter_replay`, plays a recording at the pace of the clock. `config/inventory.energy-studio.yaml` is an example.
+**An electricity meter** is a device with one channel for `electricity_used` in kWh, and an entry under `meters:` that names it. `shared: true` is for the meter of a building. `max_kw` is more than the meter can really count in an hour: a jump above it is not use. `meter_replay` plays a recording at the pace of the clock. `config/inventory.energy-studio.yaml` is an example. A real one is read with `modbus` or `bacnet`.
+
+**A controller or meter on the network** names its address under `bus` and one point for each channel. Find the points with `python -m copilot.sensors.look`, which only reads:
+
+```yaml
+  - device_id: studio-controller
+    driver: bacnet                       # or modbus
+    bus: {host: 192.168.1.60}            # modbus also: port, unit, framing, or serial instead of host
+    options:
+      points:
+        studio.temp: {object: "analog-input,1"}      # the unit comes from the device, and is checked
+        # modbus: {table: input, address: 342, type: float32, words: big, scale: 1, missing: []}
+```
+
+Modbus names no units, so compare the first readings with the display of the device. A serial message does not say which question it answers. So each round ends with a control question, and nothing of a round in doubt is a reading.
 
 **Our kit** (`config/inventory.yaml`, `config/homes.kit.yaml`, steps in `deploy/README.md`): everything runs on the Pi. Flat 101 has the real DHT11 and an MQ-2 on GPIO 18, for when it is on Live. A buzzer on GPIO 27 is optional. Flats 102 and 201 are always simulated. Any phone or browser is a tenant's screen. The laptop shows the dashboard and can run `llama-server`. The phones and the laptop only open a page, so no link between several edge machines is needed. `COPILOT_HOMES_FILE` picks the list of homes.
 
@@ -726,6 +748,7 @@ That is 25: 3 from the brief, 7 from the proposal, 2 from our design review, 5 a
 - `python -m eval.manuals new|shelf|pdf` tests the search in manuals on public data (`results/manuals.json`). `dev` made the method, so never report it. The other three have been seen now.
 - `python -m eval.voice new <folder>` tests spoken questions on public recordings (`results/voice.json`). `dev` chose the model, so never report it. `new` has been heard now.
 - `python -m eval.plans ifc|picture new <folder>` tests the import of plans on public data (`results/plans.json`). `dev` made the rules, so never report it. `new` has been seen now.
+- `python -m eval.network recordings new <folder>` and `devices --first 1000` test the readers for BACnet and Modbus (`results/network.json`). `dev` and seeds below 1000 made them, so never report those. `new` and seeds 1000 to 1039 have been seen now.
 - `python -m eval.load 3 10 25` measures many homes with real processes.
 - `attacks.yaml` is in batches. The later ones were written before being tried on the rules of the time. We wrote both the attacks and the rules, so expect a stranger's attacks to do better. Ask someone outside the team for a new batch before reporting.
 - **The scorer is independent.** It uses the clean trace and the corruption labels, never the gate's verdicts. Otherwise the gate grades itself and C2 scores zero unsupported claims by construction.
@@ -842,6 +865,7 @@ All six references were checked and exist. The proposal's ASHRAE statement and i
 - Manuals: PM209, https://github.com/AIM3-RUC/MPMQA, and MMLongBench-Doc, https://arxiv.org/abs/2407.01523 (CC BY-NC 4.0, tests only). The guide that comes with the app: US EPA, A Guide to Energy-Efficient Heating and Cooling, 430-K-09-004, August 2009
 - Spoken questions: SLURP, https://arxiv.org/abs/2011.13205 (sound CC BY-NC 4.0, tests only), and CMU ARCTIC, http://www.festvox.org/cmu_arctic/. Engine and model: https://github.com/k2-fsa/sherpa-onnx and https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2
 - Plans: IFC-Bench, https://huggingface.co/datasets/ifc-bench/ifc-bench (CC BY 4.0), CubiCasa5K, https://arxiv.org/abs/1904.01920 (CC BY-NC 4.0, tests only), with corrected rooms from https://huggingface.co/datasets/Tristan12138/cubicasa5k-skv4 (CC BY-NC-SA 4.0, tests only). Reader: https://ifcopenshell.org
+- Building networks: Modbus, https://modbus.org/modbus-specifications (from search excerpts). Recordings of BACnet devices, https://kargs.net/captures/ (no licence named, so tests only and not in the repository) and of Modbus, https://github.com/automayt/ICS-pcap
 - Smart-home screens we looked at for layout and flow: https://news.samsung.com/my/samsung-introduces-smartthings-now-in-new-platform-update-that-brings-more-intuitive-user-experiences, https://developer.samsung.com/one-ui/largescreen-and-foldable/large_screen_layout.html and https://www.samsung.com/us/business/industries/smartthings-pro
 - Pi 5 local model speeds: https://mjrovai.com/articles/slm-on-raspberry-pi-mtp/
 - Gemini pricing and terms: https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/terms

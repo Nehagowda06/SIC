@@ -13,6 +13,8 @@ import time
 from datetime import datetime, timedelta
 
 from copilot.policy.needs import NO_HELP
+from copilot.sensors import registry
+from copilot.sensors.network import what_it_said
 from copilot.store import ApiStore, utc_now
 
 from . import air_units, meters
@@ -146,6 +148,7 @@ def faults(home: Home) -> list[dict]:
         blind = [c for c in channels if c.channel.hazard and c.current is None]
         if off:
             add("board_silent", "All sensors of this home", time.monotonic() - board.heard if board.heard > 0 else None)
+        quiet: set[str] = set()
         for c in channels:
             ch, zone = c.channel, zones[c.zone_id].label
             here = {"channel_id": ch.channel_id, "zone": zone}
@@ -158,7 +161,15 @@ def faults(home: Home) -> list[dict]:
             flags = [f.value for f in newest[0].flags] if newest else []
             fresh = bool(newest) and (now_ns - newest[0].mono_ns) / 1e9 <= ch.stale_after_s
             if not fresh or c.current is None and "READ_FAILED" in flags:
-                if not off and not ch.hazard:
+                device = e.inventory.device_of(ch.channel_id)
+                if registry.on_a_network(device.driver):
+                    error = newest[0].error if fresh else None
+                    if error and what_it_said(error):
+                        add("network_point", name(c), c.age_s, detail=_sentence(error), **here)
+                    elif device.device_id not in quiet:          # one device, one fault, however many values it gives
+                        quiet.add(device.device_id)
+                        add("network_silent", device.model, c.age_s, detail=_sentence(error.split(": ", 1)[-1]) if error else None, **here)
+                elif not off and not ch.hazard:
                     add("sensor_silent", name(c), c.age_s, detail=_sentence(c.reason), **here)
                 continue
             for flag in flags:

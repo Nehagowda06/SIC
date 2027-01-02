@@ -2,7 +2,7 @@
 # One simulated day (2018-04-25) in which the outdoor air damper was stuck at 10%, played 60 times faster and again and again.
 # Data: Lawrence Berkeley National Laboratory, LBNL FDD Data Sets, https://doi.org/10.25984/1881324, CC BY 4.0.
 # Our change: one day, nine of the points, in degrees Celsius and percent.
-# A real unit needs the same file with a driver that reads its controller. No such driver is written yet.
+# A real unit needs the same file with the driver that reads its controller: `bacnet` or `modbus` (config/inventory.network-studio.yaml).
 site_id: air-unit
 emergency_number: "112"
 outputs:
