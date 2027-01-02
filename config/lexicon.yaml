@@ -118,8 +118,11 @@ quantities:
       A comfort rating also needs air speed, radiant heat, clothing and activity,
       which are not measured. Readings can only be compared with your preferences.
   sound_level_db:
-    label: Sound level in decibels
-    terms: [decibel, decibels, db spl]
+    label: Sound level
+    terms: [decibel, decibels, db spl, dba]
+    name_includes: [sound_relative]
+    hints: [loudness, noise, noisy, loud, quiet, sound]
+    note: This is how loud it is at this moment. The sensor sends a number only, and no sound is recorded.
     unavailable_reason: No calibrated sound level meter is installed.
   occupancy:
     label: Occupancy
@@ -407,6 +410,7 @@ unit_words:
   ppb: ["ppb", "parts per billion"]
   ug_m3: ["µg/m³", "ug/m3", "micrograms"]
   dB: ["dB", "decibels", "decibel"]
+  dBA: ["dBA", "dB(A)"]
   lux: ["lux"]
   hPa: ["hPa", "millibar"]
   rel: ["on a relative scale"]
