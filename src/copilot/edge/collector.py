@@ -166,10 +166,12 @@ class Edge:
         self._clock_ok = self.clock.synced()
         self._injection_id = self.store.last_injection_id()
         self._due: dict[str, int] = {}
+        self._planners: dict = {}
         self.climate = ClimateWorker(
             [self._thermostat(c) for c in inventory.controls], db=db, session_id=self.session_id, clock=self.clock,
             temperature=self._fresh_value, gas_alert=self.gas_alert, stop=self._halt,
-            switches=[self._switch(w) for w in inventory.switches], trusted=self.trusted, profile=lambda: self._profile)
+            switches=[self._switch(w) for w in inventory.switches], trusted=self.trusted, profile=lambda: self._profile,
+            planners=self._planners)
 
     def _thermostat(self, config) -> Thermostat:
         driver, source = controls.create(config), self._channels[config.channel_id]
@@ -179,6 +181,11 @@ class Edge:
             raise ValueError(f"{config.control_id}: simulated equipment must not stand beside a real sensor"
                              if source.origin is Origin.LIVE else
                              f"{config.control_id}: real equipment must not follow a {source.origin.value} temperature")
+        if config.plan_ahead:
+            from .ahead import Planner, refuse         # only where it is used: it needs numpy
+            room = self._drivers[source.device.device_id]
+            refuse(config, getattr(driver, "simulated", False), source.origin is Origin.SIM, room)
+            self._planners[config.control_id] = Planner(config, room, self.policy.ahead, self._halt)
         return Thermostat(config, driver)
 
     def _switch(self, config) -> Switch:
@@ -268,6 +275,7 @@ class Edge:
                    for d in self.inv.devices]
         if self.climate.thermostats or self.climate.switches:
             workers.append(self.climate)
+        workers += self._planners.values()
         for w in workers:
             w.start()
         log.info("session %s, %d channels, inventory %s", self.session_id, len(self._channels), self.inventory_hash)

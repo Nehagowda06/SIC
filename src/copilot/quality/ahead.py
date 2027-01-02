@@ -96,10 +96,15 @@ def _walls(w, slow: int, past: Past) -> np.ndarray:
     return out
 
 
+def _strength(w, outdoor: np.ndarray) -> np.ndarray:
+    """What heating at full power does, which changes with the weather. Never below 0: carried on to a day that is warmer than any it
+    learned from, the line said that heating cools, and a house that was already too warm was heated (found after the sealed test)."""
+    return np.maximum(0.0, w[3] + w[4] * (outdoor - 7) / 10)
+
+
 def _roll(w, slow, lag, past: Past, starts: np.ndarray, steps: int, daily: np.ndarray) -> np.ndarray:
     """Temperatures 1..steps after each start, from the model alone. One row for each start."""
-    h, hc, c = (_arrive(x, lag) for x in (past.heat, past.heat * (past.outdoor - 7) / 10, past.cool))
-    given = w[2] * past.sun / 1000 + w[3] * h + w[4] * hc + w[5] * c + w[6] + daily[past.step_of_day]
+    given = w[2] * past.sun / 1000 + _arrive(past.heat * _strength(w, past.outdoor), lag) + w[5] * _arrive(past.cool, lag) + w[6] + daily[past.step_of_day]
     warm = w[7] * past.sun / 1000
     t, m, out = past.temp[starts].copy(), _walls(w, slow, past)[starts], np.empty((len(starts), steps))
     for k in range(steps):
@@ -182,7 +187,7 @@ def _expect(room: Room, past: Past, ahead: Ahead, rules: dict) -> tuple[np.ndarr
     given = (w[2] * ahead.sun / 1000 + w[6] + room.daily[ahead.step_of_day] + w[0] * ahead.outdoor / 10
              + offset * np.exp(-np.arange(n) / rules["correct_fades"]))
     warm = w[7] * ahead.sun / 1000 + w[8] * ahead.outdoor / 1000
-    runs = (w[3] + w[4] * (ahead.outdoor - 7) / 10, np.full(n, w[5]))
+    runs = (_strength(w, ahead.outdoor), np.full(n, w[5]))
 
     def go(t, m, held, add, world: bool):            # held: warmth still on its way. world: with weather and habits, or the equipment alone
         out = np.empty((len(add), n))
@@ -193,7 +198,7 @@ def _expect(room: Room, past: Past, ahead: Ahead, rules: dict) -> tuple[np.ndarr
             out[:, k] = t
         return out
 
-    before = (past.heat * (w[3] + w[4] * (past.outdoor - 7) / 10) + past.cool * w[5])[:-1]      # the last row has not run yet
+    before = (past.heat * _strength(w, past.outdoor) + past.cool * w[5])[:-1]      # the last row has not run yet
     still_coming = _follow(np.append(before, 0.0), room.lag, before[:room.lag].mean() if len(before) else 0.0)[-1] if room.lag > 1 else 0.0
     idle = go(past.temp[-1:], _walls(w, room.slow, past)[-1:], np.array([still_coming]), np.zeros((1, n)), True)[0]
     zero = np.zeros(n)
@@ -256,4 +261,8 @@ def plan(room: Room, past: Past, ahead: Ahead, heat_kw: float, cool_kw: float, r
     gap = np.minimum(rules["margin_c"], (ahead.high - ahead.low) / 2 - 0.05)
     u = np.zeros(2 * n)
     u[use], solved = _cheapest(price[use], rules["even"] * each[use] + 1e-6, rules["hard"], idle, g[:, use], ahead.low + gap, ahead.high - gap)
+    if past.temp[-1] > ahead.high[0]:                # whatever was learned: never heat a room that is too warm, or cool one that is too cold
+        u[0] = 0.0
+    if past.temp[-1] < ahead.low[0]:
+        u[n] = 0.0
     return Plan(u[:n], u[n:], idle + g @ u, float(price @ u * usual), idle, solved)

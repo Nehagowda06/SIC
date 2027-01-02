@@ -57,7 +57,7 @@ def equipment(service: Service) -> list[dict]:
     with service.open() as s:
         e = service.edge(s)
         heard = 0.0 if e.running else e.heartbeat_age_s if e.heartbeat_age_s is not None else DAY_S
-        climate, switches = service._climate(s, e), service._switches(s, e)
+        climate, switches, plans = service._climate(s, e), service._switches(s, e), s.day_plans()
         temps = {c.channel.channel_id: c for c in service._channels(s, e)}
         out = []
         for c in e.inventory.controls:
@@ -68,14 +68,16 @@ def equipment(service: Service) -> list[dict]:
                         "driver": c.driver, "wiring": c.bus, "target": view["target_c"], "temp": round(t.value, 1) if t else None,
                         "doing": view["doing"], "reason": view["reason"], "auto": view["auto"], "limits": [c.min_c, c.max_c],
                         "rest_s": c.min_switch_s, "helps_within_s": c.helps_within_s, "runs": ran, "log": _log(log),
-                        "strength": wear.view(service, s, e.inventory, c)})
+                        "strength": wear.view(service, s, e.inventory, c),
+                        "ahead": {k: plans[c.control_id]["plan"][k] for k in ("error_c", "days", "start")} if c.plan_ahead and c.control_id in plans
+                        else {} if c.plan_ahead else None})
         for w in e.inventory.switches:
             log = s.equipment_log("switch_log", w.switch_id, since)
             view = next(x for x in switches[w.zone_id] if x["switch_id"] == w.switch_id)
             out.append({"id": w.switch_id, "label": w.label, "zone_id": w.zone_id, "zone_label": e.inventory.zones[w.zone_id].label,
                         "driver": w.driver, "wiring": w.bus, "target": None, "temp": None, "doing": view["doing"], "reason": view["reason"],
                         "auto": view["auto"], "limits": None, "rest_s": None, "helps_within_s": None,
-                        "runs": runs(log, ("on",), DAY_S, now, heard), "log": _log(log), "strength": None})
+                        "runs": runs(log, ("on",), DAY_S, now, heard), "log": _log(log), "strength": None, "ahead": None})
         for x in out:
             x["ran_s"] = round(sum(a - b for a, b in x["runs"]))
             x["starts"] = sum(a < DAY_S for a, _ in x["runs"])

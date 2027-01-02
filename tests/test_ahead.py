@@ -1,5 +1,7 @@
 """Planning ahead: learning a room, and the cheapest way to keep it in its range."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 import yaml
@@ -114,3 +116,20 @@ def test_a_room_that_cannot_be_kept_still_gets_an_answer(room, lived):
     freezing = np.full(48, -40.0)
     p = plan(room, past, coming(freezing, 0 * freezing, past.step_of_day[:48], np.ones(48)), 1.0, 1.0, RULES)
     assert p.solved and p.heat.min() > 0.9
+
+
+def test_heating_is_never_thought_to_cool_on_a_warm_day(room, lived):
+    """Found in the sealed test: learned in winter, carried on to a warm spring day, and a house at 31 °C was heated."""
+    w = room.w.copy()
+    w[4] = -2 * w[3]                                          # on paper, heating then cools from 12 °C outdoors
+    odd, (past, _) = replace(room, w=w), lived
+    hot = Past(*(np.append(getattr(past, n), x) for n, x in (("temp", 26.0), ("outdoor", 23.0), ("sun", 700.0), ("heat", 0), ("cool", 0), ("step_of_day", 0))))
+    p = plan(odd, hot, coming(np.full(DAY, 23.0), np.full(DAY, 700.0), np.arange(DAY), np.full(DAY, 0.3)), 1.0, 0.0, RULES)
+    assert p.solved and p.heat.max() < 0.02
+
+
+def test_a_room_that_is_too_warm_now_is_not_heated_now_whatever_comes(room, lived):
+    past, _ = lived
+    hot = Past(*(np.append(getattr(past, n), x) for n, x in (("temp", 23.5), ("outdoor", -25.0), ("sun", 0.0), ("heat", 0), ("cool", 0), ("step_of_day", 0))))
+    p = plan(room, hot, coming(np.full(DAY, -25.0), np.zeros(DAY), np.arange(DAY), np.linspace(0.01, 5, DAY)), 1.0, 0.0, RULES)
+    assert p.heat[0] == 0 and p.heat.max() > 0.5

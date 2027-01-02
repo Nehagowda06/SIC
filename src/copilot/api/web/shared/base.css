@@ -152,3 +152,12 @@ dialog.wide { width: min(100% - 1.4rem, 60rem); }
 
 /* The microphone is on. */
 .circle.listening, .field .circle.listening { background: #c62828; color: #fff; }
+.ahead rect.range { fill: color-mix(in srgb, var(--blue-bright) 13%, transparent); }
+.ahead rect.dear { shape-rendering: crispEdges; fill: color-mix(in srgb, var(--ink-2) 16%, transparent); }
+.ahead rect.warms { fill: #d9691e; }
+.ahead rect.cools { fill: var(--blue-bright); }
+.ahead polyline.line { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.hours.ahead .key span.line::before { background: var(--ink); height: .15rem; vertical-align: middle; }
+.hours.ahead .key span.range::before { background: color-mix(in srgb, var(--blue-bright) 25%, transparent); }
+.hours.ahead .key span.dear::before { background: color-mix(in srgb, var(--ink-2) 35%, transparent); }
+.hours.ahead .key span.warms::before { background: #d9691e; }

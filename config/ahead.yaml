@@ -25,3 +25,9 @@ correct_steps: 4         # if the model was off in the last steps, expect the sa
 correct_fades: 12
 hard: 10                 # cost of one degree outside the range, squared. Energy for one full step costs about 1
 even: 0.5                # cost of running hard instead of longer
+
+# In the app (edge/ahead.py)
+least_share: 0.05        # a shorter run than this share of a step is not worth a start
+takeover_c: 0.5          # so far outside the range, today's Auto takes over
+bridge_steps: 4          # more missing steps than this, and it learns the room again
+inside_c: 0.3            # plan so much further inside the range, because the equipment runs at the start of a step and the room then drifts

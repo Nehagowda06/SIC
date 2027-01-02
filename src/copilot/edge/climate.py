@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from copilot.contracts import ControlConfig, Profile, SwitchConfig
-from copilot.policy.needs import NO_HELP, SWITCH_HELPS
+from copilot.policy.needs import NO_HELP, SWITCH_HELPS, liked
 from copilot.store import EdgeStore, utc_now
 
 from .auto import Auto, Reading
@@ -177,12 +177,14 @@ class ClimateWorker(threading.Thread):
     def __init__(self, thermostats: list[Thermostat], *, db: str, session_id: str, clock,
                  temperature: Callable[[str], float | None], gas_alert: Callable[[], bool], stop: threading.Event,
                  switches: list[Switch] = (), trusted: Callable[[str, str], Reading] = lambda zone_id, quantity: Reading(None),
-                 profile: Callable[[], Profile] | None = None):
+                 profile: Callable[[], Profile] | None = None, planners: dict | None = None):
         super().__init__(name="climate", daemon=True)
         self.thermostats, self.switches = thermostats, list(switches)
         self._db, self._session_id, self._clock = db, session_id, clock
         self._temperature, self._gas_alert, self._halt = temperature, gas_alert, stop
         self._trusted, self._profile, self._auto = trusted, profile, Auto()
+        self._planners = planners or {}                        # control -> its planner (edge/ahead.py), for simulated equipment only
+        self._planned: set[str] | None = None                  # controls whose plan is in the database. None: not looked yet
 
     def run(self) -> None:
         with EdgeStore(self._db) as store:
@@ -202,8 +204,10 @@ class ClimateWorker(threading.Thread):
             c, target, why = t.config, targets.get(t.config.zone_id), None
             if hands is not None and c.zone_id not in hands:
                 follows = t.status is None or t.status.reason != NO_HELP
-                target, why = self._auto.temperature(c, self._trusted(c.zone_id, "air_temperature"), self._profile(), follows)
+                reading, profile = self._trusted(c.zone_id, "air_temperature"), self._profile()
+                target, why = self._ahead(c, reading, profile, t) or self._auto.temperature(c, reading, profile, follows)
             else:
+                self._rest(c, t)
                 self._auto.forget(c.control_id)
             # Asked for each control, as late as possible: an alert may start at any moment.
             gas = smell or self._gas_alert()
@@ -213,6 +217,7 @@ class ClimateWorker(threading.Thread):
                 store.log_climate(control_id=c.control_id, zone_id=c.zone_id, doing=new.doing, target_c=new.target_c,
                                   temp_c=new.temp_c, reason=new.reason, session_id=self._session_id,
                                   ts_utc=self._clock.utc())
+        self._show_plans(store)
         wishes = store.switch_wishes() if self.switches else {}
         for w in self.switches:
             on, why = wishes.get(w.config.switch_id, False), None
@@ -225,6 +230,34 @@ class ClimateWorker(threading.Thread):
                 log.info("%s: %s", w.config.switch_id, new[0])
                 store.log_switch(switch_id=w.config.switch_id, zone_id=w.config.zone_id, doing=new[0], wanted=on,
                                  reason=new[1], session_id=self._session_id, ts_utc=self._clock.utc())
+
+    def _ahead(self, c: ControlConfig, reading: Reading, profile: Profile, t: Thermostat) -> tuple[float | None, str] | None:
+        """What a plan says for now. None: Auto decides as always, because there is no plan here, or the reading is doubted."""
+        planner = self._planners.get(c.control_id)
+        if planner is None:
+            return None
+        planner.watch(self._temperature(c.channel_id), t.status and t.status.doing, liked("air_temperature", profile))
+        if reading.doubted or reading.value is None:
+            return None
+        found = planner.now(reading.value)
+        if found is not None:
+            self._auto.forget(c.control_id)
+        return found
+
+    def _rest(self, c: ControlConfig, t: Thermostat) -> None:
+        """Auto is off here, or a person set this room. The planner goes on learning, and plans nothing."""
+        if c.control_id in self._planners:
+            self._planners[c.control_id].watch(self._temperature(c.channel_id), t.status and t.status.doing, None)
+
+    def _show_plans(self, store: EdgeStore) -> None:
+        for c in (t.config for t in self.thermostats if t.config.control_id in self._planners):
+            planner = self._planners[c.control_id]
+            if self._planned is None or (c.control_id in self._planned and not planner.planning):
+                store.drop_plan(c.control_id)
+                self._planned = (self._planned or set()) - {c.control_id}
+            if (news := planner.news()) is not None:
+                store.keep_plan(control_id=c.control_id, zone_id=c.zone_id, plan=news, session_id=self._session_id, ts_utc=self._clock.utc())
+                self._planned.add(c.control_id)
 
     def acting_on(self, zone_id: str, quantity: str) -> int:
         """1 or -1 while equipment here should raise or lower this quantity, else 0. Our own network wants to know."""

@@ -298,6 +298,20 @@ class Service:
                 "helps": not (current and row["reason"] == NO_HELP)}
         return out
 
+    def day_plans(self) -> list[dict]:
+        """What Auto plans for the next day, where equipment plans ahead (edge/ahead.py). Nothing while gas is suspected or a smell is reported."""
+        with self.open() as s:
+            e, plans, now = self.edge(s), s.day_plans(), datetime.fromisoformat(utc_now())
+            hands = s.by_hand()
+        held = self.switching_held()
+        out = []
+        for c in (c for c in e.inventory.controls if c.plan_ahead):
+            row = plans.get(c.control_id)
+            fresh = (row is not None and e.running and row["session_id"] == e.session_id and hands is not None and c.zone_id not in hands and not held
+                     and (now - datetime.fromisoformat(row["ts_utc"])).total_seconds() < 1.5 * row["plan"]["step_s"])
+            out.append({"control_id": c.control_id, "label": c.label, "zone_label": e.inventory.zones[c.zone_id].label, "plan": row["plan"] if fresh else None})
+        return out
+
     def set_climate(self, zone_id: str, target_c: float | None) -> dict:
         """Only a person calls this, or says yes to it. Auto works in the edge process (DESIGN.md, rule 12)."""
         with self.open() as s:

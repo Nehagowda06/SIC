@@ -108,6 +108,14 @@ CREATE TABLE IF NOT EXISTS climate_log (       -- every change of what a control
     ts_utc     TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS day_plans (         -- written by the edge process: the newest plan of a control that plans ahead. Gone when Auto is off
+    control_id TEXT PRIMARY KEY,
+    zone_id    TEXT NOT NULL,
+    json       TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    ts_utc     TEXT NOT NULL
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS switch_log (        -- every change of what a switch is doing, newest last
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     switch_id  TEXT NOT NULL,

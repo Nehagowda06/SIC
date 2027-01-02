@@ -7,6 +7,7 @@ import { OffScreen } from "./offscreen.js";
 import { voice } from "./shared/voice.js";
 import { demoControls } from "./demo.js";
 import { electricity } from "./shared/electricity.js";
+import { dayPlan } from "./shared/ahead.js";
 
 const $ = (id) => document.getElementById(id);
 const IDLE_MS = 120000;        // then the screen goes dark and back to the start, so the next person does not see your question
@@ -741,7 +742,7 @@ async function rangePage() {
   ];
 }
 async function autoPage() {
-  const { profile: p, auto } = await api("api/profile");
+  const [{ profile: p, auto }, plans] = await Promise.all([api("api/profile"), api("api/home/ahead")]);
   const can = home?.rooms.filter((r) => r.climate || r.switches.length) ?? [];
   const names = [...new Set(can.flatMap((r) => [r.climate?.label, ...r.switches.map((w) => w.label)]).filter(Boolean))];
   const choice = (on, title, text) => h("label", {}, h("span", { class: "what" }, h("b", {}, title), h("small", {}, text)),
@@ -759,7 +760,9 @@ async function autoPage() {
       h("li", {}, "It waits when a sensor may be wrong, unless your room is outside your range in any case."),
       h("li", {}, "What you set by hand counts more, for two hours in that room."),
       h("li", {}, "It switches nothing while gas or smoke is suspected."),
+      plans.length > 0 && h("li", {}, `It plans the next day for the ${plans.map((x) => x.label).join(" and the ")}, and does not plan to leave your range for a lower price.`),
       h("li", {}, "You can turn it off here at any time."))),
+    auto && plans.map((x) => h("div", { class: "card" }, dayPlan(x))),
   ];
 }
 async function electricityPage() {

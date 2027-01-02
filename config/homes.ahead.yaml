@@ -1,0 +1,7 @@
+# Two simulated flats, one with a heater that plans ahead when its tenant turns on Auto:
+#   $env:COPILOT_HOMES_FILE = "homes.ahead.yaml"; python -m copilot.dev up --homes
+# The room, the weather and the prices in Flat 102 are made up. Nothing here controls anything real.
+name: Our building
+homes:
+  flat-101: {label: Flat 101, floor: First floor, inventory: inventory.sim-flat.yaml}
+  flat-102: {label: Flat 102, floor: First floor, inventory: inventory.ahead-studio.yaml}

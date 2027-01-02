@@ -183,6 +183,7 @@ class ControlConfig(_Strict):
     deadband_c: float = Field(default=0.5, gt=0)      # how far past the target before it starts
     helps_within_s: float = Field(default=900, gt=0)  # by then the room must have moved, or we say that it does not help
     min_switch_s: float = Field(default=180, ge=0)    # a compressor needs a rest between starts
+    plan_ahead: bool = False                          # Auto plans the next day (edge/ahead.py). Refused for real equipment
     bus: dict[str, Any] = {}
     options: dict[str, Any] = {}
 
