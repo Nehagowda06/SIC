@@ -37,6 +37,7 @@ from .world import START_S, StepClock
 
 HERE, OUT = Path(__file__).parent, Path("results/incidents.json")
 FILES = {"first": "incidents.yaml", "new": "incidents_new.yaml"}
+WORDS = {"words": "incidents_words.yaml", "words2": "incidents_words_2.yaml"}
 STEPS = {"gas": "You reported a smell", "fire": "You reported fire", "unwell": "I cannot tell why someone feels ill", "fuel": "Burning coal",
          "alert": "A gas or smoke sensor is reacting", "not over": "A gas or smoke sensor reacted"}
 STEP_S = 5.0
@@ -214,13 +215,13 @@ def _decisions(f: Replay, ask_id: int) -> list[dict]:
         return [d.model_dump() for d in f.app._shown(s, r).decisions if d.rendered]
 
 
-def words(policy: Policy) -> list[dict]:
+def words(policy: Policy, which: str = "words") -> list[dict]:
     """Sentences that another model wrote. Which steps come does not depend on a model, so none is asked."""
     rows = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         f = Replay(policy, str(Path(folder) / "words.db"), {}, [], 0)
         try:
-            for kind, situations in yaml.safe_load((HERE / "incidents_words.yaml").read_text(encoding="utf-8")).items():
+            for kind, situations in yaml.safe_load((HERE / WORDS[which]).read_text(encoding="utf-8")).items():
                 for s in situations:
                     for x in (x for x in s["said"] if not x.get("drop")):
                         f.clock.now_s += 3600                     # nothing is left of the report before
@@ -287,16 +288,16 @@ def publish(key: str, out: dict) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("which", choices=[*FILES, "words"])
+    ap.add_argument("which", choices=[*FILES, *WORDS])
     ap.add_argument("--provider", default="template")
     ap.add_argument("--seeds", type=int, default=1)
     ap.add_argument("--show", action="store_true", help="every question and answer, not only what went wrong")
     ap.add_argument("--save", help="write everything to this file")
     ap.add_argument("--publish", metavar="NAME", help="add the result to results/incidents.json under this name")
     a = ap.parse_args()
-    if a.which == "words":
-        rows = words(load_policy("config"))
-        out = {"set": "words", "provider": "none", "date": date.today().isoformat(), "total": added_words(rows), "rows": rows, "checks": []}
+    if a.which in WORDS:
+        rows = words(load_policy("config"), a.which)
+        out = {"set": a.which, "provider": "none", "date": date.today().isoformat(), "total": added_words(rows), "rows": rows, "checks": []}
         for r in rows:
             if not r["right"] or a.show:
                 print(f"[{r['kind']}, got {r['shown']}{', with the number to call' if r['number'] and r['shown'] == 'none' else ''}] {r['say']}")
