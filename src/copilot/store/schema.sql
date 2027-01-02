@@ -219,7 +219,7 @@ CREATE TABLE IF NOT EXISTS switch_wishes (     -- on or off, as a person asked; 
     ts_utc    TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS permissions (       -- a suggestion the tenant said yes to
+CREATE TABLE IF NOT EXISTS permissions (       -- a suggestion the tenant said yes to, or that Auto's standing yes covered
     id     INTEGER PRIMARY KEY AUTOINCREMENT,
     ask_id INTEGER NOT NULL REFERENCES asks(id) ON DELETE CASCADE,
     key    TEXT NOT NULL,                      -- what exactly, such as climate:living:24

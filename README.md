@@ -65,7 +65,7 @@ The parts play in your browser. They are also in [docs](docs), and there is [one
 - **It says how sure it is.** A neural network that we trained from nothing gives each reading a likely range.
 - **It says "I cannot know".** Ask for CO₂ without a CO₂ sensor, and it tells you so.
 - **The gas alarm needs no AI and no internet.** It sounds about 0.2 seconds after the first high reading.
-- **Auto, with permission.** The tenant can let it keep the room in their range. It checks that the room really follows.
+- **Auto, with permission.** The tenant turns it on in the settings. From then on it keeps temperature, humidity and fans in their range without asking each time. It still asks for anything outside that range, and checks that the room really follows.
 - **One dashboard, many homes.** Tested with 25 homes on one laptop.
 
 ![Gas alert on a tenant's screen: three fixed safety steps](docs/gas-alert.jpg)

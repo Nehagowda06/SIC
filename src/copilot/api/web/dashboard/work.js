@@ -1,6 +1,6 @@
 // Work orders: what the app found out about a fault by itself, and what a person decides about it.
 import { api, clockTime, h, put } from "../shared/dom.js";
-import { icon, popup, sign, toast } from "../shared/ui.js";
+import { done, icon, popup, sign, toast } from "../shared/ui.js";
 import { at } from "./here.js";
 import { pageLink } from "./manuals.js";
 
@@ -23,7 +23,7 @@ export async function loadWork() {
   const draw = () => {
     put($("work-now"), wait ? sign("tool", "warm") : sign("check", "right"), h("h2", {}, wait ? `${wait} work ${wait === 1 ? "order needs" : "orders need"} your yes` : "Nothing waits for you"),
       h("p", { class: "quiet" }, `The app looks into every fault that lasts, by fixed rules. A language model on this machine may only put the result into sentences, and each one is checked. It repairs and switches nothing itself. ${recordOf(x.record)}`),
-      h("button", { type: "button", class: "pill solid", onclick: again }, "Look again"));
+      h("button", { type: "button", class: "pill solid", onclick: () => { again(); done("The list is up to date."); } }, "Look again"));
     put($("work-tabs"), KINDS.map(([key, label, test]) => h("button", { type: "button", "aria-pressed": String(key === kind), onclick: () => { kind = key; draw(); } }, `${label} ${all.filter(test).length}`)));
     const list = all.filter(KINDS.find(([key]) => key === kind)[2]).sort((a, b) => (kind === "past" ? b.updated_utc.localeCompare(a.updated_utc) : a.due_utc.localeCompare(b.due_utc)));
     put($("work-list"), list.length ? h("div", { class: "card" }, list.map((o) => row(o, again, x.check_after_s))) : h("p", { class: "card quiet" }, "Nothing here."));
@@ -35,9 +35,10 @@ function recordOf(r) {
   const [right, of] = Object.values(r.first_cause).reduce(([a, b], v) => [a + v.right, b + v.of], [0, 0]);
   return `${r.fixed} of ${r.finished} finished repairs worked. Its first cause was right in ${right} of the ${of} where the cause was found.`;
 }
+const SAID = { approve: "Approved. Somebody can do the work now.", decline: "Declined.", done: "Saved. The app will look again to see if it helped." };
 function row(o, again, check) {
   const key = `${o.home_id} ${o.id}`, late = ["proposed", "approved"].includes(o.state) && new Date(o.due_utc) < Date.now();
-  const say = async (path, json) => { try { await at(`api/work/${o.id}/${path}`, { method: "POST", json }, o.home_id); again(); } catch (e) { fail(e); again(); } };
+  const say = async (path, json) => { try { await at(`api/work/${o.id}/${path}`, { method: "POST", json }, o.home_id); done(SAID[path]); again(); } catch (e) { fail(e); again(); } };
   const el = h("details", { class: "fault", open: opened.has(key) }, h("summary", {}, sign("tool", o.level === 1 ? "gas" : o.level === 4 ? "" : "warm"),
     h("span", { class: "what" }, h("b", {}, o.title), h("small", {}, `${o.home}${o.simulated ? " (prototype)" : ""}. ${o.where_}. ${o.found ? `${SURE[o.found.verdict]}${o.found.verdict === "open" ? "" : `: ${o.found.causes[0].label.toLowerCase()}`}.` : ""}`)),
     h("span", { class: `level l${late ? 1 : o.level}` }, kind === "past" || kind === "checked" ? stateOf(o) : late ? "Late" : LEVEL[o.level]), icon("next")),

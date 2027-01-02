@@ -124,7 +124,8 @@ dialog { width: min(100% - 1.4rem, 34rem); max-height: min(86dvh, 56rem); overfl
 dialog::backdrop { background: #0b0f1680; }
 dialog.wide { width: min(100% - 1.4rem, 60rem); }
 @media (min-width: 700px) { dialog { margin: auto; } }
-.toast { position: fixed; left: 50%; bottom: 6.6rem; transform: translateX(-50%); z-index: 9; width: max-content; max-width: min(92vw, 32rem); padding: .65rem 1.3rem; border-radius: 1.4rem; background: #2b2f36; color: #fff; text-align: center; box-shadow: 0 .3rem 1.4rem #0004; }
+.toast:not([hidden]) { display: flex; align-items: center; gap: .55rem; } .toast svg { flex: none; width: 1.2rem; height: 1.2rem; }
+.toast { pointer-events: none; position: fixed; inset: auto; margin: 0; border: 0; left: 50%; bottom: 6.6rem; transform: translateX(-50%); z-index: 9; width: max-content; max-width: min(92vw, 32rem); padding: .65rem 1.3rem; border-radius: 1.4rem; background: #2b2f36; color: #fff; text-align: center; box-shadow: 0 .3rem 1.4rem #0004; }
 .popup-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .8rem; }
 .popup-top .circle { background: var(--inset); box-shadow: none; }
 

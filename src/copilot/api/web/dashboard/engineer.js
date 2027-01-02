@@ -1,7 +1,7 @@
 // The Engineer pages: how the sensors, the answers and the checks really work.
 import { ago, api, clockTime, h, put } from "../shared/dom.js";
 import { at } from "./here.js";
-import { icon, popup, sign } from "../shared/ui.js";
+import { done, icon, popup, sign, toast } from "../shared/ui.js";
 import { flagLabel } from "./answers.js";
 import { drawAi } from "./upkeep.js";
 
@@ -44,7 +44,7 @@ async function loadSensors() {
   put($("check"), all ? sign("check", "right") : sign("sensor", "warm"),
     h("h2", {}, all ? "Every sensor passed" : `${passed} of ${s.channels.length} passed every check`),
     h("p", { class: "quiet" }, `Checked at ${clockTime(new Date())}. Open a sensor to see its checks, set-up and newest readings.`),
-    h("button", { type: "button", class: "pill solid", onclick: () => loadSensors() }, "Check all"));
+    h("button", { type: "button", class: "pill solid", onclick: () => loadSensors().then(() => done("The sensors of this home were checked again.")).catch((e) => toast(e.message)) }, "Check all"));
   put($("cannot"), inv.cannot.map((c) => h("div", {}, sign("", "unknown"), h("div", { class: "what" }, h("b", {}, c.label), h("small", {}, c.reason)))));
   fillSensors(sensorRows);
 }

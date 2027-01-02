@@ -1,6 +1,6 @@
 // The Engineer pages about every home at once: what to fix, every sensor, the equipment, and the system itself.
 import { ago, api, clockTime, h, put, withUnit } from "../shared/dom.js";
-import { icon, popup, sign, toast } from "../shared/ui.js";
+import { done, icon, popup, sign, toast } from "../shared/ui.js";
 import { electricity } from "../shared/electricity.js";
 import { flagLabel } from "./answers.js";
 import { at } from "./here.js";
@@ -35,7 +35,7 @@ async function loadFaults() {
     put($("faults-now"), now.length ? sign("tool", now[0].level === 1 ? "gas" : "warm") : sign("check", "right"),
       h("h2", {}, now.length ? `${plural(now.length, "fault")} to look at` : "No faults found"),
       h("p", { class: "quiet" }, `${plural(homes.length, "home")}, checked at ${clockTime(new Date())}. The most serious come first.`),
-      h("button", { type: "button", class: "pill solid", onclick: () => loadFaults().catch(fail) }, "Check again"));
+      h("button", { type: "button", class: "pill solid", onclick: () => loadFaults().then(() => done("Every home was checked again.")).catch(fail) }, "Check again"));
     tabs($("fault-tabs"), FAULTS, level, all, (key) => { level = key; draw(); });
     const list = all.filter(FAULTS.find(([key]) => key === level)[2]);
     put($("fault-list"), list.length ? h("div", { class: "card" }, list.map(faultRow)) : h("p", { class: "card quiet" }, "Nothing of this kind."));
@@ -75,6 +75,7 @@ const POINTS = [["all", "All", () => true], ["fix", "To look at", (s) => s.healt
 let points = "all";
 const reading = (s) => (s.private ? "Shown in the home only" : s.value === null ? "Not known" : s.state_label ?? withUnit(s.value, s.decimals, s.unit.startsWith("×") ? "×" : s.unit));
 async function loadHealth() {
+  loadLive().catch(fail);
   const homes = await api("api/building/sensors");
   const all = homes.flatMap((x) => (x.sensors ?? []).map((s) => ({ ...s, ...x, sensors: null, health: healthOf(s) }))).sort((a, b) => a.health[0] - b.health[0]);
   const urgent = all.filter((s) => s.health[0] < 4), silent = homes.filter((x) => !x.sensors), again = () => loadHealth().catch(fail);
@@ -82,7 +83,7 @@ async function loadHealth() {
     put($("health-now"), urgent.length || silent.length ? sign("tool", "warm") : sign("check", "right"),
       h("h2", {}, urgent.length ? `${plural(urgent.length, "sensor")} of ${all.length} to look at` : `All ${all.length} sensors answer`),
       h("p", { class: "quiet" }, `${plural(homes.length, "home")}, checked at ${clockTime(new Date())}. ${silent.map((x) => `${x.home} has never been started.`).join(" ")}`),
-      h("button", { type: "button", class: "pill solid", onclick: again }, "Check all"));
+      h("button", { type: "button", class: "pill solid", onclick: () => loadHealth().then(() => done("Every sensor was checked again.")).catch(fail) }, "Check all"));
     tabs($("health-tabs"), POINTS, points, all, (key) => { points = key; draw(); });
     put($("health-list"), table(["Home", "Sensor", "Now", "How it is", "Used, last hour", "Last service", ""], all.filter(POINTS.find(([key]) => key === points)[2]).map((s) => h("tr", {},
       h("th", { scope: "row" }, homeLink(s)), h("td", {}, h("b", {}, s.channel_id), h("small", {}, `${s.model}, ${s.zone_label.toLowerCase()}`)), h("td", { class: "number" }, reading(s)),
@@ -92,14 +93,35 @@ async function loadHealth() {
   };
   draw();
 }
-async function serviceBox(s, done) {
+
+// The newest value of everything, room by room, as on an instrument panel: short names, the number as the sensor gives it, and its unit.
+const SHORT = { air_temperature: "Temp", relative_humidity: "RH", co2: "CO₂", pm25: "PM2.5", voc_index: "VOC index", illuminance: "Light", air_pressure: "Pressure", motion_detected: "Motion",
+  sound_relative: "Noise", gas_response_ratio: "Gas", gas_threshold_output: "Gas, digital", electricity_used: "Energy" };
+function gauge(name, number, unit, foot, kind = "", title = null) {
+  return h("div", { class: `gauge ${kind}`, title }, h("dt", {}, name), h("dd", {}, h("b", {}, number), unit && h("span", {}, ` ${unit}`)), h("small", {}, foot));
+}
+function sensorGauge(x) {
+  const flags = Object.keys(x.flags).filter((f) => f !== "UNCALIBRATED").map(flagLabel), lost = x.value === null;
+  const number = lost ? "– –" : x.state_label ?? x.value.toFixed(x.decimals), unit = lost || x.state_label ? "" : x.unit.startsWith("×") ? "Rs/R0" : x.unit;
+  const foot = lost ? (x.status === "silent" ? "No signal" : x.reason ? first(x.reason) : "No reading")
+    : [x.accuracy !== null && !x.state_label && `± ${x.accuracy}`, ago(x.age_s), ...flags, x.certainty === "unsure" && "doubted"].filter(Boolean).join(", ");
+  return gauge(SHORT[x.quantity] ?? x.label, number, unit, foot, lost ? "lost" : flags.length || x.certainty === "unsure" ? "doubt" : "", x.channel_id);
+}
+export async function loadLive() {
+  const homes = await api("api/building/readings");
+  put($("live-list"), homes.flatMap((x) => (x.rooms ?? []).map((r) => h("section", { class: "card panel" }, h("h3", {}, r.zone_label, h("small", {}, x.home)),
+    h("dl", {}, r.sensors.map(sensorGauge),
+      r.dew_point !== null && gauge("Dew point", r.dew_point.toFixed(1), "°C", "calculated"),
+      r.set_c !== null && gauge("Set point", r.set_c.toFixed(1), "°C", "target"))))));
+}
+async function serviceBox(s, then) {
   try {
     const list = (await at("api/service", {}, s.home_id)).filter((x) => x.channel_id === s.channel_id);
     const text = h("textarea", { rows: 2, maxlength: 500, "aria-label": "What was done", placeholder: "Cleaned it and checked the wiring." });
     const el = popup(`${s.home}, ${s.channel_id}`, h("div", { class: "column" }, text,
       h("button", { type: "button", class: "pill solid", style: "justify-self:start", onclick: async () => {
         if (!text.value.trim()) return;
-        try { await post("api/service", { text: text.value, channel_id: s.channel_id }, s.home_id); el.close(); done(); } catch (e) { fail(e); }
+        try { await post("api/service", { text: text.value, channel_id: s.channel_id }, s.home_id); el.close(); done("Added to the service log."); then(); } catch (e) { fail(e); }
       } }, "Add to the log"),
       list.length ? h("ul", { class: "log" }, list.map((x) => h("li", {}, h("small", {}, when(x.ts_utc)), x.text))) : h("p", { class: "quiet" }, "Nothing has been noted for this sensor.")));
   } catch (e) { fail(e); }
@@ -208,7 +230,7 @@ async function loadSystem() {
 
 export const UPKEEP = {
   faults: ["Faults", "tool", "What to fix, the most serious first. Open one for its usual causes and what to check.", loadFaults],
-  health: ["Sensors", "sensor", "Every measuring point of every home. Open a home for its live values, checks and wiring.", loadHealth],
+  health: ["Sensors", "sensor", "The live value, unit and accuracy of every measuring point. Open a home for its live values, checks and wiring.", loadHealth],
   equipment: ["Equipment", "air", "Everything that cools, heats or moves air: what it does, why, and how hard it worked.", loadEquipment],
   system: ["System", "list", "The way of a reading from the sensor to the screen, and the parts that carry it.", loadSystem],
 };

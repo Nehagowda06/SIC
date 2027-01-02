@@ -1,6 +1,6 @@
 // Cameras in shared places: on or off, what they see, and what changed there. Only pictures without people exist.
 import { api, h, put } from "../shared/dom.js";
-import { popup, sign, toast } from "../shared/ui.js";
+import { done, popup, sign, toast } from "../shared/ui.js";
 
 const $ = (id) => document.getElementById(id), BASE = "api/building/cameras";
 const when = (utc) => new Date(utc).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -19,7 +19,7 @@ async function again() {
 const start = async () => { await loadCameras(); clearTimeout(timer); timer = setTimeout(again, 10000); };
 
 const at = (c) => `${BASE}/${c.home_id}/${c.camera_id}`;
-const act = async (what, words) => { try { await what(); await loadCameras(); toast(words); } catch (e) { fail(e); } };
+const act = async (what, words) => { try { await what(); await loadCameras(); done(words); } catch (e) { fail(e); } };
 
 function draw() {
   const x = all, on = x.cameras.filter((c) => c.on), open = on.reduce((n, c) => n + c.changes.filter((k) => k.state === "open").length, 0), blind = on.filter((c) => c.blind).length, looked = on.some((c) => c.looked_utc);

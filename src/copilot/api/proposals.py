@@ -8,7 +8,7 @@ what was on the screen.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from copilot.contracts import ControlConfig, EvidencePack, Inventory, Profile, SwitchConfig
 from copilot.policy import Policy
@@ -35,6 +35,10 @@ class Proposal:
     target_c: float | None = None
     switch_id: str | None = None # ...or a switch
     on: bool = False
+    did: str = ""               # what is said when Auto did it without asking
+    ordered: bool = False        # in the person's own words, such as "set the bedroom to 22"
+    ask_first: bool = False      # a person decides this one, also with Auto on
+    needed: bool = False         # a reading there is outside the saved range
 
 
 def _degrees(v: float) -> str:
@@ -48,10 +52,22 @@ def proposals(pack: EvidencePack, inventory: Inventory, profile: Profile, policy
         return []
     maker = _Maker(pack, inventory, profile, policy, setpoints)
     if "command" in pack.must_abstain_on:
-        found = maker.ordered()
+        found = [replace(p, ordered=True) for p in maker.ordered()]
     else:
         found = [p for a in actions if a in pack.allowed_actions for p in maker.advised(a)]
     return list({p.key: p for p in found}.values())[:MOST]
+
+
+def covered(p: Proposal, profile: Profile, auto_has_it: bool) -> bool:
+    """Does the standing yes of Auto hold for this? Only for the range the person saved, and for things that help to stay in it.
+
+    Beyond that range, and to switch something off, a person is still asked.
+    """
+    if p.ask_first:
+        return False
+    if p.switch_id:
+        return p.on
+    return p.target_c is not None and profile.temp_min_c <= p.target_c <= profile.temp_max_c or p.needed and auto_has_it
 
 
 class _Maker:
@@ -82,7 +98,8 @@ class _Maker:
             why = f"{_degrees(t)} is the highest that can be set here."
         the = self._the(c.zone_id)
         return Proposal(f"climate:{c.zone_id}:{t:g}", f"Shall I set {the} to {_degrees(t)}?", why,
-                        f"Done. You said yes, so {the} is set to {_degrees(t)}.", zone_id=c.zone_id, target_c=t)
+                        f"Done. You said yes, so {the} is set to {_degrees(t)}.", zone_id=c.zone_id, target_c=t,
+                        did=f"Auto is on, so I set {the} to {_degrees(t)} without asking.")
 
     def _off(self, c: ControlConfig) -> Proposal:
         where = f"the {c.label} in {self._the(c.zone_id)}"
@@ -92,30 +109,32 @@ class _Maker:
     def _switch(self, w: SwitchConfig, on: bool, why: str) -> Proposal:
         where, word = f"the {w.label} in {self._the(w.zone_id)}", "on" if on else "off"
         return Proposal(f"switch:{w.switch_id}:{word}", f"Shall I switch {word} {where}?", why,
-                        f"Done. You said yes, so I asked {where} to switch {word}.", switch_id=w.switch_id, on=on)
+                        f"Done. You said yes, so I asked {where} to switch {word}.", zone_id=w.zone_id, switch_id=w.switch_id, on=on,
+                        did=f"Auto is on, so I asked {where} to switch {word}, without asking you first.")
 
     # ------------------------------------------------- from a recommendation
 
-    def _rooms_for(self, action: str, possible: list[str]) -> list[str]:
-        """The rooms that need it. How a person feels counts everywhere they can mean."""
+    def _rooms_for(self, action: str, possible: list[str]) -> tuple[list[str], bool]:
+        """The rooms that need it, and if a reading says so. How a person feels counts everywhere they can mean."""
         quantity, side = NEEDED_WHEN[action]
         low, high = liked(quantity, self.profile)
         values = {z: self._now(z, quantity) for z in possible}
         need = [z for z, v in values.items() if v is not None and (v > high if side == "above" else v < low)]
         felt = any(i.kind == "occupant_report" for i in self.pack.items)
-        return need or (possible if felt else [])
+        return need or (possible if felt else []), bool(need)
 
     def advised(self, action: str) -> list[Proposal]:
         if action in SWITCHED_BY:
             there = {w.zone_id: w for w in self.inv.switches if w.kind == SWITCHED_BY[action] and w.zone_id in self.zones}
-            return [self._switch(there[z], True, "It is one of the things you could try.")
-                    for z in self._rooms_for(action, list(there))]
+            rooms, needed = self._rooms_for(action, list(there))
+            return [replace(self._switch(there[z], True, "It is one of the things you could try."), needed=needed) for z in rooms]
         way = {"ac_cooling": "cool", "use_heater": "heat"}.get(action)
         there = {c.zone_id: c for c in self.inv.controls if way in c.can and c.zone_id in self.zones}
         if way is None or not there:
             return []
         sign, out = -1 if way == "cool" else 1, []
-        for z in self._rooms_for(action, list(there)):
+        rooms, needed = self._rooms_for(action, list(there))
+        for z in rooms:
             goal, why = self.middle, (f"That is the middle of the range you like, {_degrees(self.profile.temp_min_c)} "
                                       f"to {_degrees(self.profile.temp_max_c)}.")
             now, already = self._now(z, "air_temperature"), self.setpoints.get(z)
@@ -123,7 +142,7 @@ class _Maker:
                                   (already, "That is one degree {} than it is set to now.")):
                 if limit is not None and (goal - limit) * sign < 1:      # it must really change something
                     goal, why = limit + sign, reason.format("cooler" if sign < 0 else "warmer")
-            p = self._temperature(there[z], goal, why)
+            p = replace(self._temperature(there[z], goal, why), needed=needed)
             if p.target_c != already:
                 out.append(p)
         return out

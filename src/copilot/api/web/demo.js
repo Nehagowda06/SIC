@@ -1,6 +1,6 @@
 // Change the conditions in a home on Demo. Only its own screen can: the dashboard just watches.
 import { h } from "./shared/dom.js";
-import { icon, toast } from "./shared/ui.js";
+import { done, icon, toast } from "./shared/ui.js";
 
 const KINDS = [["air_temperature", "Temperature", "°"], ["relative_humidity", "Humidity", "%"]];
 
@@ -8,7 +8,7 @@ const KINDS = [["air_temperature", "Temperature", "°"], ["relative_humidity", "
 export function demoControls({ limits, now, send }) {
   const wish = {}, timers = {};
   const act = async (change, says) => {
-    try { await send(change); if (says) toast(says); } catch (e) { toast(e.message); }
+    try { await send(change); done(says); } catch (e) { toast(e.message); }
   };
   const rows = KINDS.map(([quantity, label, unit]) => {
     const { min, max, step } = limits[quantity], value = h("output");
@@ -17,7 +17,7 @@ export function demoControls({ limits, now, send }) {
       wish[quantity] = Math.min(max, Math.max(min, (Math.round(from / step) + by) * step));
       update();
       clearTimeout(timers[quantity]);
-      timers[quantity] = setTimeout(() => act({ [quantity]: wish[quantity] }), 500);     // several quick presses are one change
+      timers[quantity] = setTimeout(() => act({ [quantity]: wish[quantity] }, `${label} goes to ${Math.round(wish[quantity])}${unit}.`), 500);     // several quick presses are one change
       clearTimeout(timers[`${quantity} done`]);
       timers[`${quantity} done`] = setTimeout(() => { delete wish[quantity]; update(); }, 25000);     // by then the room is there
     };

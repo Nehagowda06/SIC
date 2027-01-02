@@ -1,6 +1,6 @@
 // Plans of the building: add a building model or a picture, check it, say which rooms are ours, and put it to use.
 import { api, h, put, s } from "../shared/dom.js";
-import { icon, popup, sign, toast } from "../shared/ui.js";
+import { done, icon, popup, sign, toast } from "../shared/ui.js";
 
 const $ = (id) => document.getElementById(id), BASE = "api/building/plans";
 const n = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -52,7 +52,7 @@ function page() {
       : [h("p", {}, "Tenants then see their linked rooms in this shape. Rooms, equipment and floors go into the building model. No sensor, limit or switch changes."), h("button", { type: "button", class: "pill solid", style: "justify-self:start", onclick: () => use(true) }, "Use this plan")]));
 }
 
-const use = async (on) => { try { await api(`${BASE}/${open.id}/use`, { method: "PUT", json: { on } }); await loadPlans(); toast(on ? "The plan is in use" : "The plan is not used any more"); } catch (e) { fail(e); } };
+const use = async (on) => { try { await api(`${BASE}/${open.id}/use`, { method: "PUT", json: { on } }); await loadPlans(); done(on ? "The plan is in use" : "The plan is not used any more"); } catch (e) { fail(e); } };
 
 /* ------------------------------------------------------------------ the drawing */
 const path = (r) => r.shape.flat().map((ring) => `M${ring.map((p) => p.join(" ")).join("L")}Z`).join("");
@@ -99,7 +99,7 @@ function links(may) {
     h("p", { class: "quiet" }, "Each of our rooms can be linked to one room in the plan. In the 3D view, a room without a link stands beside them."), h("div", { class: "plan-homes" }, homes),
     may && h("button", { type: "button", class: "pill dark", style: "justify-self:start", onclick: async () => {
       const chosen = boxes.filter(([, , b]) => b.value).map(([home_id, zone_id, b]) => ({ home_id, zone_id, room_id: b.value }));
-      try { await api(`${BASE}/${open.id}/links`, { method: "PUT", json: { links: chosen } }); await loadPlans(); toast("Saved"); } catch (e) { fail(e); }
+      try { await api(`${BASE}/${open.id}/links`, { method: "PUT", json: { links: chosen } }); await loadPlans(); done("Saved. The rooms are linked"); } catch (e) { fail(e); }
     } }, "Save the links")));
 }
 
@@ -138,7 +138,7 @@ function editor() {
     if (!d.line || !(Number(d.metres) > 0)) { toast("Draw a line first, and say how long it is"); return; }
     if (!d.rooms.length) { toast("Tap in each room first"); return; }
     go.disabled = true;
-    try { await api(`${BASE}/${open.id}/rooms`, { method: "PUT", json: { line: d.line, metres: Number(d.metres), rooms: d.rooms } }); await loadPlans(); toast("The rooms are drawn. Compare them with the picture"); } catch (e) { fail(e); go.disabled = false; }
+    try { await api(`${BASE}/${open.id}/rooms`, { method: "PUT", json: { line: d.line, metres: Number(d.metres), rooms: d.rooms } }); await loadPlans(); done("The rooms are drawn. Compare them with the picture"); } catch (e) { fail(e); go.disabled = false; }
   } }, made.length ? "Draw the rooms again" : "Draw the rooms");
   const says = { line: "Drag along something whose length you know, for example a wall with a number beside it.", tap: "Tap once in the middle of each room. The app looks for its walls.", box: "Drag from one corner of a room to the other. Use this where a tapped room came out wrong." }[tool];
   return h("div", { class: "card column" }, h("h2", {}, "Show the rooms"),
@@ -156,12 +156,12 @@ function addBox() {
   file.addEventListener("change", () => { if (!name.value && file.files[0]) name.value = file.files[0].name.replace(/\.\w+$/, "").replace(/[_-]+/g, " ").slice(0, 120); });
   const el = popup("Add a plan", h("form", { class: "column doc-form", onsubmit: async (e) => {
     e.preventDefault(); save.disabled = true; says.textContent = "Reading the plan. A large building model can take some minutes.";
-    try { const { id } = await api(`${BASE}?${new URLSearchParams({ name: name.value })}`, { method: "POST", body: file.files[0], headers: { "content-type": "application/octet-stream" } }); el.close(); all = await api(BASE); await show(id, true); } catch (err) { says.textContent = err.message; save.disabled = false; }
+    try { const { id } = await api(`${BASE}?${new URLSearchParams({ name: name.value })}`, { method: "POST", body: file.files[0], headers: { "content-type": "application/octet-stream" } }); el.close(); all = await api(BASE); await show(id, true); done("The plan was added"); } catch (err) { says.textContent = err.message; save.disabled = false; }
   } }, h("label", {}, "Building model (IFC), or a picture of a floor plan", file), h("label", {}, "Name", name),
   h("p", { class: "quiet" }, "A building model brings its rooms, sizes and equipment. In a picture you show the rooms yourself. The file stays on this computer."), says, save));
 }
 function removeBox(p) {
   const el = popup(`Remove “${p.name}”?`, h("div", { class: "column" }, h("p", {}, p.state === "used" ? "This plan is in use. The 3D view goes back to its own sketch, and the plan and its links are deleted." : "The plan and its links are deleted."),
-    h("button", { type: "button", class: "pill danger solid", style: "justify-self:start", onclick: async () => { try { await api(`${BASE}/${p.id}`, { method: "DELETE" }); if (open?.id === p.id) { open = null; put($("plan-open")); } el.close(); again(); } catch (e) { fail(e); } } }, "Remove")));
+    h("button", { type: "button", class: "pill danger solid", style: "justify-self:start", onclick: async () => { try { await api(`${BASE}/${p.id}`, { method: "DELETE" }); if (open?.id === p.id) { open = null; put($("plan-open")); } el.close(); again(); done(`${p.name} was removed`); } catch (e) { fail(e); } } }, "Remove")));
 }
 export const PLANS = ["Plans", "building", "Building models and floor plans: rooms, sizes and equipment, and which rooms are ours.", loadPlans];

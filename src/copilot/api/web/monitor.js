@@ -1,5 +1,5 @@
 import { api, clockTime, h, put, s } from "./shared/dom.js";
-import { CLAIM_SIGN, barButtons, closePopups, icon, prototype, sign, toast } from "./shared/ui.js";
+import { barButtons, CLAIM_SIGN, closePopups, done, icon, prototype, sign, toast } from "./shared/ui.js";
 import { AIR, HomeScene, airOf } from "./home3d.js";
 import { setRows, switchRows } from "./climate.js";
 import { managerPage } from "./messages.js";
@@ -161,7 +161,7 @@ function drawNow() {
     const button = (label, act) => h("button", { type: "button", class: "pill dark", onclick: act }, icon("ask"), label);
     if (home.notice) {
       return card(sign("mail", "blue"), "From the building manager", home.notice.text,
-        h("button", { type: "button", class: "pill dark", onclick: () => api("api/home/messages/read", { method: "POST" }).catch(() => {}) }, icon("check"), "I have read this"));
+        h("button", { type: "button", class: "pill dark", onclick: () => api("api/home/messages/read", { method: "POST" }).then(() => done("Marked as read."), () => toast("That was not saved. Please try again.")) }, icon("check"), "I have read this"));
     }
     if (home.unread) {
       return card(sign("mail", "blue"), "The manager answered you", "Your message has a new answer.",
@@ -391,7 +391,7 @@ function drawHazard() {
       h("p", {}, a.active ? `Started at ${clockTime(a.raised_utc)}.`
         : `It reacted from ${clockTime(a.raised_utc)} to ${clockTime(a.cleared_utc)}. This does not mean the room is safe. ${a.text}`),
       a.seen ? h("p", {}, "You have seen this. The sensor is still reacting.")
-        : h("button", { type: "button", class: "pill", onclick: () => api(`api/home/alerts/${a.id}/ack`, { method: "POST" }).catch(() => {}) }, "I have seen this"),
+        : h("button", { type: "button", class: "pill", onclick: () => api(`api/home/alerts/${a.id}/ack`, { method: "POST" }).then(() => done("Noted that you have seen this alert."), () => toast("That was not saved. Please try again.")) }, "I have seen this"),
     ];
   });
   if (drawn.get("hazard") !== before) { closePopups(); $("hazard").querySelector("button")?.focus(); }
@@ -452,7 +452,7 @@ $("pair").addEventListener("submit", async (e) => {
     $("code").value = "";
     $("pair-says").textContent = "";
     $("pair").hidden = true;
-    toast(`This screen now shows ${name}.`);
+    done(`This screen now shows ${name}.`);
     connect();
   } catch (err) { $("pair-says").textContent = err.status === 422 ? "The code has six digits." : err.message; }
 });
@@ -568,7 +568,7 @@ async function ask(question, snapshot_id = null) {
   const after = openAsk;                 // so "And the bedroom?" is understood
   if (tab !== "ask") open("ask");
   try {
-    showAnswer(await api("api/home/ask", { method: "POST", json: { question, snapshot_id, after } }), true);
+    showAnswer(await api("api/home/ask", { method: "POST", json: { question, snapshot_id, after } }), true, true);
   } catch {
     sorry(question, "I could not answer that just now. Please try again in a moment.");
   }
@@ -621,20 +621,23 @@ function offers(a) {
       const yes = h("button", { type: "button", class: "pill dark", onclick: async () => {
         yes.disabled = no.disabled = true;
         try {
-          const { done } = await api(`api/home/ask/${a.ask_id}/allow`, { method: "POST", json: { key: o.key } });
-          box.replaceChildren(h("p", { class: "page-top" }, sign("check", "right"), done));
+          const { done: says_ } = await api(`api/home/ask/${a.ask_id}/allow`, { method: "POST", json: { key: o.key } });
+          box.replaceChildren(h("p", { class: "page-top" }, sign("check", "right"), says_));
+          done(says_);
         } catch (e) { yes.disabled = no.disabled = false; says.textContent = e.message; }
       } }, icon("check"), "Yes, do it");
       const no = h("button", { type: "button", class: "pill", onclick: () => {
         refused.add(`${a.ask_id} ${o.key}`);
         box.replaceChildren(h("p", { class: "quiet" }, "All right. Nothing was changed."));
+        done("All right. Nothing was changed.");
       } }, "No");
       box.append(h("div", { class: "yes-no" }, yes, no));
       return box;
     }));
 }
 
-function showAnswer(a, asked = false) {
+function showAnswer(a, asked = false, fresh = false) {
+  if (fresh && a.allowed.length && !a.urgent) done(a.allowed.join(" "));      // with Auto on, it was done without asking
   if (!asked && openAsk !== a.ask_id) return;        // closed before the fuller answer came
   openAsk = a.ask_id;
   const own = a.trigger !== "event", ideas = a.claims.filter((c) => c.type === "recommendation"), facts = a.claims.filter((c) => c.type !== "recommendation");
@@ -710,7 +713,7 @@ async function drawMenu() {
   }
 }
 
-const save = (p) => api("api/profile", { method: "PUT", json: p }).catch(() => toast("That was not saved. Please try again."));
+const save = (p, says) => api("api/profile", { method: "PUT", json: p }).then(() => done(says), () => toast("That was not saved. Please try again."));
 
 async function rangePage() {
   const { profile: p } = await api("api/profile");
@@ -723,7 +726,7 @@ async function rangePage() {
       if (next < low() || next > high()) return;
       p[name] = next;
       outs[name].textContent = `${next}${unit}`;
-      save(p);
+      save(p, `Saved. ${name.startsWith("temp") ? "Temperature" : name.startsWith("rh") ? "Humidity" : "CO₂"} ${label.toLowerCase()} ${next}${unit}.`);
     };
     return h("div", { class: "step" }, h("span", { class: "what" }, h("b", {}, label)),
       h("button", { type: "button", class: "circle", "aria-label": `${label}: less`, onclick: move(-by) }, "−"), outs[name],
@@ -747,16 +750,17 @@ async function autoPage() {
   const names = [...new Set(can.flatMap((r) => [r.climate?.label, ...r.switches.map((w) => w.label)]).filter(Boolean))];
   const choice = (on, title, text) => h("label", {}, h("span", { class: "what" }, h("b", {}, title), h("small", {}, text)),
     h("input", { type: "radio", name: "auto", checked: auto === on, onchange: async () => {
-      try { await api("api/home/auto", { method: "PUT", json: { on } }); toast(on ? "Auto is on." : "Auto is off. I will ask you each time."); }
+      try { await api("api/home/auto", { method: "PUT", json: { on } }); done(on ? "Auto is on. I keep your range without asking." : "Auto is off. I will ask you each time."); }
       catch { toast("That was not saved. Please try again."); drawMenu(); }
     } }));
   return [
     h("div", { class: "card list" },
       choice(false, "Ask me", "I suggest something, and nothing happens before you say yes."),
-      choice(true, "Auto", `I keep each room at ${p.temp_min_c}° to ${p.temp_max_c}° and ${p.rh_min_pct}% to ${p.rh_max_pct}% humidity by myself.`)),
+      choice(true, "Auto", `I keep each room at ${p.temp_min_c}° to ${p.temp_max_c}° and ${p.rh_min_pct}% to ${p.rh_max_pct}% humidity, without asking for permission.`)),
     h("button", { type: "button", class: "pill", style: "justify-self:start;background:var(--card)", onclick: () => { page = "range"; drawMenu(); } }, icon("range"), "Change the range"),
     h("div", { class: "card" }, h("h3", {}, "What Auto does"), h("ul", { class: "plain" },
       h("li", {}, names.length ? `It uses what is connected here: ${names.join(", ")}.` : "Nothing in this home can be set from here, so Auto has nothing to use."),
+      h("li", {}, "If you ask me for something inside your range, or say how you feel, I do it at once. For a temperature outside your range, or to switch something off, I still ask."),
       h("li", {}, "It waits when a sensor may be wrong, unless your room is outside your range in any case."),
       h("li", {}, "What you set by hand counts more, for two hours in that room."),
       h("li", {}, "It switches nothing while gas or smoke is suspected."),
@@ -777,7 +781,7 @@ async function havePage() {
     h("div", { class: "card list" }, equipment_choices.map((e) => h("label", {}, h("span", { class: "what" }, h("b", {}, equipmentName(e))),
       h("input", { type: "checkbox", role: "switch", class: "switch", checked: p.equipment.includes(e), onchange: (ev) => {
         p.equipment = ev.currentTarget.checked ? [...p.equipment, e] : p.equipment.filter((x) => x !== e);
-        save(p);
+        save(p, `Saved. ${equipmentName(e)}: ${ev.currentTarget.checked ? "you have it" : "you do not have it"}.`);
       } })))),
   ];
 }

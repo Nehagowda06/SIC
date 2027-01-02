@@ -1,6 +1,6 @@
 // Setting a room's temperature, and its fans. A person does this, here or by saying yes to a suggestion.
 import { api, h } from "./shared/dom.js";
-import { toast } from "./shared/ui.js";
+import { done, toast } from "./shared/ui.js";
 
 const wish = new Map();          // room -> what was just pressed, until the system confirms it
 
@@ -26,6 +26,7 @@ function send(room, value, changed) {
       const climate = await api(`api/home/climate/${encodeURIComponent(room.zone_id)}`, { method: "PUT", json: { target_c: value } });
       if (wish.get(room.zone_id) !== mine) return;
       room.climate = climate;
+      done(value === null ? `${room.label}: I asked the ${climate.label} to switch off.` : `${room.label} is set to ${degrees(climate.target_c)}.`);
     } catch {
       if (wish.get(room.zone_id) !== mine) return;
       toast("The temperature was not changed. Please try again.");
@@ -64,7 +65,7 @@ export function switchRows(rooms, live) {
       const mine = box.checked;
       flipped.set(w.switch_id, mine);
       update();
-      try { Object.assign(find() ?? {}, await api(`api/home/switch/${encodeURIComponent(w.switch_id)}`, { method: "PUT", json: { on: mine } })); }
+      try { Object.assign(find() ?? {}, await api(`api/home/switch/${encodeURIComponent(w.switch_id)}`, { method: "PUT", json: { on: mine } })); done(`${r.label}: I asked the ${w.label} to switch ${mine ? "on" : "off"}.`); }
       catch { toast("That was not switched. Please try again."); }
       if (flipped.get(w.switch_id) === mine) flipped.delete(w.switch_id);
       update();
