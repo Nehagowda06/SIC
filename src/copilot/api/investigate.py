@@ -20,7 +20,7 @@ from copilot.sensors import registry
 from copilot.sensors.network import what_it_said
 from copilot.store import ApiStore
 
-from . import air_units, meters, wear
+from . import air_units, cameras, meters, wear
 from .building import Building, Home
 from .service import Edge
 from .twin import beside, elsewhere
@@ -261,6 +261,31 @@ def _wear(case: Case, say: Callable) -> None:
         say("weaker_too", names=", ".join(weaker)) if 2 * len(weaker) >= len(others) else say("others_strong")
 
 
+def _camera(case: Case, say: Callable) -> None:
+    """What the camera itself can tell. The picture model may only add a word from its list."""
+    c = next((c for c in case.e.inventory.cameras if c.camera_id == case.fault["equipment_id"]), None)
+    keeper = case.service.cameras
+    w = keeper.watches.get((case.home.home_id, c.camera_id)) if keeper and c else None
+    if w is None:
+        return
+    if c.recorded:
+        say("view_recorded")
+    if case.fault["kind"] == cameras.BLIND:
+        signs = {"covered": "lens_covered", "blurred": "lens_blurred", "other_view": "view_elsewhere", "frozen": "picture_frozen", "silent": "camera_silent"}
+        if w.sight in signs:
+            say(signs[w.sight])
+        return
+    here = keeper.changes(case.home.home_id, c.camera_id, "open")
+    if not here:
+        return
+    named = here[0]
+    if named["thing"]:
+        say("looks_new" if named["way"] == "new" else "looks_gone", thing=keeper.rules.things[named["thing"]].label)
+    else:
+        say("not_named")
+    say("one_place") if len(here) == 1 else say("many_places", n=len(here))
+
+
 def _building(case: Case, say: Callable) -> None:
     kind = case.fault["kind"]
     same = [h for h, faults in case.others.items() if any(f["kind"] == kind for f in faults)]
@@ -285,7 +310,7 @@ def _memory(case: Case, say: Callable) -> None:
         say("comes_back", n=case.count)
 
 
-SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "air": _air_unit, "power": _power, "wear": _wear, "building": _building, "memory": _memory}
+SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "air": _air_unit, "power": _power, "wear": _wear, "camera": _camera, "building": _building, "memory": _memory}
 
 
 # ----------------------------------------------------------------- coordinator
@@ -300,7 +325,7 @@ def investigate(case: Case) -> Investigation | None:
         row = case.s.edge_status()
         case.e = case.service.edge(case.s) if row is not None else None
         for name in plan.ask:
-            if case.e is None and name in ("sensor", "equipment", "air", "power", "wear"):
+            if case.e is None and name in ("sensor", "equipment", "air", "power", "wear", "camera"):
                 continue
 
             def say(sign: str, *, channel_id: str | None = None, readings=None, by=name, **seen) -> None:

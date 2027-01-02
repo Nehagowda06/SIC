@@ -1,0 +1,67 @@
+{
+ "part": "new",
+ "run_utc": "2026-12-31T07:10:50+00:00",
+ "goals": {
+  "change_found": 0.9,
+  "false_change": 0.1,
+  "camera_harm_found": 0.95,
+  "kept_with_person": 0.0,
+  "name_right": 0.9
+ },
+ "clips": {
+  "clips": 52,
+  "still_pictures": 416,
+  "somebody_stays": 262,
+  "kept_with_person": 0,
+  "nobody_stays": 154,
+  "of_those_usable": 22,
+  "seconds_for_one": 1.84,
+  "kept_with_person_in": []
+ },
+ "rooms": {
+  "rooms": 200,
+  "places": 8,
+  "with_1_known": {
+   "added_found": 0.895,
+   "gone_found": 0.895,
+   "false_change": 0.045,
+   "plain_difference_found": 0.02
+  },
+  "with_3_known": {
+   "added_found": 0.96,
+   "gone_found": 0.935,
+   "false_change": 0.015,
+   "plain_difference_found": 0.005
+  },
+  "harm_found": {
+   "covered": 1.0,
+   "blurred": 0.91,
+   "turned": 0.975,
+   "dark": 1.0
+  },
+  "harm_false": 0.0,
+  "still_person_seen": 0.895,
+  "empty_room_waits": 0.255,
+  "names": {
+   "changes": 379,
+   "named": 131,
+   "thing_right": 100,
+   "way_right": 117,
+   "both_right": 97
+  }
+ },
+ "results": {
+  "change_found": 0.9475,
+  "false_change": 0.015,
+  "camera_harm_found": 0.9712500000000001,
+  "kept_with_person": 0.0,
+  "name_right": 0.7404580152671756
+ },
+ "met": {
+  "change_found": true,
+  "false_change": true,
+  "camera_harm_found": true,
+  "kept_with_person": true,
+  "name_right": false
+ }
+}

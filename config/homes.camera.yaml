@@ -1,0 +1,7 @@
+# A simulated flat, and a corridor of the building with a camera, to try the camera check:
+#   $env:COPILOT_HOMES_FILE = "homes.camera.yaml"; python -m copilot.dev up --homes
+# The camera plays a RECORDING of photographs, and the backpack in it was put there by us. It is off until you turn it on.
+name: Our building
+homes:
+  flat-101: {label: Flat 101, floor: First floor, inventory: inventory.sim-flat.yaml}
+  shared: {label: Shared rooms, floor: Ground floor, inventory: inventory.camera-shared.yaml}

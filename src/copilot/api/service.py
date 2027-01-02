@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from copilot import settings
 from pydantic import ValidationError
@@ -37,6 +38,9 @@ from .archive import KEEP, Archive, Unavailable
 from .library import Library
 from .plans import Plans
 from .proposals import Proposal, proposals
+
+if TYPE_CHECKING:                        # cameras.py reads the inventory through this file
+    from .cameras import Cameras
 
 log = logging.getLogger("copilot.api")
 
@@ -98,6 +102,7 @@ class Service:
         self.photo_dir = Path(db).parent / "photos"
         self.library: Library | None = None      # set by the building, with the home this is a side of
         self.home_id: str | None = None
+        self.cameras: Cameras | None = None      # what watches the shared places, when there are any
         self.plans: Plans | None = None          # plans of the building, for the shape of the rooms
         self.ears: Ears | None = None            # listens to spoken questions, on this machine. One for all homes
         with self.open() as s:

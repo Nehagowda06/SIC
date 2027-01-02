@@ -8,6 +8,7 @@ import { UPKEEP, setUpkeep } from "./upkeep.js";
 import { WORK, setWork } from "./work.js";
 import { MANUALS } from "./manuals.js";
 import { PLANS } from "./plans.js";
+import { CAMERAS } from "./cameras.js";
 import { at, choose, homeId, withHome } from "./here.js";
 import { voice } from "../shared/voice.js";
 
@@ -69,6 +70,7 @@ const PAGES = {
   equipment: page(UPKEEP.equipment, "engineer", "equipment"),
   manuals: page(MANUALS, "engineer", "manuals"),
   plans: page(PLANS, "engineer", "plans"),
+  cameras: page(CAMERAS, "engineer", "cameras"),
   answers: page(ENGINEER.answers, "engineer", "answers", "How answers were made"),
   compare: page(ENGINEER.compare, "engineer", "answers", "With and without our checks"),
   system: page(UPKEEP.system, "engineer", "system"),

@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 from pydantic import TypeAdapter
 
+from copilot.contracts.camera import CameraRules
 from copilot.contracts import (
     Actions, AirUnitRules, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario,
 )
@@ -144,6 +145,10 @@ def load_scenarios(directory: str | Path | None = None) -> dict[str, Scenario]:
 
 def load_demo(directory: str | Path | None = None) -> DemoConfig:
     return DemoConfig.model_validate(read_yaml(config_dir(directory) / "demo.yaml"))
+
+
+def load_cameras(directory: str | Path | None = None) -> CameraRules:
+    return CameraRules.model_validate(read_yaml(config_dir(directory) / "cameras.yaml"))
 
 
 def load_kpis(directory: str | Path | None = None) -> dict[str, KpiDefinition]:

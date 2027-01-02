@@ -19,26 +19,26 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 | 7 | Floor plan and IFC import into the building model | 1, 9 | **Done 2026-12-31.** Building models: both goals met on models never seen, but 1 of 14 could not be read. Pictures: 61.1% of the rooms found, and the goal was 95% |
 | 8 | BACnet and Modbus sensors, reading only | 2 | **Done 2026-12-31.** All goals met, on public recordings of real devices and on practice devices that others programmed. **No real device has been connected** |
 | 9 | Condition of equipment over time: a warning before it fails | 4 | **Done 2026-12-31.** It warns early enough, but **too often without a reason: that goal was not met.** The wear in the test was added by us. Remaining life stays out until we have failure data |
-| 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | Next. Needs a camera and people's consent |
-| 11 | Machine sounds: does this fan sound different? | 1, 4 | Open. Needs a microphone |
+| 10 | Live camera: changes in a view, then the picture model. No recognising of people | 1, 8 | **Done 2027-01-01.** 4 of 5 goals met on places never seen. When the picture model names a thing, it is right in 74.0%, and the goal was 90%. No real camera has been connected |
+| 11 | Machine sounds: does this fan sound different? | 1, 4 | Next. Needs a microphone |
 | 12 | A language model that words the findings of an investigation, through the gate | 7, 11 | Open |
 | 13 | Control that plans ahead (MPC), in a simulator only | 5, 7 | Open |
 | 14 | All KPIs of section 6 in `config/kpis.yaml` and `KPIS.md` | 12 | Open |
 
 ## 2. Audit: what the system could do before, and now
 
-Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (28 after task 9). The table is kept up to date after each task.
+Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries, 24 test files (29 after task 10). The table is kept up to date after each task.
 
 | # | Outcome | State | What is there | What is missing |
 |---|---|---|---|---|
-| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents, and spoken questions in English | Other languages, sounds that are not speech, live video, pictures and scans in documents |
+| 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people). **New:** the text of PDF documents, spoken questions in English, and what changed in the view of a fixed camera | Other languages, sounds that are not speech, understanding what happens in a video, pictures and scans in documents |
 | 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is. **New:** readers for BACnet and Modbus, so controllers and meters of a building can be sensors. They cannot command anything | A real device connected. Occupancy. A whole building management system: we read single points that a person listed |
-| 3 | Fault detection | Partly | 21 kinds of fault. **New:** 16 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a real air unit on the new readers |
+| 3 | Fault detection | Partly | 23 kinds of fault. **New:** 18 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a real air unit on the new readers |
 | 4 | Predictive maintenance | Partly | **New:** work orders with a level and a date. A warning when equipment changes its room less than it used to | Fewer false warnings, a test on real failures, remaining life. Fans and central units are not watched for wear |
 | 5 | Energy optimisation | Partly | Auto stops equipment in the middle of the saved range. Run times are counted. **New:** hourly use from a meter, a forecast of the next 24 hours with a range, and loads that never go off | A real meter on the new Modbus reader, weather, use of each device, prices, lower peaks, measured savings. The forecast steers nothing |
 | 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists. **New:** asking by voice | Patterns over weeks |
-| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with seven specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
-| 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes | Security events, cameras. Not a certified alarm |
+| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with eight specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
+| 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes. **New:** cameras in shared places notice things that are new or gone, and when a camera cannot see | Security events: a camera waits while somebody is there, so it sees no break-in. Fire or smoke in a picture. Not a certified alarm |
 | 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick, and import of building models (IFC) and pictures of floor plans, with sizes, equipment and neighbours | A plan of our own building. Several files for one building. Using neighbours to find causes |
 | 10 | Building memory | Partly | A week of room history, service log. **New:** every repair with its cause and whether it helped, and manuals with their pages | History over years |
 | 11 | Explainability | Mostly | Every statement has its evidence, 14 rules check a model's text. **New:** each finding names its readings, and each quote its document and page | People rating the explanations |
@@ -72,6 +72,11 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | [SINERGYM](https://arxiv.org/abs/2412.08293) **A** | Dec 2024 | Open simulator for building control, on EnergyPlus | Simulation | Task 13 |
 | [DCASE 2025, machine sounds](https://arxiv.org/abs/2506.10097) **A** | 2025 | 119 entries for finding odd sounds of unknown machines. Several approaches can compete, small models too | Clean recordings help a lot | Task 11 |
 | [EventVAD](https://arxiv.org/abs/2504.13092) **A** | 2025 | Finds unusual events in video without training. 82.0% AUC on UCF-Crime (**S**) | Research. Heavy for our hardware. A score like this gives many false alarms | Task 10 starts smaller |
+| [Multi-Illumination](https://projects.csail.mit.edu/illumination/) (data used) | 2019 | Photographs of real rooms, each in many kinds of light with an unmoved camera. CC BY | Empty rooms, tidy pictures, no changes in them | Task 10: 120 places to choose the limits with, 200 sealed, from other buildings |
+| [CAVIAR](https://homepages.inf.ed.ac.uk/rbf/CAVIARDATA1/) (data used) | from 2003 | Clips of fixed cameras with every person marked by hand. CC BY-SA | Acted, small pictures, two places | Task 10: is a picture kept while somebody stays? 27 clips to try, 52 sealed |
+| [COCO](https://cocodataset.org) (data used) | 2014, 2017 | Things and people, cut out by hand | Each photograph has its own licence, so for tests only | Task 10: what we put into the rooms |
+| [DINOv2](https://arxiv.org/abs/2304.07193) (used) | 2023 | A network that describes each spot of a picture, trained without labels. Apache-2.0 | Says that something differs, not what | Task 10: compares two pictures of a place |
+| [YOLOX](https://github.com/opencv/opencv_zoo) from OpenCV's collection (used) | 2021 | Finds 80 kinds of things and people. Apache-2.0 | Knows only those 80 kinds | Task 10: may somebody be there, and what is the thing? |
 | [Quantised Whisper](https://arxiv.org/abs/2503.09905) **S** | 2025 | Speech to text on small devices. Others report about 4 to 5% wrong words for `base.en` | Clean English speech. Indian accents not checked | We tried three sizes ourselves. Not chosen: see 4 |
 | [SLURP](https://arxiv.org/abs/2011.13205) (data used) | 2020 | Commands to a home assistant, spoken by many people, with microphones near and far | Many recordings begin in the middle of a word. CC BY-NC 4.0, so for tests only | Task 6. Split by speaker: 39 to choose with, 78 sealed |
 | [CMU ARCTIC](http://www.festvox.org/cmu_arctic/) (data used) | from 2003 | Sentences read aloud, also by Indian speakers | Clean, read, few speakers | Task 6: 2 Indian speakers to choose with, 3 sealed |
@@ -104,6 +109,8 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | No real plans | A trained network for floor plans, a language model that looks at the picture, plain rules plus a person | **Plain rules plus a person.** The public plans may not be used to train a product. The app finding rooms alone got at most 32.8% of them on our trial plans, and one tap in each room 65.9%. For IFC we use an open library, and read rooms from their geometry |
 | Sensors of the building could not be read | A ready library, a gateway product, two small readers of our own | **Two readers of our own that hold no command that writes.** A library can write too, so one wrong line could switch real equipment. Our files name the six commands that read, and a test watches what is sent. The libraries play the devices in our tests, so others check our reading |
 | Nothing noticed slow wear | A trained model for remaining life, run time a day, how fast the room changes in a run | **How far the room moves in the first half hour,** against the first 40 good runs of the same unit. There are no failures to train on, run time follows the weather, and this needs nothing but the thermometer |
+| Nothing watched the shared places | Difference in brightness, a local comparison of patterns, a network that describes each spot | **The network** (DINOv2-small). In other light, on our trial rooms and with one known picture, all three set to be wrong in 10%: it found 89% of the things, and the others 1.7% and 2.5% |
+| What is the new thing? | A language model that sees (Qwen3.5 0.8B, 2B, 4B), a detector with a fixed list | **The detector** (YOLOX-S). On trial pictures the largest language model named 71% rightly in 15 s each. The detector takes 0.15 s, says nothing when it is not sure, and cannot write a sentence. When it did name one, 86% were right there |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -113,7 +120,7 @@ edge process ─► readings, flags ─► faults (engineer.py) ─► caretaker
                                                               │ lasted for two looks?
      plan for this kind of fault (config/causes.yaml) ◄───────┘
               │
-   sensor ─ equipment ─ air unit ─ meter ─ wear ─ building ─ memory      specialists: they only read, each finding names its readings
+   sensor ─ equipment ─ air unit ─ meter ─ wear ─ camera ─ building ─ memory      specialists: they only read, each finding names its readings
               └───────► causes ranked ─► work order: proposed
                                               │ a person approves (never while gas is suspected)
                                               │ a person does it, and says what it was
@@ -175,7 +182,12 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | **Building network: a wrong value shown as good** | 80 practice devices never used before, played by two libraries, on a good network and with answers lost, late, doubled, cut off or damaged. `python -m eval.network devices --first 1000 --seeds 40` | No such ability | **0** | **0 of 12,145.** Met |
 | Building network: every value arrives on a good network | The same devices | No such ability | 100% | **100%** (4,584 of 4,584). Met. All 1,656 points without a usable value were refused |
 | **Building network: commands that do not read** | Every command that left our drivers in that test | No such ability | **0** | **0 of 30,186.** Met |
-| Pictures and sounds | Labelled staged photos, recorded fans | Never measured | 90% for photos | Not measured (tasks 10 and 11) |
+| **Cameras:** something new or gone is noticed | 200 photographed places that nothing was chosen on, each in other light than its three known pictures. We put a thing in or took it away in software. Run once. `python -m eval.camera new` | Difference in brightness, wrong as often as ours: 0.5% | 90% | **94.8%** (new 96.0%, gone 93.5%). Met. With one known picture 89.5% |
+| Cameras: a change is seen where only the light is new | The same places | No such ability | At most 10% | **1.5%** (3 of 200). Met. With one known picture 4.5% |
+| Cameras: notices that it cannot see | The same places, with the camera covered, blurred, turned or dark in software | No such ability | 95% | **97.1%** (covered 100%, blurred 91.0%, turned 97.5%, dark 100%). Met. Nothing was reported wrongly |
+| **Cameras: pictures kept while somebody stays** | 52 acted clips from a shopping centre, 416 still pictures, 262 of them with somebody who stays | No such ability | **0** | **0 of 262.** Met. The price: only 22 of the 154 others were usable |
+| **Cameras: the thing and "new" or "gone" are named rightly** | 379 noticed changes. It named 131 | No such ability | 90% of those it names | **74.0%** (97 of 131). **Not met.** The thing alone 76.3%, new or gone alone 89.3% |
+| Pictures and sounds | Labelled staged photos, recorded fans | Never measured | 90% for photos | Not measured (photos of tenants, and task 11) |
 | Model of the building | Things in the export that differ from the running set-up | No export | 0 | 0 by construction: both come from one file (test) |
 | Uptime | Share of minutes with a heartbeat over 30 days | Never measured | 99.5% | Not measured |
 | Satisfaction, cost, less manual work | People asked, hours noted | Never measured | None set without a real building | Not measured |
@@ -271,5 +283,18 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - The example (`config/homes.wear.yaml`) is a recording with wear that we added. After a repair it stays on "being checked", because a recording gets no new runs.
 - After the rules were frozen (commit eabebc9) we changed only how the test reads one file that ends in the middle of a row.
 - A declined work order now stays away for as long as its level gives for the work, 7 days for this one. Before, it came back within a minute.
+
+**Cameras (task 10)**
+- **No real camera has been connected,** and our kit has none. The app plays photographs and says so. The reader for cameras on the network was tried only against test programs.
+- **The changes and the harm were made by us in software,** on photographs of empty, tidy rooms. A thing that somebody really leaves there has shadows and may be half hidden.
+- **What it takes a thing for is wrong about 1 time in 4.** So the page always says "the picture model takes it for", and shows both pictures. It named only 131 of 379 changes. We kept the limits, because these places have been seen now. "New" or "gone" also counts as a sign for a cause, and was wrong in about 1 of 9.
+- **It often waits.** While anything moves or somebody may be there, nothing is compared. In a busy shopping centre 6 of 7 usable moments were lost, and 25.5% of the empty rooms were taken for a place with a person in it. A large backpack can look like a person too, and then the camera waits as long as it stands there. The page says that it waits.
+- **The check for people can fail.** Of people put in who do not move at all, the network saw 89.5%. In the clips the second check, for small movements, helped as well. Nobody was kept there, but 262 pictures of two shopping scenes prove little about other places. Never point a camera where people sit or sleep.
+- **It is no alarm** and sees no break-in, fire or smoke. A change is reported after three still pictures in a row at the earliest.
+- **Wrong reports per day are not known.** We have no recording of a whole day. Sun that moves, doors that open and plants that grow were not tested.
+- Very bright and very dark spots are skipped, so a thing there is missed.
+- Consent, signs and the law are up to the owner. The app asks for a written "people were told", and cannot check it.
+- One look took 1.8 s on our laptop. Not tried on a Raspberry Pi.
+- The laptop slept for hours during the test. The test went on afterwards, and its results do not depend on time.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.

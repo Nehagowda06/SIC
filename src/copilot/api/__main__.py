@@ -11,13 +11,15 @@ import uvicorn
 
 from copilot import settings
 from copilot.llm import PROVIDERS, create_chain
-from copilot.policy import config_dir, load_building, load_demo, load_inventory, load_policy, load_scenarios
+from copilot.policy import config_dir, load_building, load_cameras, load_demo, load_inventory, load_policy, load_scenarios
 from copilot.store import db_path, home_db
 
 from . import demo
 from .app import create_app, create_building
 from .archive import Archive
 from .boards import Boards
+from .cameras import Cameras
+from .eyes import Eyes, eye_folder, ready as can_look
 from .library import Library
 from .plans import Plans
 from .voice import Ears, ear_folder, expected_words
@@ -50,9 +52,13 @@ def main() -> int:
     plans = Plans(kept / "plans", config_dir(args.config_dir) / "plans.yaml")
     library = Library(kept / "manuals", config_dir(args.config_dir) / "manuals")
     ears = Ears(ear_folder(), expected_words(policy.lexicon)) if Ears.ready(ear_folder()) else None
+    cameras = None
+    if not args.demo:                    # nobody gives his consent to a page that is open to everyone
+        rules = load_cameras(args.config_dir)
+        cameras = Cameras(kept / "cameras", rules, Eyes(eye_folder()) if can_look(eye_folder()) else None)
     if args.homes:
         config = load_building(args.config_dir)
-        where = create_building(config, policy, chain, args.data_dir, boards=args.boards, library=library, ears=ears, plans=plans,
+        where = create_building(config, policy, chain, args.data_dir, boards=args.boards, library=library, ears=ears, plans=plans, cameras=cameras,
                                 archive=Archive(url) if (url := os.environ.get("COPILOT_HISTORY_URL")) else None)
         if args.boards and config.meet:
             boards = Boards(config.meet, where, {
@@ -63,7 +69,7 @@ def main() -> int:
     app = create_app(where, policy, chain, load_scenarios(args.config_dir),
                      passcode=demo.passcode() if args.demo else os.environ.get("COPILOT_PASSCODE"), demo=args.demo,
                      controls=load_demo(args.config_dir), relay_token=os.environ.get("COPILOT_RELAY_TOKEN"),
-                     boards=boards, library=library, ears=ears, plans=plans)
+                     boards=boards, library=library, ears=ears, plans=plans, cameras=cameras)
     # Browsers hold the live stream open, so do not wait for them when stopping.
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning", timeout_graceful_shutdown=1)
     return 0

@@ -1,5 +1,5 @@
 # How the app looks into a fault by itself (api/investigate.py). No language model is involved.
-#   ask       which specialists look: sensor, equipment, air (central unit), power (meter), wear (its strength over months), building (all homes and devices), memory (repairs that worked)
+#   ask       which specialists look: sensor, equipment, air (central unit), power (meter), wear (its strength over months), camera (what it sees), building (all homes and devices), memory (repairs that worked)
 #   signs     what each finding says about a cause. 3: speaks clearly for it. 1: a little. Below 0: against it.
 #             These weights are our judgement and not measured frequencies. `python -m eval.causes` checks them.
 #   do        the first thing a person should do
@@ -23,6 +23,17 @@ findings:
   rooms_agree: "Other rooms moved the same way: {names}."
   rooms_differ: Most other rooms did not move the same way.
   load_everywhere: "Other rooms got {way} at the same time: {names}."
+  view_recorded: What the camera shows is a recording, not a place in this building.
+  lens_covered: The picture is one plain surface.
+  lens_blurred: The picture is much less sharp than the known one.
+  view_elsewhere: Most of the picture is different from the known one.
+  picture_frozen: Every picture is exactly the same, which a living camera never sends.
+  camera_silent: No picture arrives.
+  looks_new: "The picture model takes the new thing for {thing}. It can be wrong."
+  looks_gone: "The picture model takes the missing thing for {thing}. It can be wrong."
+  not_named: No picture model could say what changed.
+  one_place: One place in the view changed, and the rest is as it was.
+  many_places: "{n} places in the view changed."
   doubted: "Our network says {percent}% chance that the temperature sensor is wrong."
   sensor_flagged: The checks found a problem with the temperature sensor itself.
   strength_recorded: The runs that this rests on come from a recording, not from equipment here.
@@ -206,6 +217,44 @@ faults:
         signs: {power_grew: 2, power_day_too: 3, power_at_once: -1}
         do: Compare with how many people were there, and with the weather of those days.
   # The temperature of the room cannot tell a dirty filter from lost refrigerant, so those two stay close together on purpose.
+  camera_blind:
+    ask: [camera, building, memory]
+    causes:
+      covered:
+        label: Something covers the lens
+        signs: {lens_covered: 5}
+        do: Look at the camera and free its lens.
+      moved:
+        label: The camera was turned or moved
+        signs: {view_elsewhere: 5}
+        do: Turn it back to the view on the page Cameras. If it hangs elsewhere on purpose, press Start again there.
+      dirty:
+        label: "The lens is dirty, wet or out of focus"
+        signs: {lens_blurred: 5}
+        do: Clean the lens with a soft cloth.
+      hangs:
+        label: The camera hangs
+        signs: {picture_frozen: 5, comes_back: 1}
+        do: Take its power away for ten seconds.
+      no_power:
+        label: The camera has no power or no network
+        signs: {camera_silent: 5, many_homes: 1}
+        do: Check its power and its network cable.
+  view_changed:
+    ask: [camera, memory]
+    causes:
+      left:
+        label: Somebody left something there
+        signs: {looks_new: 4, one_place: 1, many_places: -1}
+        do: Go and look. Clear the way if it blocks a door, stairs or an escape route.
+      taken:
+        label: Something was taken away
+        signs: {looks_gone: 4, one_place: 1, many_places: -1}
+        do: "Ask who took it, and if it should come back."
+      moved:
+        label: Things were moved or the place was changed on purpose
+        signs: {many_places: 3, not_named: 1}
+        do: "Go and look. If it should be like this now, press This is normal now on the page Cameras."
   equipment_weaker:
     ask: [wear, sensor, building, memory]
     causes:

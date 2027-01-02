@@ -1,0 +1,46 @@
+# The shared rooms of the building, with one camera that plays a RECORDING. Start it with COPILOT_HOMES_FILE=homes.camera.yaml.
+# Photographs: "A Dataset of Multi-Illumination Images in the Wild", Murmann, Gharbi, Aittala and Durand, 2019,
+# https://projects.csail.mit.edu/illumination/ (CC BY). Our change: we put the backpack into two of them.
+# A real camera is one of these, always read only, and its login goes into .env as COPILOT_CAMERA_LOGIN_<ID>=user:password
+#   source: rtsp://192.168.1.70:554/stream1      http://192.168.1.70/snapshot.jpg      usb:0
+site_id: shared-rooms
+emergency_number: "your local emergency number (not set in the simulation)"
+
+outputs:
+  - {kind: console}
+
+zones:
+  corridor:
+    label: Corridor
+    plan: {x: 0, y: 0, width: 6, depth: 2, kind: other, openings: [{kind: door, wall: west, at: 0.5, width: 0.9}]}
+
+cameras:
+  - camera_id: corridor
+    zone_id: corridor
+    label: camera
+    shared: true              # never inside a home
+    people_told: true         # put up a sign, and tell everybody who lives or works here
+    source: recording:config/recordings/corridor
+    seconds: 1
+    note: "Photographs of one place in different light. The backpack was put into them by us."
+
+devices:
+  - device_id: sim-climate-corridor
+    model: SIM-CLIMATE
+    driver: sim
+    zone_id: corridor
+    interval_s: 4
+    options:
+      seed: 21
+      signals:
+        corridor.temp: {base: 20.4, swing: 0.3, period_s: 1100, noise: 0.05}
+    channels:
+      - channel_id: corridor.temp
+        measurand: air_temperature
+        unit: degC
+        range: [-10, 60]
+        accuracy: 0.5
+        resolution: 0.1
+        stuck_after_s: 60
+        calibration: factory
+        may_claim: [air_temperature]
