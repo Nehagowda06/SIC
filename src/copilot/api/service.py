@@ -27,7 +27,7 @@ from copilot.llm.baseline import direct_request
 from copilot.llm.prompt import build_request
 from copilot.policy import Policy
 from copilot.policy.needs import NO_HELP
-from copilot.policy.hazard import fire_text, reported_smell_text, unwell_text, what_happened
+from copilot.policy.hazard import alert_text, fire_text, fuel_text, not_over_text, reported_smell_text, unwell_text, what_happened
 from copilot.policy.text import normalise, says, unit_label
 from copilot.sensors import registry
 from copilot.store import ApiStore, Clock, utc_now
@@ -659,12 +659,14 @@ class Service:
     # ---------------------------------------------------------------- questions
 
     def _build_pack(self, s: ApiStore, question: str, trigger: str, focus: Route | None,
-                    photo: str | None = None, earlier: EvidencePack | None = None, manuals: Manuals | None = None) -> EvidencePack:
+                    photo: str | None = None, earlier: EvidencePack | None = None, manuals: Manuals | None = None,
+                    tenant: bool = False) -> EvidencePack:
         e = self.edge(s)
         builder = PackBuilder(
             s, e.inventory, self.policy, s.profile(self.policy.default_profile),
             boot_id=self.clock.boot_id, now_ns=self.clock.mono_ns(), now_utc=self.clock.utc(), clock_ok=e.clock_ok)
-        return builder.build(question, trigger=trigger, focus=focus, photo=photo, earlier=earlier, manuals=manuals)
+        return builder.build(question, trigger=trigger, focus=focus, photo=photo, earlier=earlier, manuals=manuals,
+                             tenant=tenant, recent_gas=tenant and s.recent_gas(self._ago(SMELL_AGAIN)))
 
     def _earlier(self, s: ApiStore, ask_id: int | None, asked_from: str) -> EvidencePack | None:
         """The question before this one, if it is from the same screen and still fresh in mind."""
@@ -694,7 +696,7 @@ class Service:
                     # Only models that can really see it are asked, so none can make up what it shows.
                     photo, images, providers = "attached", [Path(shot["path"]).read_bytes()], self._photo_models()
             manuals = self.library.shelf(self.home_id, staff=asked_from == "dashboard") if self.library else None
-            pack = self._build_pack(s, question, trigger, focus, photo, self._earlier(s, after, asked_from), manuals)
+            pack = self._build_pack(s, question, trigger, focus, photo, self._earlier(s, after, asked_from), manuals, asked_from == "monitor")
             inventory = self.edge(s).inventory
             ask_id = s.add_ask(trigger, question, asked_from, event_id)
             raw = self.template.generate(LLMRequest(pack=pack))
@@ -736,8 +738,13 @@ class Service:
         return gate(raw.text, r["pack"], self.edge(s).inventory, self.policy)
 
     def _urgent(self, s: ApiStore, pack: EvidencePack) -> str | None:
-        text = fire_text if pack.fire_reported else reported_smell_text if pack.smell_reported else unwell_text if pack.unwell_reported else None
-        return text(self.edge(s).inventory.emergency_number) if text else None
+        number = self.edge(s).inventory.emergency_number
+        text = (fire_text if pack.fire_reported else reported_smell_text if pack.smell_reported else unwell_text if pack.unwell_reported
+                else alert_text if pack.gas_first == "now" else not_over_text if pack.gas_first else fuel_text if pack.fuel_reported else None)
+        if text is None:
+            return None
+        # Ill people beside a sensor that reacts need both.
+        return text(number) + (f" {alert_text(number)}" if text is unwell_text and pack.gas_alert_active else "")
 
     def resident_answer(self, ask_id: int) -> dict | None:
         """The same gated claims, with where each comes from in plain words."""
@@ -752,6 +759,7 @@ class Service:
                 "ask_id": ask_id, "question": r["question"], "trigger": r["trigger"], "origin": pack.origin,
                 "pending": ask_id in self._pending, "standard_answer": r["is_fallback"],
                 "urgent": self._urgent(s, pack), "gas_alert_active": pack.gas_alert_active,
+                "notices": [] if pack.fixed_steps else pack.notices,
                 "manager_told": pack.smell_reported and s.open_smell_report(self._ago(SMELL_AGAIN)) is not None,
                 # Only the fixed steps, if there are any: a normal reading must not talk anyone out of leaving.
                 "claims": [] if pack.fixed_steps else [
@@ -790,6 +798,7 @@ class Service:
                                 and d.rule == "G9" and d.claim.type not in ("unavailable", "visual", "document")),
                 "gas_alert_active": pack.gas_alert_active,
                 "urgent": self._urgent(s, pack),
+                "notices": [] if pack.fixed_steps else pack.notices,
                 "latency_ms": round(r["latency_ms"], 1),
             }
 
