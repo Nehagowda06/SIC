@@ -18,6 +18,7 @@ from copilot.contracts import (
 from copilot.evidence.pack import duration
 from copilot.store import ApiStore
 
+from . import air_units
 from .building import Building, Home
 from .service import Edge
 from .twin import beside, elsewhere
@@ -205,6 +206,19 @@ def _air(case: Case, say: Callable, zone_id: str, seconds: float) -> None:
         say("air_changed", change=f"{own:+.0f}", channel_id=humidity.channel_id)
 
 
+def _air_unit(case: Case, say: Callable) -> None:
+    """A central unit: each rule that was broken is a finding, with the readings of the point behind the coils."""
+    unit = case.e.inventory.air_unit(case.fault["equipment_id"])
+    if unit is None:
+        return
+    channel_id, clock = unit.points["supply"], case.service.clock
+    rows = _rows(case, channel_id, air_units.DAY_MIN * 60 / unit.speed)
+    for b in air_units.broken(case.service, case.s, case.e.inventory, unit):
+        at = lambda o: (o.mono_ns - clock.mono_ns()) / 60e9 * unit.speed  # noqa: E731
+        case.findings.append(Finding(by="air", sign=b.sign, text=air_units.words(case.service, b, unit), channel_id=channel_id,
+                                     readings=_span([o for o in rows if b.since <= at(o) <= b.until])))
+
+
 def _building(case: Case, say: Callable) -> None:
     kind = case.fault["kind"]
     same = [h for h, faults in case.others.items() if any(f["kind"] == kind for f in faults)]
@@ -229,7 +243,7 @@ def _memory(case: Case, say: Callable) -> None:
         say("comes_back", n=case.count)
 
 
-SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "building": _building, "memory": _memory}
+SPECIALISTS: dict[Specialist, Callable] = {"sensor": _sensor, "equipment": _equipment, "air": _air_unit, "building": _building, "memory": _memory}
 
 
 # ----------------------------------------------------------------- coordinator
@@ -244,7 +258,7 @@ def investigate(case: Case) -> Investigation | None:
         row = case.s.edge_status()
         case.e = case.service.edge(case.s) if row is not None else None
         for name in plan.ask:
-            if case.e is None and name in ("sensor", "equipment"):
+            if case.e is None and name in ("sensor", "equipment", "air"):
                 continue
 
             def say(sign: str, *, channel_id: str | None = None, readings=None, by=name, **seen) -> None:

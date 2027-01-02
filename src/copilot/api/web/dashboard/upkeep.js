@@ -108,7 +108,9 @@ async function serviceBox(s, done) {
 const DOING = { cooling: ["Cooling", "blue"], heating: ["Heating", "warm"], on: ["On", "blue"], idle: ["Resting", ""], off: ["Off", ""], held: ["Held", "warm"], failed: ["Does not answer", "gas"], changing: ["Changing", ""], unknown: ["Not known", "unknown"] };
 const degrees = (x) => (x === null || x === undefined ? "" : `${Number(x).toFixed(1)} °C`);
 async function loadEquipment() {
-  const homes = await api("api/building/equipment"), all = homes.flatMap((x) => (x.equipment ?? []).map((q) => ({ ...q, ...x, equipment: null })));
+  const [homes, central] = await Promise.all([api("api/building/equipment"), api("api/building/air-units")]);
+  drawAirUnits(central.flatMap((x) => (x.units ?? []).map((u) => ({ ...u, home_id: x.home_id, home: x.home }))));
+  const all = homes.flatMap((x) => (x.equipment ?? []).map((q) => ({ ...q, ...x, equipment: null })));
   const busy = all.filter((q) => ["cooling", "heating", "on"].includes(q.doing)).length, bad = all.filter((q) => q.doing === "failed" || q.reason && /not changing/.test(q.reason));
   put($("equipment-now"), sign("air", bad.length ? "warm" : "blue"), h("h2", {}, bad.length ? `${plural(bad.length, "unit")} with a problem` : `${busy} of ${plural(all.length, "unit")} running`),
     h("p", { class: "quiet" }, "The edge process switches these, for what a person set or for Auto. Nothing can be switched from this page."),
@@ -119,6 +121,18 @@ async function loadEquipment() {
     h("td", { class: "number" }, q.limits ? (q.target === null ? "Off" : degrees(q.target)) : ""), h("td", { class: "number" }, q.limits ? degrees(q.temp) || "Not known" : ""),
     h("td", { class: "number" }, q.ran_s ? time(q.ran_s) : "Not at all", h("small", {}, q.ran_s > 860 ? share(q.ran_s / 86400) : "")), h("td", { class: "number" }, String(q.starts)), h("td", {}, q.auto ? "Auto" : "By hand"),
     h("td", {}, h("button", { type: "button", class: "pill", onclick: () => equipmentBox(q) }, "History"))))) : h("p", { class: "card quiet" }, "No home has equipment that can be set from here."));
+}
+const POINT = { supply: "Supply air", supply_set: "Supply air target", outdoor: "Outdoor air", mixed: "Mixed air", return: "Return air", fan: "Fan", cooling: "Cooling valve", heating: "Heating valve", damper: "Outdoor air damper", occupied: "In use" };
+const pointNow = (p) => (p.value === null ? "Not known" : p.unit === "degC" ? degrees(p.value) : p.unit === "pct" ? `${Math.round(p.value)}%` : p.value >= 0.5 ? "On" : "Off");
+function drawAirUnits(units) {
+  put($("air-units"), units.length > 0 && h("h2", {}, "Central air units"), units.map((u) => h("div", { class: "card" },
+    h("div", { class: "how" }, sign(u.broken.length ? "warning" : "air", u.broken.length ? "warm" : u.judged ? "right" : "unknown"), h("h3", {}, `${u.home}: ${u.label}`)),
+    h("p", {}, u.broken.length ? `${plural(u.broken.length, "rule")} broken.` : u.judged ? "No rule was broken in the time that was looked at. That does not prove that the unit is fine." : "It has not run steadily for long enough to be judged."),
+    u.origin === "replay" && h("p", { class: "quiet" }, `A recording, not a unit of this building${u.speed !== 1 ? `. It plays ${u.speed} times faster` : ""}.`),
+    u.broken.length > 0 && h("ul", {}, u.broken.map((b) => h("li", {}, b))),
+    facts(u.points.map((p) => [POINT[p.point], pointNow(p)])),
+    h("p", { class: "quiet" }, u.learned ? "It is compared with its own good days." : "Its good days have not been recorded, so only larger faults are seen."),
+    u.broken.length > 0 && h("a", { class: "pill", href: "#work" }, "What the app found"))));
 }
 const equipmentBox = (q) => popup(`${q.home}, ${q.zone_label.toLowerCase()}: ${q.label}`, h("div", { class: "column" },
   facts([["Driver", q.driver], ["Wiring", Object.entries(q.wiring).map(([k, v]) => `${k} ${v}`).join(", ") || "None, simulated"], ...(q.limits ? [["Can be set", `${q.limits[0]} to ${q.limits[1]} °C`], ["Rest between starts", time(q.rest_s)], ["Must help within", time(q.helps_within_s)]] : [])]),

@@ -9,6 +9,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .air_unit import TEMPERATURES, AirUnitConfig
+
 
 class _Strict(BaseModel):
     # A typo in YAML must fail loudly, not be ignored.
@@ -219,6 +221,7 @@ class Inventory(_Strict):
     devices: list[DeviceConfig] = Field(min_length=1)
     controls: list[ControlConfig] = []
     switches: list[SwitchConfig] = []
+    air_units: list[AirUnitConfig] = []          # central units that are only watched
 
     @model_validator(mode="after")
     def _unique_and_known(self):
@@ -248,7 +251,28 @@ class Inventory(_Strict):
         for w in self.switches:
             if w.zone_id not in self.zones:
                 raise ValueError(f"{w.switch_id}: unknown zone_id {w.zone_id!r}")
+        self._air_units_fit()
         return self
+
+    def _air_units_fit(self) -> None:
+        for u in self.air_units:
+            if u.zone_id not in self.zones:
+                raise ValueError(f"{u.unit_id}: unknown zone_id {u.zone_id!r}")
+            for point, channel_id in u.points.items():
+                source = next((d for d in self.devices for c in d.channels if c.channel_id == channel_id), None)
+                if source is None:
+                    raise ValueError(f"{u.unit_id}: unknown channel {channel_id!r} for {point}")
+                allowed = ("degC",) if point in TEMPERATURES else ("state",) if point in ("fan", "occupied") else ("pct",)
+                if self.channel(channel_id).unit not in allowed:
+                    raise ValueError(f"{u.unit_id}: {point} must be in {allowed[0]}")
+                if u.speed != 1 and (source.driver != "replay" or float(source.options.get("speed", 1)) != u.speed):
+                    raise ValueError(f"{u.unit_id}: speed must be that of the recording it plays")
+        ids = [c.control_id for c in self.controls] + [w.switch_id for w in self.switches] + [u.unit_id for u in self.air_units]
+        if len(set(ids)) != len(ids):
+            raise ValueError("duplicate unit_id")
+
+    def air_unit(self, unit_id: str) -> AirUnitConfig | None:
+        return next((u for u in self.air_units if u.unit_id == unit_id), None)
 
     def control_of(self, zone_id: str) -> ControlConfig | None:
         return next((c for c in self.controls if c.zone_id == zone_id), None)

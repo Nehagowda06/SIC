@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from copilot.contracts import Investigation
 from copilot.store import ApiStore, utc_now
 
-from . import engineer
+from . import air_units, engineer
 from .building import Building, Home
 from .investigate import Case, investigate
 from .service import EdgeNotReady, Service
@@ -110,6 +110,8 @@ class Caretaker:
         until the room was as wanted, or for as long as it may take to help."""
         if order["equipment_id"] is None:
             return True
+        if order["kind"] == air_units.KIND:
+            return air_units.watched_long_enough(service, s, service.edge(s), order["equipment_id"])
         inv = service.edge(s).inventory
         control = next((c for c in inv.controls if c.control_id == order["equipment_id"]), None)
         table, id_, running = ("climate_log", control.zone_id, ("cooling", "heating")) if control else ("switch_log", order["equipment_id"], ("on",))

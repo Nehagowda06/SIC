@@ -12,8 +12,8 @@ The state of this upgrade, task by task. [DESIGN.md](DESIGN.md) stays the source
 |---|---|---|---|
 | 1 | Audit, research, plan (this file) | all | Done 2026-12-30 |
 | 2 | Investigate faults, work orders, memory of repairs, building model in Brick | 3, 7, 9, 10, 11, 12 | **Done 2026-12-30** |
-| 3 | Fault detection for central air handling units, tested on the public LBNL data | 3 | Next |
-| 4 | Energy: meter readings as a quantity, forecast against simple baselines, waste found | 5 | Open |
+| 3 | Fault detection for central air handling units, tested on the public LBNL data | 3 | **Done 2026-12-30.** Target not met: see 6. No unit is connected, only a recording |
+| 4 | Energy: meter readings as a quantity, forecast against simple baselines, waste found | 5 | Next |
 | 5 | Documents: manuals searched with page numbers as evidence for answers and work orders | 1, 10, 11 | Open |
 | 6 | Voice questions, understood on our own machine | 1, 6 | Open |
 | 7 | Floor plan and IFC import into the building model | 1, 9 | Open |
@@ -33,11 +33,11 @@ Checked in the code on 2026-12-30: about 16,000 lines without bundled libraries,
 |---|---|---|---|---|
 | 1 | Multimodal understanding | Partly | Text questions, sensor readings, photos (four things only, never people) | Voice, sound, live video, floor plans, BIM/IFC, documents |
 | 2 | Building intelligence | Partly | Live state of every room, sensor and unit, how sure each reading is | Occupancy, whole-building systems, links to a building management system |
-| 3 | Fault detection | Partly | 16 kinds of fault. **New:** 11 of them are investigated and their causes ranked | Electrical and plumbing faults (no such sensors), central HVAC (task 3) |
+| 3 | Fault detection | Partly | 17 kinds of fault. **New:** 12 of them are investigated and their causes ranked. Faults of a central air unit, from its readings | Electrical and plumbing faults (no such sensors), boilers, chillers and the boxes in each room, a link to a real air unit (task 8) |
 | 4 | Predictive maintenance | Missing | **New:** work orders with a level and a date | Predictions and remaining life |
 | 5 | Energy optimisation | Missing | Auto stops equipment in the middle of the saved range. Run times are counted | A meter, a forecast, savings |
 | 6 | Occupant intelligence | Mostly | Comfort questions, saved range, messages, air quality where a sensor exists | Voice, patterns over weeks |
-| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with four specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
+| 7 | Agentic operations | Partly | Offers that need a yes, Auto. **New:** investigates alone with five specialists, plans the first step, asks for approval, checks the result | Actions other than temperature and switches |
 | 8 | Safety and security | Partly | Gas and smoke alert without a model, fire and illness steps, the same trouble in several homes | Security events, cameras. Not a certified alarm |
 | 9 | Digital twin | Partly | 3D rooms from the inventory. **New:** export of homes, rooms, sensors and equipment in Brick | Import of real plans |
 | 10 | Building memory | Partly | A week of room history, service log. **New:** every repair with its cause and whether it helped | Manuals, history over years |
@@ -57,7 +57,8 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | [Lessons from field tests of MPC and RL](https://arxiv.org/abs/2503.05022) **A** | 2025 | 104 papers. **71% used protocols that may mislead.** The rest saved 16% of cost in homes and 13% in commercial buildings | Few long tests | Target for energy, and a warning against larger claims |
 | [Why has advanced HVAC control not achieved its promise?](https://arxiv.org/abs/2411.06204) **A** | Nov 2024 | Works in research, but is hardly adopted. Calls for a clear business case | An argument, not an experiment | Task 13 stays in a simulator |
 | [PILLM](https://arxiv.org/abs/2510.17146) **A** | Oct 2025 | A model writes detection rules, and physics limits them. Reports the best results on a public building fault data set | The abstract gives no number | Idea for task 3: rules people can read |
-| [LBNL fault data](https://www.osti.gov/biblio/1881324) **A** | 2022 | Labelled faults for 7 HVAC systems, simulated, from laboratories and from real buildings, with Brick files. CC BY 4.0 on [OpenEI](https://data.openei.org/submissions/5763) | Mostly commercial equipment | Task 3. An [earlier part](https://figshare.com/articles/dataset/11752740) is about 40 MB, but its page names no licence |
+| [LBNL fault data](https://www.osti.gov/biblio/1881324) **A** | 2022 | Labelled faults for 7 HVAC systems, simulated, from laboratories and from real buildings, with Brick files. CC BY 4.0 on [OpenEI](https://data.openei.org/submissions/5763) | Mostly commercial equipment. Two of its groups of files are one recording under four names: the outdoor sensor errors, and the leaks of the cooling valve | Used in task 3. An [earlier part](https://figshare.com/articles/dataset/11752740) is about 40 MB, but its page names no licence |
+| Rules for air units (APAR) of NIST, in [NISTIR 6964](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6964.pdf) and [NISTIR 7365](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir7365.pdf). We read the lists of rules and limits | 2003, 2006 | Checks if the air in front of and behind each part fits the valves and dampers. Needs no training and only the sensors that a unit has | Limits must fit the unit, or it gives false alarms | The base of task 3 |
 | [BuildingsBench](https://arxiv.org/abs/2307.00142) **A** | 2023 | Load forecasts for over 1,900 real buildings. Models trained on simulated buildings worked well on real commercial ones | Homes are much harder: the repository lists 13.3% error for commercial buildings and 79.3% for homes (**S**) | Task 4, and a fair target |
 | [Building Data Genome 2](https://arxiv.org/abs/2006.02273) **S** | 2020 | Hourly data of 3,053 meters in 1,636 buildings | No homes. Licence to be read | Task 4 |
 | [FDD tools in practice](https://www.energy.gov/node/4317732) **S** | 2020 | Median saving of 9% with fault detection tools, 2 years to pay back | Whole buildings, so other causes count too | The strongest case for tasks 2 and 3 |
@@ -80,6 +81,7 @@ How far we checked each source: **A** we read the abstract at the source on 2026
 | The app listed the same causes every time | A language model reasons freely, a trained classifier, rules with weights | **Rules with weights.** No labelled faults of homes exist to train on, and no reviewed study of a model was ready for use. Every step can be read |
 | Nobody was asked, and nothing followed | A maintenance product, our own list | **Our own list,** in the home's database, with one state for each step and a log that is never changed |
 | No learning from repairs | Retrain, count | **Count,** and only repairs that a person explained and the app then saw work. A few cases cannot train anything |
+| No look inside central air units | A trained classifier, a model that writes rules (PILLM), the published rules of NIST | **The rules of NIST,** plus what is usual for this unit on its own good days. They need no faulty examples, and a person can check each one |
 | The building was only a list | A graph database, the inventory as a graph | **The inventory as a graph.** It cannot differ from what the edge process runs on. Brick is the exit |
 
 ## 5. How the new part works
@@ -89,7 +91,7 @@ edge process ─► readings, flags ─► faults (engineer.py) ─► caretaker
                                                               │ lasted for two looks?
      plan for this kind of fault (config/causes.yaml) ◄───────┘
               │
-   sensor ─ equipment ─ building ─ memory      specialists: they only read, each finding names its readings
+   sensor ─ equipment ─ air unit ─ building ─ memory      specialists: they only read, each finding names its readings
               └───────► causes ranked ─► work order: proposed
                                               │ a person approves (never while gas is suspected)
                                               │ a person does it, and says what it was
@@ -117,7 +119,9 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 | Work orders in a home where nothing is wrong | 20 simulated hours | No work orders | At most 1 in 24 hours | **2 in 20 hours. Not met** |
 | Right when the first cause was right in real homes | Finished work orders where the repair worked, on the page Work | No record | 80%, from 30 repairs on | Not measured |
 | Physical actions that nobody allowed | Every command sent, compared with what a person or their Auto setting allowed | 0 of our gas test cases (KPIS.md) | **0, always** | The new part has no way to send a command (test) |
-| Fault detection: precision, recall, F1 | Labelled LBNL data, whole faults held back | No such ability | F1 0.80 on data never seen | Not measured (task 3) |
+| **Air units, simulated:** faults found | A year each of 14 different faults and a healthy one, first opened when the rules were finished. One day is one case. `python -m eval.air_unit new` | A plain alarm on the supply air: F1 0.515 (precision 1.00, recall 0.35) | F1 0.80 on data never seen | **F1 0.721** (precision 1.00, recall 0.56). **Not met** |
+| **Air units, real ones in laboratories:** faults found | 40 labelled days of 3 units, run once. `python -m eval.air_unit lab` | The plain alarm: F1 **0.714** (precision 0.79, recall 0.65) | F1 0.80 on data never seen | **F1 0.651** (precision 0.70, recall 0.61). **Not met, and worse than the plain alarm** |
+| Air units: the right part is named | Days with a found fault | The plain alarm names no part | 80% | 81.6% (1,894 of 2,320) simulated, 13 of 14 in laboratories |
 | Energy forecast | Error for the next 24 hours, against "the same as last week" | No such ability | 20% better than last week's values | Not measured (task 4) |
 | Energy saved | Same weeks with and without, corrected for weather | No meter | 10%, below the 13 to 16% of careful field tests | Not measured |
 | Remaining life | Error in days | No failure data | None set. A target without data would be made up | Not measured |
@@ -138,5 +142,14 @@ A target is a goal. **"Not measured" means that we have no number.** KPIs that e
 - There are no user accounts. The log says "staff" and not who.
 - A home without a second sensor in a room gives fewer findings, so more often no clear cause. Our real kit is such a home.
 - Only faults that last for two looks are investigated. Short ones are not.
+
+**Central air units (task 3)**
+- **We have no such unit.** The app shows one from a recording of a simulation, and says so. Reading a real one needs a driver (task 8).
+- **On real units it was not better than a plain alarm.** 6 of 17 healthy days gave an alarm. One rule, about a damper that is open for nothing, took part in 5 of them. We changed that rule afterwards. The same days then give F1 0.684 with 2 false alarms, but **that is no longer a test,** because we had seen them. The published number is the one before.
+- We had looked at daily averages of the laboratory data before we wrote the rules, so that test was not fully blind either. The simulated year was.
+- The simulated set has only 203 healthy days that count, all of one unit, whose first 120 days taught it what is usual. So "no false alarm" says little about other units.
+- Four files of that set are the same recording under four names, and so are four others. We count each once. We noticed it after the first run. With the copies the score is F1 0.588, and 0.388 for the plain alarm.
+- **Hardly found:** an outdoor sensor that is wrong (11 of 303 days), a leaking cooling valve (39 of 303), small leaks of a heating valve (none), and a stuck damper in one real unit (none of 4 days).
+- It only knows units with one fan, a cooling coil, perhaps a heating coil, and an outdoor air damper. Fans, filters and pressures are not checked.
 
 **Worth researching later:** how many repairs it takes before counting beats our own weights, and whether findings from several homes can be shared without sharing anything private.

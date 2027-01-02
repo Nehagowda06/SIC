@@ -21,7 +21,10 @@ from copilot.store import home_db
 VALUES = {"air_temperature": 24.0, "relative_humidity": 50.0}
 # Classes looked up in Brick.ttl, release 1.4.4, on 2026-12-30.
 BRICK = {"Building", "Zone", "Room", "Sensor_Equipment", "Sensor", "Air_Temperature_Sensor", "Relative_Humidity_Sensor", "CO2_Level_Sensor",
-         "PM2.5_Level_Sensor", "Gas_Sensor", "Wall_Air_Conditioner", "Fan", "Exhaust_Fan", "Humidifier", "HVAC_Equipment"}
+         "PM2.5_Level_Sensor", "Gas_Sensor", "Wall_Air_Conditioner", "Fan", "Exhaust_Fan", "Humidifier", "HVAC_Equipment",
+         "Air_Handling_Unit", "Supply_Air_Temperature_Sensor", "Supply_Air_Temperature_Setpoint", "Outside_Air_Temperature_Sensor",
+         "Mixed_Air_Temperature_Sensor", "Return_Air_Temperature_Sensor", "Fan_On_Off_Status", "Valve_Command", "Damper_Position_Command",
+         "Occupancy_Status"}
 
 
 class Houses:
@@ -264,7 +267,7 @@ def test_the_building_model_uses_only_classes_that_brick_has(houses):
 
 def test_every_plan_can_be_reached_and_has_words(policy):
     said = {s for p in policy.causes.faults.values() for c in p.causes.values() for s in c.signs}
-    source = "".join((CONFIG.parent / "src/copilot/api" / n).read_text(encoding="utf-8") for n in ("investigate.py",))
+    source = "".join((CONFIG.parent / "src/copilot/api" / n).read_text(encoding="utf-8") for n in ("investigate.py", "../quality/air_unit.py"))
     assert all(f'"{s}"' in source for s in said)       # a sign that no specialist reports would never count
     assert Investigation.model_validate({"verdict": "open", "findings": [], "causes": [], "asked": []})
     assert timedelta(hours=policy.causes.due_h[1]) < timedelta(hours=policy.causes.due_h[2])

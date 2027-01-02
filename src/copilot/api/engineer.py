@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 from copilot.policy.needs import NO_HELP
 from copilot.store import ApiStore, utc_now
 
+from . import air_units
 from .boards import Boards
 from .building import BOARD_SILENT_S, Building, Home
 from .service import Edge, EdgeNotReady, Service
@@ -166,6 +167,10 @@ def faults(home: Home) -> list[dict]:
             for x in rows:
                 if x["doing"] == "failed":
                     add("equipment_failed", f"{zones[zone_id].label} {x['label']}", detail=x["reason"], zone=zones[zone_id].label, equipment_id=x["switch_id"])
+        for u in e.inventory.air_units:
+            if hits := air_units.broken(service, s, e.inventory, u):
+                add(air_units.KIND, f"{zones[u.zone_id].label} {u.label}", -min(b.since for b in hits) * 60 / u.speed,
+                    detail=air_units.words(service, hits[0], u), zone=zones[u.zone_id].label, equipment_id=u.unit_id)
         if not e.clock_ok:
             add("clock_wrong", "The device of this home")
         asked = [r for r in s.recent_responses(20) if r["is_fallback"] or r["provider"] != "template"][:10]
