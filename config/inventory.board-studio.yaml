@@ -115,6 +115,17 @@ devices:
       - {channel_id: studio.pm25, measurand: pm25, unit: ug_m3, range: [0, 500], accuracy: 10, resolution: 1, spike: null, calibration: factory,
          trend_min_change: 15, may_claim: [pm25]}
 
+  # DFRobot SEN0232: 30 to 130 dBA, ±1.5 dB, set at the factory. Its output is a voltage, so a real Pi reads it through the same MCP3008.
+  - device_id: noise-studio
+    model: SEN0232 (a knob stands in)
+    driver: board
+    zone_id: studio
+    bus: {type: knob, adc: 2, from: 30, to: 130, start: 42}
+    interval_s: 3
+    channels:
+      - {channel_id: studio.noise, measurand: sound_level_db, unit: dBA, range: [30, 130], accuracy: 1.5, resolution: 1, spike: null, calibration: factory,
+         trend_min_change: 5, may_claim: [sound_level_db]}
+
   - device_id: gas-studio
     model: MQ-2
     driver: board

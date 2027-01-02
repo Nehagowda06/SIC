@@ -42,13 +42,14 @@ Leave the page open while you use it. If two people run the same board, the app 
 | DHT22 in every room | Temperature and humidity. More accurate than the DHT11. |
 | CO₂ (SCD41) where people sit and sleep | The only honest way to say that a room needs fresh air |
 | Particles (PMS5003) in the living room | Smoke and dust |
+| Sound level meter (SEN0232) in the living room | Noise in dBA. It sends a number only, no sound |
 | MQ-2 in the kitchen and one more room | Gas or smoke, type unknown |
 | Relays | Air conditioner, fans, fresh air. Each is switched only after a person says yes. |
 | Buzzer, quiet button, small display | An alarm in the home that needs nothing else |
 
 ## What stands in for what
 
-The simulator does not have every part. On the full scale board, a knob, read through an MCP3008, stands in for each SCD41 and PMS5003.
+The simulator does not have every part. On the full scale board, a knob, read through an MCP3008, stands in for each SCD41, PMS5003 and SEN0232.
 
 ## Practice devices for BACnet and Modbus
 

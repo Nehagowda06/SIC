@@ -27,6 +27,7 @@ HEADER = {2: 3, 3: 5, 4: 7, 14: 8, 15: 10, 17: 11, 18: 12, 27: 13, 22: 15, 23: 1
           7: 26, 5: 29, 6: 31, 12: 32, 13: 33, 19: 35, 16: 36, 26: 37, 20: 38, 21: 40}      # GPIO number -> pin on the header
 POWER = {"GND": (39, "white"),              # white and not black: black cannot be seen on the dark page
           "3V3": (1, "red"), "5V": (2, "red")}
+KNOB = {"co2": "CO2", "pm25": "PM25", "sound_level_db": "Noise in dBA"}
 START = {"living": (24.5, 52), "studio": (24.6, 55), "bedroom": (23.5, 50), "kitchen": (24.8, 54), "children": (23.8, 51),
          "bathroom": (24.0, 57)}                                 # where the sliders start: everything in the usual range
 
@@ -144,7 +145,7 @@ def full(inv: Inventory) -> Drawing:
             out.net("blue", to, f"adc:{pin}")
         for n, d in enumerate(groups["knob"]):
             b, i = d.bus, d.device_id
-            out.part(i, "potentiometer", 72 + 12 * n, 40, f"{inv.zones[d.zone_id].label}: {d.channels[0].measurand.upper()}, {b['from']} to {b['to']}",
+            out.part(i, "potentiometer", 72 + 12 * n, 40, f"{inv.zones[d.zone_id].label}: {KNOB[d.channels[0].measurand]}, {b['from']} to {b['to']}",
                      by_hand(position=round((b["start"] - b["from"]) / (b["to"] - b["from"]) * 100, 1)), ohms=10000)
             ground.append(f"{i}:1")
             v3.append(f"{i}:3")
