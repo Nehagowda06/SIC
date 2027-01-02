@@ -254,6 +254,10 @@ class Store:
         return {r["zone_id"]: dict(r) for r in self.db.execute(
             "SELECT * FROM climate_log WHERE id IN (SELECT MAX(id) FROM climate_log GROUP BY zone_id)")}
 
+    def day_plans(self) -> dict[str, dict]:
+        """Control -> its newest plan for the hours to come."""
+        return {r["control_id"]: dict(r) | {"plan": json.loads(r["json"])} for r in self.db.execute("SELECT * FROM day_plans")}
+
     def climate_log(self, limit: int = 50) -> list[dict]:
         return [dict(r) for r in self.db.execute("SELECT * FROM climate_log ORDER BY id DESC LIMIT ?", (limit,))]
 
@@ -495,6 +499,13 @@ class EdgeStore(Store):
             "INSERT INTO climate_log (control_id, zone_id, doing, target_c, temp_c, reason, session_id, ts_utc)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (control_id, zone_id, doing, target_c, temp_c, reason, session_id, ts_utc))
+
+    def keep_plan(self, *, control_id, zone_id, plan: dict, session_id, ts_utc) -> None:
+        self.db.execute("INSERT OR REPLACE INTO day_plans (control_id, zone_id, json, session_id, ts_utc) VALUES (?, ?, ?, ?, ?)",
+                        (control_id, zone_id, json.dumps(plan), session_id, ts_utc))
+
+    def drop_plan(self, control_id: str) -> None:
+        self.db.execute("DELETE FROM day_plans WHERE control_id = ?", (control_id,))
 
     def log_switch(self, *, switch_id, zone_id, doing, wanted, reason, session_id, ts_utc) -> None:
         self.db.execute("INSERT INTO switch_log (switch_id, zone_id, doing, wanted, reason, session_id, ts_utc)"
