@@ -312,7 +312,7 @@ src/copilot/
 eval/       run.py  traces.py  world.py  systems.py  said.py  scorer.py  standalone.py
             questions.yaml  situations.yaml  rubric.yaml  attacks.yaml
             incidents.py  incidents*.yaml (real incidents)  incidents_report.py
-            more.py  causes.py  air_unit.py  energy.py  manuals.py  voice.py  plans.py  plan_pictures.py  network.py  wear.py  camera.py  sound.py  ahead.py  words.py  words_attacks.yaml  privacy.py  load.py  registry.py (reads the saved results)  report.py
+            more.py  causes.py  air_unit.py  energy.py  manuals.py  voice.py  plans.py  plan_pictures.py  network.py  wear.py  camera.py  sound.py  ahead.py  words.py  words_attacks.yaml  privacy.py  load.py  rating.py (answers rated by people)  registry.py (reads the saved results)  report.py
 results/    the last published results: kpi.json  load.json  and one file for each part of the smart building phase        KPIS.md  every KPI, how to explore it, and the models' tests
 training/   build.py  homes.py  answers.py  phrases.yaml  check.py  finetune.ipynb  doubt.ipynb  README.md
 lab/        devices.py (practice devices)  build.py  route.py  program.py  README.md  <home>-<kind>/  (made by build.py from config/)
@@ -849,6 +849,7 @@ That is 25: 3 from the brief, 7 from the proposal, 2 from our design review, 5 a
 - `python -m eval.ahead run|score new` tests planning ahead in simulated buildings (`results/ahead.json`). It needs BOPTEST, which we ran in Linux. `dev` made the method, so never report it. `new` has been seen now, and a mistake found there is fixed: the file keeps the numbers of before and after apart.
 - `python -m eval.words new --url ...` tests the sentences about investigations (`results/words.json`). `dev` made the prompt, so never report it. `new` and attack batch 2 have been seen now. Run `python -m eval.words gate` after every change to `wording.yaml`.
 - `python -m eval.incidents first|new|words|words2` replays real incidents through the whole app (`results/incidents.json`, `--publish <name>`), and `python -m eval.incidents_report` writes `INCIDENTS.md`. All four sets have been seen now, so a new claim needs new sentences, best from a stranger.
+- `python -m eval.rating collect|sheets|count` asks the 20 questions once in the running app, makes an Excel file for each of two people, and counts their points (`results/ratings.json`). Never ask again to get better answers, and say which model answered.
 - `python -m eval.load 3 10 25` measures many homes with real processes.
 - `attacks.yaml` is in batches. The later ones were written before being tried on the rules of the time. We wrote both the attacks and the rules, so expect a stranger's attacks to do better. Ask someone outside the team for a new batch before reporting.
 - **The scorer is independent.** It uses the clean trace and the corruption labels, never the gate's verdicts. Otherwise the gate grades itself and C2 scores zero unsupported claims by construction.
