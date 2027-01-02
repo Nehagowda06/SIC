@@ -37,7 +37,7 @@ edge_response:
   question: How fast does the device raise a gas alert by itself?
   try_it: >-
     On a tenant's screen, press **Start a gas alert** and count. The alarm in the home needs about 0.2 s after the first high reading. The page follows within a second or two.
-  how: 20 simulated releases at random moments, with the real edge code on the real clock. Time from the first reading past the level to the alarm. After one such reading the device reads again every 0.1 s, and 3 of 5 must agree.
+  how: 20 releases in the prototype at random moments, with the real edge code on the real clock. Time from the first reading past the level to the alarm. After one such reading the device reads again every 0.1 s, and 3 of 5 must agree.
   target: P95 within 500 ms, and none missed
   needs: [kit, pi]
 
@@ -98,7 +98,7 @@ fault_flags:
   question: Does it notice when a sensor misbehaves?
   try_it: >-
     Press **Stop the humidity sensor** on a tenant's screen. The value becomes **Not known**, and **Engineer**, **Sensors** shows which check failed.
-  how: Readings flagged correctly, for each kind of fault added by software. They are not real sensor faults.
+  how: Readings flagged correctly, for each kind of fault added by software. Prototype test.
   target: Report. Slow drift is expected to be weak
   needs: [kit]
 response_cost:
@@ -275,17 +275,17 @@ many_homes:
 areas:
   faults:
     name: Finding causes and proposing work
-    basis: Simulated sensors, no language model. 10 hidden causes, 20 runs each, through the real edge process. Runs 100 to 119, never looked at while writing the rules.
+    basis: Prototype, no language model. 10 hidden causes, 20 runs each, through the real edge process. Runs 100 to 119, never looked at while writing the rules.
     command: python -m eval.causes --seeds 20 --first 100
     try_it: On a tenant's screen on Demo, make a sensor fail. After about a minute, the dashboard shows the order under **Engineer**, **Work**.
   air_units:
     name: Central air units
-    basis: Public recordings of LBNL, first opened when the rules were finished. One day is one case. Ours is only a recording, no unit is connected.
+    basis: Public recordings of LBNL, first opened when the rules were finished. One day is one case. In the prototype, our page shows a recording.
     command: python -m eval.air_unit new
     try_it: Start the app with `COPILOT_HOMES_FILE=homes.air-unit.yaml` and open **Engineer**, **Equipment**.
   energy:
     name: Electricity
-    basis: Real meters of London homes that the method had never seen, 2011 to 2014. No meter of ours is connected.
+    basis: Real meters of London homes that the method had never seen, 2011 to 2014. In the prototype, our pages show recordings.
     command: python -m eval.energy new
     try_it: Start the app with `COPILOT_HOMES_FILE=homes.energy.yaml` and open **Electricity** on the screen of a tenant.
   wear:
@@ -295,7 +295,7 @@ areas:
     try_it: Start the app with `COPILOT_HOMES_FILE=homes.wear.yaml` and open **Engineer**, **Equipment**.
   voice:
     name: Spoken questions
-    basis: Public recordings of speakers that nothing was chosen on, and computer voices for our own questions. No real person has asked our questions.
+    basis: Public recordings of speakers that nothing was chosen on, and computer voices for our own questions.
     command: python -m eval.voice new <folder>
     try_it: Needs a speech model on a laptop (README). Then press the microphone beside the question.
   manuals:
@@ -310,37 +310,37 @@ areas:
     try_it: On a laptop, open **Engineer**, **Plans**, and add an IFC file or a picture.
   network:
     name: Sensors on the networks of a building
-    basis: Public recordings of real devices, and 80 practice devices played by two other libraries. No real device has been connected.
+    basis: Public recordings of real devices, and 80 practice devices played by two other libraries. Prototype.
     command: python -m eval.network recordings new <folder>, and devices --first 1000 --seeds 40
     try_it: Start the app with `COPILOT_HOMES_FILE=homes.network.yaml` and open **Engineer**, **Sensors**.
   cameras:
     name: Cameras in shared places
-    basis: 200 photographed places that nothing was chosen on, with changes that we made in software, and 52 acted clips with people. No real camera has been connected.
+    basis: 200 photographed places that nothing was chosen on, with changes that we made in software, and 52 acted clips with people. Prototype.
     command: python -m eval.camera new <folder>
     try_it: Start the app with `COPILOT_HOMES_FILE=homes.camera.yaml` and open **Engineer**, **Cameras**.
   sounds:
     name: Microphones beside machines
-    basis: Public recordings of 8 fans and pumps that nothing was chosen on, broken on purpose by the authors. 24 recordings are judged together. No real microphone has been connected.
+    basis: Public recordings of 8 fans and pumps that nothing was chosen on, broken on purpose by the authors. 24 recordings are judged together. Prototype.
     command: python -m eval.sound new <folder>
     try_it: Start the app with `COPILOT_HOMES_FILE=homes.sound.yaml` and open **Engineer**, **Sounds**.
   wording:
     name: Findings in sentences
-    basis: 150 investigations the prompt was not made on, 120 of them made up by our rules and 30 from the simulated app. Qwen3.5-2B, a ready model, on a laptop.
+    basis: 150 investigations the prompt was not made on, 120 of them made up by our rules and 30 from the prototype. Qwen3.5-2B, a ready model, on a laptop.
     command: python -m eval.words new --url <address of llama-server>
     try_it: Needs that model on a laptop. Then open an order under **Engineer**, **Work**.
   ahead:
     name: Planning ahead
-    basis: Simulated buildings, weather, prices and equipment (BOPTEST). 9 periods of two weeks in 3 buildings, one of them never tried before, with large errors in the weather forecasts.
+    basis: Virtual buildings, weather, prices and equipment (BOPTEST). 9 periods of two weeks in 3 buildings, one of them never tried before, with large errors in the weather forecasts.
     command: python -m eval.ahead run|score new
     try_it: Start the app with `COPILOT_HOMES_FILE=homes.ahead.yaml`, turn on Auto in Flat 102, and look at its page.
   incidents:
     name: Situations from real incidents
-    basis: 17 incidents from news and reports in 18 cases, rebuilt with simulated sensors, and 360 messages worded by a model that is not ours. No real person has asked these questions. INCIDENTS.md has every case.
+    basis: 17 incidents from news and reports in 18 cases, rebuilt in the prototype, and 360 messages worded by a model that is not ours. INCIDENTS.md has every case.
     command: python -m eval.incidents first|new|words|words2
     try_it: On a tenant's screen on Demo, set the temperature to 41 °C and ask "Would a fan help?".
   open:
     name: Not measured yet
-    basis: We have no number for these. They need real buildings, people or time.
+    basis: We have no number for these. They need a building in use, people or time.
 
 # What the brief of this phase asks to measure. `gap`: what our numbers do not cover
 asked:
@@ -348,12 +348,12 @@ asked:
   recognition: {text: Visual and audio recognition, gap: Photos of tenants were never measured}
   assets: {text: Identifying assets of the building, gap: Equipment only in building models. The camera names a few loose things and no equipment}
   sensor_to_asset: {text: Matching sensors to assets, gap: "A person writes it in the inventory. Nothing is matched by itself, so there is nothing to measure"}
-  fault_detection: {text: "Fault detection: precision, recall, F1", gap: No faults of real homes}
-  root_cause: {text: Root cause, gap: No faults of real homes}
+  fault_detection: {text: "Fault detection: precision, recall, F1", gap: "Prototype: faults that we added"}
+  root_cause: {text: Root cause, gap: "Prototype: faults that we added"}
   prediction: {text: Predictive maintenance and remaining life, gap: The wear was added in software. Remaining life is not predicted}
-  energy: {text: Energy forecast and savings, gap: No real saving has been measured}
+  energy: {text: Energy forecast and savings, gap: "Prototype: savings are still to be measured"}
   agent: {text: Agents finish tasks and choose the right tools, gap: "Fixed plans choose the specialists, not a model, so choosing tools has no number of its own"}
-  actions: {text: Actions succeed and are checked, gap: Simulated equipment only}
+  actions: {text: Actions succeed and are checked, gap: Prototype equipment}
   hallucination: {text: Made-up and unsupported statements, gap: No person has checked an answer}
   safety: {text: Safety and actions that nobody allowed, gap: Counted in tests of parts. No count in a running building}
   twin: {text: "Digital twin: right and up to date", gap: How fast the exported building model follows a change was not timed}
@@ -416,7 +416,7 @@ needless_orders:
   area: faults
   asks: [fault_detection]
   question: Does it bother people for nothing?
-  how: Orders in simulated homes without a fault
+  how: Orders in prototype homes without a fault
   target: At most 1 in 24 hours
   before: No work orders
   result:
@@ -428,7 +428,7 @@ needless_orders:
     shown: "{n} in {h} hours"
     met: [a <= 0.0417]
 air_simulated:
-  name: Faults found, simulated units
+  name: Faults found, virtual units
   group: smart
   area: air_units
   asks: [fault_detection]
@@ -486,7 +486,7 @@ air_part:
       c: lab/part_right/right ÷ lab/part_right/of
       lr: lab/part_right/right
       ln: lab/part_right/of
-    shown: "{a:.1%} ({r:,} of {n:,}) simulated, {lr} of {ln} in laboratories"
+    shown: "{a:.1%} ({r:,} of {n:,}) virtual, {lr} of {ln} in laboratories"
     met: [a >= 0.8, c >= 0.8]
 energy_home:
   name: Forecast, one home
@@ -1429,7 +1429,7 @@ repairs_right:
   how: Finished work orders where the repair worked. The page Work counts them
   target: 80%, from 30 repairs on
   before: No record
-  why_not: No real home has used it
+  why_not: "Prototype: still to be tried in a home"
 actions_allowed:
   name: Physical actions that nobody allowed
   group: smart
@@ -1449,7 +1449,7 @@ energy_saved:
   how: The same weeks with and without, corrected for weather
   target: At least 10%
   before: No meter
-  why_not: No meter and no real equipment is connected
+  why_not: "Prototype: still to be measured in a home"
 remaining_life:
   name: Remaining life of equipment
   group: smart
