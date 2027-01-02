@@ -12,7 +12,7 @@ from pydantic import TypeAdapter
 from copilot.contracts.camera import CameraRules
 from copilot.contracts.sound import SoundRule
 from copilot.contracts import (
-    Actions, AirUnitRules, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario, WordingRules,
+    Actions, AheadRules, AirUnitRules, BuildingConfig, CausesConfig, DemoConfig, FaultKind, Inventory, KpiDefinition, Lexicon, MessageKind, Profile, Rules, Scenario, WordingRules,
 )
 
 from .conditions import limits_valid
@@ -33,6 +33,7 @@ class Policy:
     faults: dict[str, FaultKind]               # what can be wrong with the system, for the Engineer pages
     causes: CausesConfig                      # what can be behind a fault, and which findings speak for it
     wording: WordingRules                     # what a model may do with the findings of an investigation
+    ahead: AheadRules                         # planning ahead, for simulated equipment only
     air_unit: AirUnitRules                    # when a rule about a central air unit counts
 
     def quantity_label(self, quantity: str) -> str:
@@ -75,6 +76,7 @@ def load_policy(directory: str | Path | None = None) -> Policy:
         faults=TypeAdapter(dict[str, FaultKind]).validate_python(read_yaml(d / "faults.yaml")),
         causes=CausesConfig.model_validate(read_yaml(d / "causes.yaml")),
         wording=WordingRules.model_validate(read_yaml(d / "wording.yaml")),
+        ahead=AheadRules.model_validate(read_yaml(d / "ahead.yaml")),
         air_unit=AirUnitRules.model_validate(read_yaml(d / "air_unit.yaml")),
     )
     _check_policy(policy)
