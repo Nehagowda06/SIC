@@ -34,6 +34,7 @@ from . import home, photos
 from .voice import Ears, Heard
 from .archive import KEEP, Archive, Unavailable
 from .library import Library
+from .plans import Plans
 from .proposals import Proposal, proposals
 
 log = logging.getLogger("copilot.api")
@@ -96,6 +97,7 @@ class Service:
         self.photo_dir = Path(db).parent / "photos"
         self.library: Library | None = None      # set by the building, with the home this is a side of
         self.home_id: str | None = None
+        self.plans: Plans | None = None          # plans of the building, for the shape of the rooms
         self.ears: Ears | None = None            # listens to spoken questions, on this machine. One for all homes
         with self.open() as s:
             s.init_schema()
@@ -218,7 +220,8 @@ class Service:
             return {
                 "origin": self._origin(channels),
                 "electricity": bool(e.inventory.meters),
-                "rooms": home.rooms(e.inventory, [c for c in channels if c.channel.measurand != "electricity_used"], self.policy, profile, alerts, self._climate(s, e), self._switches(s, e)),
+                "rooms": home.rooms(e.inventory, [c for c in channels if c.channel.measurand != "electricity_used"], self.policy, profile, alerts, self._climate(s, e), self._switches(s, e),
+                                    self.plans.shapes(self.home_id) if self.plans else None),
                 "auto": s.auto_since() is not None,
                 "unread": s.unread(),
                 "notice": {"id": notices[0]["id"], "text": notices[0]["text"], "ts_utc": notices[0]["ts_utc"]}

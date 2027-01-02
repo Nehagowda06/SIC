@@ -1,0 +1,275 @@
+{
+ "rules_frozen_in_commit": "b372dc6",
+ "note": "First and only results that count. Afterwards a test of our own found that a purely black and white picture was read as empty. With that repaired, the same pictures give 61.31%. In the app, room names now also carry their number. One model of 338 MB is above the limit of the app (200 MB), and was read by the test only.",
+ "goals": {
+  "rooms_right": 0.95,
+  "equipment_in_the_right_room": 0.95,
+  "picture_rooms_found": 0.95
+ },
+ "picture": {
+  "pictures": 168,
+  "rooms": 1065,
+  "picture_rooms_found": 0.6113,
+  "interval_95": [
+   0.5636,
+   0.6596
+  ],
+  "nearly_exact_0.9": 0.277,
+  "pictures_with_every_room_found": 24,
+  "seconds_median": 0.31
+ },
+ "ifc": {
+  "projects": 14,
+  "files": 26,
+  "files_with_rooms": 14,
+  "files_read": 13,
+  "refused_without_rooms": 12,
+  "files_without_rooms": 12,
+  "rooms_in_files": 1332,
+  "rooms_drawn": 806,
+  "rooms_with_a_stated_area": 334,
+  "area_within_5_percent": 330,
+  "rooms_right": 0.988,
+  "rooms_right_mean_of_files": 0.9701,
+  "equipment": 949,
+  "equipment_with_a_stated_room": 244,
+  "equipment_in_the_right_room": 1.0,
+  "seconds_longest": 55.9,
+  "files_detail": {
+   "4351/arc.ifc": {
+    "rooms_in_file": 6,
+    "size_mb": 7.2,
+    "seconds": 31.0,
+    "rooms": 6,
+    "drawn_twice": 0,
+    "drawn": 6,
+    "area_told": 0,
+    "area_right": 0,
+    "things": 155,
+    "room_told": 4,
+    "room_right": 4
+   },
+   "ac20/arc.ifc": {
+    "rooms_in_file": 82,
+    "size_mb": 10.8,
+    "seconds": 4.3,
+    "rooms": 82,
+    "drawn_twice": 0,
+    "drawn": 82,
+    "area_told": 82,
+    "area_right": 79,
+    "things": 0,
+    "room_told": 0,
+    "room_right": 0
+   },
+   "city_house_munich/arc.ifc": {
+    "rooms_in_file": 19,
+    "size_mb": 32.9,
+    "seconds": 55.9,
+    "rooms": 19,
+    "drawn_twice": 0,
+    "drawn": 19,
+    "area_told": 0,
+    "area_right": 0,
+    "things": 19,
+    "room_told": 19,
+    "room_right": 19
+   },
+   "dental_clinic/arc.ifc": {
+    "rooms_in_file": 269,
+    "size_mb": 13.0,
+    "seconds": 20.3,
+    "rooms": 269,
+    "drawn_twice": 0,
+    "drawn": 269,
+    "area_told": 0,
+    "area_right": 0,
+    "things": 102,
+    "room_told": 102,
+    "room_right": 102
+   },
+   "dental_clinic/mep.ifc": {
+    "rooms_in_file": 526,
+    "size_mb": 123.7,
+    "failed": "Error('Syntax error during parse, check logs')"
+   },
+   "dental_clinic/str.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 19.1,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "digital_hub/arc.ifc": {
+    "rooms_in_file": 64,
+    "size_mb": 8.9,
+    "seconds": 13.0,
+    "rooms": 64,
+    "drawn_twice": 0,
+    "drawn": 64,
+    "area_told": 64,
+    "area_right": 64,
+    "things": 0,
+    "room_told": 0,
+    "room_right": 0
+   },
+   "digital_hub/heating.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 20.7,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "digital_hub/plumbing.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 25.1,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "digital_hub/ventilation.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 12.6,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "ettenheim_gis/city.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 30.6,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "fantasy_hotel_2/arc.ifc": {
+    "rooms_in_file": 20,
+    "size_mb": 9.9,
+    "seconds": 34.4,
+    "rooms": 20,
+    "drawn_twice": 0,
+    "drawn": 20,
+    "area_told": 0,
+    "area_right": 0,
+    "things": 38,
+    "room_told": 14,
+    "room_right": 14
+   },
+   "fantasy_office_building_1/arc.ifc": {
+    "rooms_in_file": 44,
+    "size_mb": 13.3,
+    "seconds": 7.4,
+    "rooms": 44,
+    "drawn_twice": 0,
+    "drawn": 44,
+    "area_told": 44,
+    "area_right": 44,
+    "things": 22,
+    "room_told": 18,
+    "room_right": 18
+   },
+   "fantasy_office_building_2/arc.ifc": {
+    "rooms_in_file": 27,
+    "size_mb": 19.3,
+    "seconds": 19.0,
+    "rooms": 27,
+    "drawn_twice": 0,
+    "drawn": 27,
+    "area_told": 27,
+    "area_right": 27,
+    "things": 40,
+    "room_told": 8,
+    "room_right": 8
+   },
+   "fantasy_office_building_3/arc.ifc": {
+    "rooms_in_file": 87,
+    "size_mb": 9.6,
+    "seconds": 44.3,
+    "rooms": 87,
+    "drawn_twice": 0,
+    "drawn": 87,
+    "area_told": 0,
+    "area_right": 0,
+    "things": 115,
+    "room_told": 55,
+    "room_right": 55
+   },
+   "fantasy_residential_building_1/arc.ifc": {
+    "rooms_in_file": 57,
+    "size_mb": 19.5,
+    "seconds": 34.0,
+    "rooms": 57,
+    "drawn_twice": 0,
+    "drawn": 57,
+    "area_told": 0,
+    "area_right": 0,
+    "things": 24,
+    "room_told": 24,
+    "room_right": 24
+   },
+   "fzk_house/arc.ifc": {
+    "rooms_in_file": 7,
+    "size_mb": 2.5,
+    "seconds": 1.6,
+    "rooms": 7,
+    "drawn_twice": 0,
+    "drawn": 7,
+    "area_told": 7,
+    "area_right": 6,
+    "things": 0,
+    "room_told": 0,
+    "room_right": 0
+   },
+   "samuel_macalister_sample_house/arc.ifc": {
+    "rooms_in_file": 14,
+    "size_mb": 24.9,
+    "seconds": 20.6,
+    "rooms": 14,
+    "drawn_twice": 0,
+    "drawn": 14,
+    "area_told": 0,
+    "area_right": 0,
+    "things": 10,
+    "room_told": 0,
+    "room_right": 0
+   },
+   "samuel_macalister_sample_house/mep.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 29.2,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "sixty5/arc.ifc": {
+    "rooms_in_file": 110,
+    "size_mb": 338.2,
+    "seconds": 48.3,
+    "rooms": 110,
+    "drawn_twice": 0,
+    "drawn": 110,
+    "area_told": 110,
+    "area_right": 110,
+    "things": 424,
+    "room_told": 0,
+    "room_right": 0
+   },
+   "sixty5/electrical.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 95.8,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "sixty5/facade.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 6.0,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "sixty5/kitchen.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 48.8,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "sixty5/plumbing.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 219.1,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "sixty5/str.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 7.3,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   },
+   "sixty5/ventilation.ifc": {
+    "rooms_in_file": 0,
+    "size_mb": 113.2,
+    "refused": "This model has no rooms. In the program that made it, turn on rooms (spaces) when saving as IFC."
+   }
+  }
+ }
+}

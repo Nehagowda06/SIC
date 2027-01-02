@@ -42,15 +42,22 @@ def _local(name: str) -> str:
 
 
 def brick(building: Building) -> str:
-    """Turtle text. Only homes whose edge process has run at least once have rooms and sensors in it."""
-    out = ["@prefix brick: <https://brickschema.org/schema/Brick#> .", "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .",
-           "@prefix : <urn:avexa:building#> .", ""]
+    """Turtle text. Only homes whose edge process has run at least once have rooms and sensors in it.
 
-    def thing(id_: str, kind: str, label: str, **relations: str) -> None:
+    Plans in use add their floors, rooms and equipment. A room of theirs that is linked to one of ours is the same thing, once."""
+    out = ["@prefix brick: <https://brickschema.org/schema/Brick#> .", "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .",
+           "@prefix unit: <http://qudt.org/vocab/unit/> .", "@prefix : <urn:avexa:building#> .", ""]
+
+    def thing(id_: str, kind: str, label: str, area: float | None = None, **relations: str) -> None:
         lines = [f":{id_} a brick:{kind}", f"    rdfs:label {json.dumps(label, ensure_ascii=False)}"]
-        out.append(" ;\n".join(lines + [f"    brick:{r} :{to}" for r, to in relations.items()]) + " .")
+        out.append(" ;\n".join(lines + [f"    brick:{r} :{to}" for r, to in relations.items()]
+                              + ([f"    brick:area [ brick:value {area} ; brick:hasUnit unit:M2 ]"] if area else [])) + " .")
 
     thing("building", "Building", building.name)
+    plans = building.plans.used() if building.plans else []
+    drawn = {ours: (f"plan{n}.{_local(floor.floor_id)}", room) for n, _, plan, links in plans for floor in plan.floors
+             for room in floor.rooms if (ours := links.get(room.room_id))}
+    written = {}                     # (plan, room in it) -> our name for it
     for h in building.homes.values():
         home = _local(h.home_id)
         thing(home, "Zone", h.label, isPartOf="building")
@@ -60,7 +67,10 @@ def brick(building: Building) -> str:
         except EdgeNotReady:
             continue
         for zone_id, z in inv.zones.items():
-            thing(f"{home}.{_local(zone_id)}", "Room", z.label, isPartOf=home)
+            floor, room = drawn.get((h.home_id, zone_id), (None, None))
+            thing(f"{home}.{_local(zone_id)}", "Room", z.label, room.area_m2 if room else None, isPartOf=home, **({"hasLocation": floor} if floor else {}))
+            if room:
+                written[floor, room.room_id] = f"{home}.{_local(zone_id)}"
         meters = {m.channel_id: "Building_Electrical_Meter" if m.shared else "Electrical_Meter" for m in inv.meters}
         air = {channel: (u.unit_id, AIR[point]) for u in inv.air_units for point, channel in u.points.items()}
         for d in inv.devices:
@@ -75,6 +85,16 @@ def brick(building: Building) -> str:
             thing(f"{home}.{_local(u.unit_id)}", "Air_Handling_Unit", u.label, hasLocation=f"{home}.{_local(u.zone_id)}")
         for w in inv.switches:
             thing(f"{home}.{_local(w.switch_id)}", UNIT.get(w.kind, "HVAC_Equipment"), w.label, feeds=f"{home}.{_local(w.zone_id)}")
+    for n, name, plan, _ in plans:
+        for floor in plan.floors:
+            level = f"plan{n}.{_local(floor.floor_id)}"
+            thing(level, "Floor", f"{name}, {floor.name}", isPartOf="building")
+            for room in floor.rooms:
+                if (level, room.room_id) not in written:
+                    written[level, room.room_id] = f"plan{n}.{_local(room.room_id)}"
+                    thing(f"plan{n}.{_local(room.room_id)}", "Room", room.name or "Room", room.area_m2, isPartOf=level)
+            for t in floor.things:
+                thing(f"plan{n}.{_local(t.thing_id)}", t.brick, t.name, hasLocation=written.get((level, t.room_id), level))
     # A name with a dot is legal in Turtle as long as the dot is not the last character.
     return "\n".join(out) + "\n"
 

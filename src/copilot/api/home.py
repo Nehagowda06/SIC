@@ -16,10 +16,17 @@ CLIMATE = ("air_temperature", "relative_humidity")
 
 
 def rooms(inventory: Inventory, channels: list[ChannelNow], policy: Policy, profile, alerts,
-          climate: dict[str, dict], switches: dict[str, list[dict]] | None = None) -> list[dict]:
+          climate: dict[str, dict], switches: dict[str, list[dict]] | None = None,
+          shapes: dict[str, dict] | None = None) -> list[dict]:
+    """`shapes`: how a plan of the building draws these rooms. Then a room it does not show is set beside the others."""
     return [_room(z, cfg, [c for c in channels if c.zone_id == z], policy, profile, alerts) | {
-        "climate": climate.get(z), "switches": (switches or {}).get(z, [])}
+        **({"plan": shapes.get(z) or _beside(cfg)} if shapes else {}), "climate": climate.get(z), "switches": (switches or {}).get(z, [])}
             for z, cfg in inventory.zones.items()]
+
+
+def _beside(cfg) -> dict | None:
+    """The sketch of a room that the plan does not show. Where it is on the sketch means nothing in the plan."""
+    return cfg.plan.model_dump() | {"openings": [], "beside": True} if cfg.plan else None
 
 
 def _room(zone_id: str, cfg, channels: list[ChannelNow], policy: Policy, profile, alerts) -> dict:

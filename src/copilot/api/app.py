@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from copilot.contracts import (
     BuildingConfig, DemoConfig, MessageState, Mode, Profile, RemoteReading, Scenario,
 )
+from copilot.contracts.plans import PictureRooms
 from copilot.llm import LLMProvider
 from copilot.llm.http import ProviderError
 from copilot.policy import Policy
@@ -38,6 +39,7 @@ from . import air_units, engineer, meters
 from .building import Board, Building, Home, RealAlert
 from .demo import TenantAddresses
 from .library import ManualInfo, Library
+from .plans import MAX_BYTES as MAX_PLAN, BadPlan, InUse, Plans, ready as can_read_plans
 from .voice import LONGEST_S, BadSound, Busy, Ears
 from .voice import MAX_BYTES as MAX_SOUND
 from .pdf_text import BadPdf
@@ -131,6 +133,20 @@ class ModeChange(BaseModel):
     homes: list[str] = Field(min_length=1)
 
 
+class PlanLink(BaseModel):
+    room_id: str = Field(max_length=80)
+    home_id: str = Field(max_length=80)
+    zone_id: str = Field(max_length=80)
+
+
+class PlanLinks(BaseModel):
+    links: list[PlanLink] = Field(max_length=500)
+
+
+class PlanUse(BaseModel):
+    on: bool
+
+
 class DemoChange(BaseModel):
     air_temperature: float | None = None
     relative_humidity: float | None = None
@@ -146,23 +162,23 @@ def _found(value):
 
 def create_building(config: BuildingConfig, policy: Policy, providers: list[LLMProvider],
                     data_dir: str | None = None, clock=None, boards: bool = False, archive: Archive | None = None, library: Library | None = None,
-                    ears: Ears | None = None) -> Building:
+                    ears: Ears | None = None, plans: Plans | None = None) -> Building:
     """`boards` adds the virtual boards of each home. `archive` keeps the history of the rooms elsewhere."""
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm")
     side = lambda name: Service(home_db(name, data_dir), policy, providers, clock, pool, name, archive)  # noqa: E731
     return Building(config.name, [
         Home(home_id, h.label, h.floor, side(home_id), side(f"{home_id}.live") if h.live else None,
              {k: Board(side(f"{home_id}.{k}"), b.link) for k, b in h.boards.items()} if boards else {}, fed=h.live_from == "pi")
-        for home_id, h in config.homes.items()], pool=pool, archive=archive, library=library, ears=ears)
+        for home_id, h in config.homes.items()], pool=pool, archive=archive, library=library, ears=ears, plans=plans)
 
 
 def create_app(where: str | Building, policy: Policy, provider: LLMProvider | list[LLMProvider] = (),
                scenarios: dict[str, Scenario] | None = None, clock=None, passcode: str | None = None,
                demo: bool = False, controls: DemoConfig | None = None, relay_token: str | None = None,
-               boards=None, library: Library | None = None, ears: Ears | None = None) -> FastAPI:
+               boards=None, library: Library | None = None, ears: Ears | None = None, plans: Plans | None = None) -> FastAPI:
     """`where` is a building, or the database file of a single home. `demo` opens every home to everyone (demo.py)."""
     building = where if isinstance(where, Building) else Building(
-        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))], library=library, ears=ears)
+        "Home", [Home("home", "My home", None, Service(where, policy, provider or [], clock))], library=library, ears=ears, plans=plans)
     access = Access(passcode)
     scenarios = scenarios or {}
     tick_s = 2 if demo else 1            # the online demo runs on a tenth of a processor
@@ -542,7 +558,7 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     def may_change() -> None:
         """The passcode of the open demo is on its sign-in page, so there anybody could put words into the answers."""
         if demo:
-            raise HTTPException(403, "In the open demo nobody can add or remove documents.")
+            raise HTTPException(403, "In the open demo nobody can add, change or remove documents and plans.")
 
     Shelf = Annotated[Library, Depends(shelf)]
 
@@ -584,6 +600,86 @@ def create_app(where: str | Building, policy: Policy, provider: LLMProvider | li
     @staff.delete("/building/manuals/{manual_id}", dependencies=[Depends(may_change)])
     def remove_manual(library: Shelf, manual_id: int):
         return {"removed": _found(library.remove(manual_id))}
+
+    def drawer() -> Plans:
+        if building.plans is None:
+            raise HTTPException(404, "This app keeps no plans.")
+        return building.plans
+
+    Drawer = Annotated[Plans, Depends(drawer)]
+
+    def on_plan(change, *more):
+        try:
+            return change(*more)
+        except LookupError:
+            raise HTTPException(404, "Not found.") from None
+        except InUse as e:
+            raise HTTPException(409, str(e)) from None
+        except BadPlan as e:
+            raise HTTPException(422, str(e)) from None
+
+    def our_rooms() -> dict[str, dict]:
+        """The rooms of every home, on any of its sides."""
+        out = {}
+        for h in building.homes.values():
+            zones = {}
+            for side in h.sides:
+                try:
+                    with side.open() as s:
+                        zones |= {z: cfg.label for z, cfg in side.edge(s).inventory.zones.items() if z not in zones}
+                except EdgeNotReady:
+                    continue
+            out[h.home_id] = {"label": h.label, "zones": zones}
+        return out
+
+    @staff.get("/building/plans")
+    def all_plans(plans: Drawer):
+        return {"plans": plans.all(), "can_change": not demo, "can_read": can_read_plans(), "homes": our_rooms()}
+
+    @staff.post("/building/plans", dependencies=[Depends(may_change)])
+    async def add_plan(plans: Drawer, request: Request, name: Annotated[str, Query(min_length=1, max_length=120)]):
+        """The body is the file itself: a building model, or a picture of a floor plan."""
+        path, size = plans.folder / f"upload-{secrets.token_hex(8)}", 0
+        try:
+            with path.open("wb") as f:
+                async for chunk in request.stream():
+                    size += len(chunk)
+                    if size > MAX_PLAN:
+                        raise HTTPException(413, f"The file is larger than {MAX_PLAN // 1024 // 1024} MB.")
+                    f.write(chunk)
+            return {"id": await run_in_threadpool(on_plan, plans.add, path, name.strip() or "Plan")}
+        finally:
+            path.unlink(missing_ok=True)
+
+    @staff.get("/building/plans/{plan_id}")
+    def one_plan(plans: Drawer, plan_id: int):
+        return _found(plans.one(plan_id))
+
+    @staff.get("/building/plans/{plan_id}/picture")
+    def plan_picture(plans: Drawer, plan_id: int):
+        return FileResponse(_found(plans.picture(plan_id)), media_type="image/png", headers={"X-Content-Type-Options": "nosniff"})
+
+    @staff.put("/building/plans/{plan_id}/rooms", dependencies=[Depends(may_change)])
+    def draw_rooms(plans: Drawer, plan_id: int, asked: PictureRooms):
+        on_plan(plans.draw, plan_id, asked)
+        return plans.one(plan_id)
+
+    @staff.put("/building/plans/{plan_id}/links", dependencies=[Depends(may_change)])
+    def link_rooms(plans: Drawer, plan_id: int, new: PlanLinks):
+        ours = our_rooms()
+        if any(x.zone_id not in ours.get(x.home_id, {"zones": {}})["zones"] for x in new.links):
+            raise HTTPException(422, "One of these rooms is not in any home.")
+        on_plan(plans.link, plan_id, [(x.room_id, x.home_id, x.zone_id) for x in new.links])
+        return {"links": len(new.links)}
+
+    @staff.put("/building/plans/{plan_id}/use", dependencies=[Depends(may_change)])
+    def use_plan(plans: Drawer, plan_id: int, new: PlanUse):
+        on_plan(plans.use, plan_id, new.on)
+        return {"used": new.on}
+
+    @staff.delete("/building/plans/{plan_id}", dependencies=[Depends(may_change)])
+    def remove_plan(plans: Drawer, plan_id: int):
+        return {"removed": _found(plans.remove(plan_id))}
 
     @staff.get("/building/model.ttl")
     def building_model():

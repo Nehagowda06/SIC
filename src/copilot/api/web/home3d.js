@@ -87,6 +87,7 @@ export class HomeScene {
   }
 
   _room({ zone_id, plan }, all, openings) {
+    if (plan.outline) { this._drawn(zone_id, plan); return; }
     const t = this.theme, g = new T.Group(), { x, y, width: w, depth: d } = plan;
     const solid = (c) => new T.MeshLambertMaterial({ color: c });
     const colour = t[FLOOR[plan.kind] ?? "wood"];
@@ -156,11 +157,85 @@ export class HomeScene {
     this.rooms.set(zone_id, { g, plan, floor, colour, air, drops, hatch, walls, centre: new T.Vector3(x + w / 2, 0, y + d / 2) });
   }
 
-  _drops([w, h, d], seed) {
+  // A room with the shape that a plan of the building gives it.
+  _drawn(zone_id, plan) {
+    const t = this.theme, g = new T.Group(), { x, y, width: w, depth: d } = plan, cx = x + w / 2, cz = y + d / 2;
+    const solid = (c) => new T.MeshLambertMaterial({ color: c });
+    const colour = t[FLOOR[plan.kind] ?? "wood"];
+    // The shape is drawn upright around its middle, then laid down.
+    const shape = new T.Shape(plan.outline[0].map(([a, b]) => new T.Vector2(a - cx, cz - b)));
+    shape.holes = plan.outline.slice(1).map((ring) => new T.Path(ring.map(([a, b]) => new T.Vector2(a - cx, cz - b))));
+    const flat = (geometry, material, height) => {
+      const m = new T.Mesh(geometry, material);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(cx, height, cz);
+      g.add(m);
+      return m;
+    };
+    const board = planks(1, 1), hatched = hatching(t, 1, 1);          // these faces count their pattern in metres
+    const floor = flat(new T.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false }), new T.MeshLambertMaterial({ color: colour, map: board }), -0.12);
+    floor.receiveShadow = true;
+    floor.userData.zone = zone_id;
+    const walls = [], cap = solid(t.cap), glass = new T.MeshLambertMaterial({ color: t.glass, transparent: true, opacity: 0.5, depthWrite: false });
+    for (const ring of plan.outline) {
+      const round = ring.reduce((sum, [a, b], i) => { const [c, e] = ring[(i + 1) % ring.length]; return sum + a * e - c * b; }, 0) > 0 ? 1 : -1;
+      ring.forEach(([ax, ay], i) => {
+        const [bx, by] = ring[(i + 1) % ring.length], long = Math.hypot(bx - ax, by - ay);
+        if (long < 0.02) return;
+        const ux = (bx - ax) / long, uy = (by - ay) / long, out = [uy * round * (ring === plan.outline[0] ? 1 : -1), -ux * round * (ring === plan.outline[0] ? 1 : -1)];
+        const paint = new T.MeshLambertMaterial({ color: t.wall, transparent: true, opacity: t.back, depthWrite: false });
+        const piece = (a, b, y0, y1, material, thick = THICK) => {
+          if (b - a < 0.01 || y1 - y0 < 0.01) return;
+          const m = new T.Mesh(new T.BoxGeometry(b - a, y1 - y0, thick), material), middle = (a + b) / 2;
+          m.position.set(ax + ux * middle - out[0] * THICK / 2, (y0 + y1) / 2, ay + uy * middle - out[1] * THICK / 2);
+          m.rotation.y = -Math.atan2(uy, ux);
+          m.renderOrder = material === cap ? 4 : 1;
+          g.add(m);
+        };
+        let cursor = 0;
+        for (const o of onEdge(plan.lines, ax, ay, ux, uy, long)) {
+          if (o.a < cursor) continue;
+          piece(cursor, o.a, 0, WALL, paint);
+          if (o.kind === "window") {
+            piece(o.a, o.b, 0, 0.75, paint);
+            piece(o.a, o.b, 0.75, 1.75, glass, 0.04);
+            piece(o.a, o.b, 1.75, WALL, paint);
+          } else piece(o.a, o.b, 1.85, WALL, paint);
+          cursor = o.b;
+        }
+        piece(cursor, long, 0, WALL, paint);
+        piece(0, long, WALL, WALL + CAP, cap);
+        walls.push({ out, paint, at: [(ax + bx) / 2, (ay + by) / 2] });
+      });
+    }
+    // Furniture is only a hint of what the room is for, so it is left out where it could stand in a wall.
+    if (Math.abs(T.ShapeUtils.area(shape.getPoints())) > 0.9 * w * d && plan.outline.length === 1) {
+      const things = furniture(plan, solid(t.thing), solid(t.dark));
+      things.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.userData.zone = zone_id; } });
+      g.add(things);
+    }
+    const high = WALL - 0.1;
+    const air = flat(new T.ExtrudeGeometry(shape, { depth: high, bevelEnabled: false }), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), 0.01);
+    air.renderOrder = 2;
+    air.userData.zone = zone_id;
+    const drops = this._drops([w, high, d], zone_id, (a, b) => inside(plan.outline, a + cx, b + cz));
+    drops.position.set(cx, high / 2 + 0.01, cz);
+    const hatch = flat(new T.ShapeGeometry(shape), new T.MeshBasicMaterial({ map: hatched }), 0.012);
+    hatch.visible = false;
+    g.add(drops);
+    this.scene.add(g);
+    this.rooms.set(zone_id, { g, plan, floor, colour, air, drops, hatch, walls, centre: new T.Vector3(...middleOf(plan)) });
+  }
+
+  _drops([w, h, d], seed, fits = () => true) {
     let n = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const random = () => ((n = (n * 1664525 + 1013904223) >>> 0) / 2 ** 32);
     const at = new Float32Array(300);
-    for (let i = 0; i < 100; i++) at.set([(random() - 0.5) * w * 0.94, (random() - 0.5) * h * 0.92, (random() - 0.5) * d * 0.94], i * 3);
+    for (let i = 0; i < 100; i++) {
+      let p;
+      for (let n = 0; n < 60 && (!p || !fits(p[0], p[2])); n++) p = [(random() - 0.5) * w * 0.94, (random() - 0.5) * h * 0.92, (random() - 0.5) * d * 0.94];
+      at.set(p, i * 3);
+    }
     const geometry = new T.BufferGeometry();
     geometry.setAttribute("position", new T.BufferAttribute(at, 3));
     geometry.setDrawRange(0, 0);
@@ -260,7 +335,7 @@ export class HomeScene {
     const c = this.camera.position;
     for (const r of this.rooms.values()) {
       for (const w of r.walls) {                     // the walls nearest the viewer are almost clear
-        const facing = w.out[0] * (c.x - r.centre.x) + w.out[1] * (c.z - r.centre.z) > 0;
+        const [mx, mz] = w.at ?? [r.centre.x, r.centre.z], facing = w.out[0] * (c.x - mx) + w.out[1] * (c.z - mz) > 0;
         w.paint.opacity = facing ? this.theme.front : this.theme.back;
       }
     }
@@ -301,15 +376,47 @@ export class HomeScene {
 
 // ---------------------------------------------------------------------- shapes
 
-// Rooms without a plan in inventory.yaml are set side by side.
+// Rooms without a plan in inventory.yaml, or that a plan of the building does not show, are set side by side.
 function layout(rooms) {
-  let next = Math.max(0, ...rooms.filter((r) => r.plan).map((r) => r.plan.x + r.plan.width + 0.6));
+  let next = Math.max(0, ...rooms.filter((r) => r.plan && !r.plan.beside).map((r) => r.plan.x + r.plan.width + 0.6));
   return rooms.map((r) => {
-    if (r.plan) return r;
-    const plan = { x: next, y: 0, width: 4, depth: 4, kind: "other", openings: [] };
-    next += 4.6;
+    if (r.plan && !r.plan.beside) return r;
+    const plan = { width: 4, depth: 4, kind: "other", openings: [], ...r.plan, x: next, y: 0 };
+    next += plan.width + 0.6;
     return { ...r, plan };
   });
+}
+
+// Doors and windows on one side of a room: [{a, b, kind}], in metres from its start.
+function onEdge(lines, ax, ay, ux, uy, long) {
+  return (lines ?? []).map(({ kind, line: [x0, y0, x1, y1] }) => {
+    const mx = (x0 + x1) / 2 - ax, my = (y0 + y1) / 2 - ay, half = Math.abs((x1 - x0) * ux + (y1 - y0) * uy) / 2, at = mx * ux + my * uy;
+    return { kind, a: Math.max(0.02, at - half), b: Math.min(long - 0.02, at + half), off: Math.abs(mx * uy - my * ux) };
+  }).filter((o) => o.off < 0.45 && o.b - o.a > 0.3).sort((p, q) => p.a - q.a);
+}
+
+function inside(rings, x, y) {
+  let odd = false;
+  for (const ring of rings) ring.forEach(([ax, ay], i) => {
+    const [bx, by] = ring[(i + 1) % ring.length];
+    if ((ay > y) !== (by > y) && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) odd = !odd;
+  });
+  return odd;
+}
+
+// Where the label of a room goes: the point inside it that is farthest from its walls.
+function middleOf({ x, y, width, depth, outline }) {
+  let best = [x + width / 2, 0, y + depth / 2], far = -1;
+  for (let i = 1; i < 24; i++) for (let j = 1; j < 24; j++) {
+    const px = x + (width * i) / 24, py = y + (depth * j) / 24;
+    if (!inside(outline, px, py)) continue;
+    const d = Math.min(...outline.flatMap((ring) => ring.map(([ax, ay], k) => {
+      const [bx, by] = ring[(k + 1) % ring.length], l = (bx - ax) ** 2 + (by - ay) ** 2, s = l ? Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / l)) : 0;
+      return Math.hypot(px - ax - s * (bx - ax), py - ay - s * (by - ay));
+    })));
+    if (d > far + 0.01) { far = d; best = [px, 0, py]; }
+  }
+  return best;
 }
 
 function extentOf(plans) {

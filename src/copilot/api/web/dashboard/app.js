@@ -7,6 +7,7 @@ import { BUILDING, drawHomes, drawModes, messagesChanged, modePill, setUp } from
 import { UPKEEP, setUpkeep } from "./upkeep.js";
 import { WORK, setWork } from "./work.js";
 import { MANUALS } from "./manuals.js";
+import { PLANS } from "./plans.js";
 import { at, choose, homeId, withHome } from "./here.js";
 import { voice } from "../shared/voice.js";
 
@@ -67,6 +68,7 @@ const PAGES = {
   trends: page(["Trends", "chart", "Every sensor of this home over time, and when its equipment ran. Point at a graph to read it.", loadGraphs], "engineer", "trends", ""),
   equipment: page(UPKEEP.equipment, "engineer", "equipment"),
   manuals: page(MANUALS, "engineer", "manuals"),
+  plans: page(PLANS, "engineer", "plans"),
   answers: page(ENGINEER.answers, "engineer", "answers", "How answers were made"),
   compare: page(ENGINEER.compare, "engineer", "answers", "With and without our checks"),
   system: page(UPKEEP.system, "engineer", "system"),

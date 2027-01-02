@@ -67,7 +67,9 @@ STAFF = [
     ("GET", "/api/building/sensors"), ("GET", "/api/building/monitors"), ("POST", "/api/building/notices"),
     ("POST", "/api/pairing"), ("DELETE", "/api/monitors/1"), ("POST", "/api/new-tenant"),
     ("POST", "/api/messages/1/state"), ("POST", "/api/messages/1/reply"), ("GET", "/api/service"),
-    ("POST", "/api/service"),
+    ("POST", "/api/service"), ("GET", "/api/building/plans"), ("POST", "/api/building/plans?name=x"), ("GET", "/api/building/plans/1"),
+    ("GET", "/api/building/plans/1/picture"), ("PUT", "/api/building/plans/1/rooms"), ("PUT", "/api/building/plans/1/links"),
+    ("PUT", "/api/building/plans/1/use"), ("DELETE", "/api/building/plans/1"),
 ]
 
 

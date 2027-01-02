@@ -180,7 +180,7 @@ async function loadSystem() {
     ["Open to anyone with the link", x.app.demo ? "Yes, this is the demo" : "No"], ["Runs on", `${x.app.machine}, Python ${x.app.python}`]])),
   h("div", { class: "card" }, h("h2", {}, "Settings in force"), facts([["\"Fairly sure\" from", `${pct(x.rules.fairly_from)} chance that the sensor is wrong`], ["\"Not sure\" from", `${pct(x.rules.unsure_from)}`], ["Auto stops relying on it from", pct(x.rules.auto_until)],
     ["Emergency number", [...new Set(x.homes.map((v) => v.settings?.emergency_number).filter(Boolean))].join(", ") || "Not known"], ["Limits of each sensor", "Open it on the page Sensors"]])),
-  h("div", { class: "card" }, h("h2", {}, "Building model"), h("p", {}, "Homes, rooms, sensors and equipment, and how they belong together, in the open format Brick. Other building software can read it."),
+  h("div", { class: "card" }, h("h2", {}, "Building model"), h("p", {}, "Homes, rooms, sensors and equipment, and how they belong together, with the plans in use, in the open format Brick. Other building software can read it."),
     h("a", { class: "pill", href: "/api/building/model.ttl", download: "building.ttl" }, "Download")));
 }
 
