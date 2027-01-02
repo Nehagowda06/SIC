@@ -1,5 +1,6 @@
 """The virtual boards: what they send is always simulated, and stays on its own side of a home."""
 
+import re
 import json
 import runpy
 
@@ -199,3 +200,23 @@ def test_a_connection_that_is_gone_or_dead_is_made_anew(lab, now, monkeypatch):
     assert not lab.check()                       # the library may still manage by itself
     now[0] += 21
     assert lab.check() and len(made) == 2
+
+
+@pytest.mark.parametrize("question", ["How noisy is it?", "What is the noise level in the living room?", "How many decibels is it?", "What is the loudness?"])
+def test_noise_is_a_number_only_where_a_real_sound_level_meter_is(policy, clock, tmp_path, question):
+    from conftest import CONFIG, History
+
+    from copilot.api.service import Service
+    from copilot.policy import load_inventory
+
+    said = {}
+    for kind, reading in (("flat", 50), ("kit", 0)):
+        h = History(str(tmp_path / f"{kind}.db"), load_inventory(CONFIG / f"inventory.board-{kind}.yaml", policy.lexicon), clock)
+        for c in h.inv.channels:
+            h.add(c.channel_id, {"air_temperature": 24.0, "relative_humidity": 50.0, "co2": 700.0, "pm25": 8.0, "sound_level_db": reading}.get(c.measurand, 0))
+        s = Service(str(tmp_path / f"{kind}.db"), policy, [], clock)
+        said[kind] = " ".join(c["text"] for c in s.resident_answer(s.ask(question, asked_from="monitor"))["claims"])
+        s.close()
+        h.store.close()
+    assert "50 dBA" in said["flat"] and "safe" not in said["flat"]
+    assert not re.search(r"\d", said["kit"])                       # the small sound sensor tells loud from quiet, never a number
