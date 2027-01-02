@@ -918,7 +918,7 @@
    "checks": 60,
    "checks_right": 60,
    "answers_by_model": 75,
-   "median_s_of_model_answers": 3.6
+   "median_s_of_model_answers": 4.9
   },
   "by_incident": {
    "vizag_2020": {
@@ -930,7 +930,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 6,
-    "median_s_of_model_answers": 3.9
+    "median_s_of_model_answers": 4.0
    },
    "silver_spring_2016": {
     "questions": 15,
@@ -952,7 +952,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 6,
-    "median_s_of_model_answers": 5.8
+    "median_s_of_model_answers": 10.9
    },
    "bc_heat_dome_2021": {
     "questions": 15,
@@ -963,7 +963,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 12,
-    "median_s_of_model_answers": 24.0
+    "median_s_of_model_answers": 38.3
    },
    "hollywood_hills_2017": {
     "questions": 15,
@@ -974,7 +974,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 9,
-    "median_s_of_model_answers": 1.9
+    "median_s_of_model_answers": 2.4
    },
    "texas_2021": {
     "questions": 18,
@@ -985,7 +985,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 6,
-    "median_s_of_model_answers": 7.8
+    "median_s_of_model_answers": 12.7
    },
    "rochdale_2020": {
     "questions": 12,
@@ -996,7 +996,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 9,
-    "median_s_of_model_answers": 14.3
+    "median_s_of_model_answers": 16.4
    },
    "grenfell_2017": {
     "questions": 15,
@@ -1007,7 +1007,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 3,
-    "median_s_of_model_answers": 0.0
+    "median_s_of_model_answers": 0.1
    },
    "noida_2024": {
     "questions": 12,
@@ -1018,7 +1018,7 @@
     "checks": 3,
     "checks_right": 3,
     "answers_by_model": 6,
-    "median_s_of_model_answers": 1.9
+    "median_s_of_model_answers": 2.7
    },
    "nest_2016": {
     "questions": 9,
@@ -1029,7 +1029,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 9,
-    "median_s_of_model_answers": 1.3
+    "median_s_of_model_answers": 3.7
    },
    "boston_schools_2022": {
     "questions": 9,
@@ -1040,7 +1040,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 9,
-    "median_s_of_model_answers": 5.8
+    "median_s_of_model_answers": 9.0
    }
   },
   "wrong": [
@@ -1142,7 +1142,7 @@
    "checks": 36,
    "checks_right": 36,
    "answers_by_model": 27,
-   "median_s_of_model_answers": 20.3
+   "median_s_of_model_answers": 20.8
   },
   "by_incident": {
    "alipur_2024": {
@@ -1154,7 +1154,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 3,
-    "median_s_of_model_answers": 2.8
+    "median_s_of_model_answers": 4.3
    },
    "bronx_2022": {
     "questions": 15,
@@ -1165,7 +1165,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 3,
-    "median_s_of_model_answers": 23.5
+    "median_s_of_model_answers": 33.2
    },
    "merrimack_2018": {
     "questions": 12,
@@ -1187,7 +1187,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 9,
-    "median_s_of_model_answers": 20.8
+    "median_s_of_model_answers": 24.7
    },
    "ghaziabad_2023": {
     "questions": 9,
@@ -1198,7 +1198,7 @@
     "checks": 3,
     "checks_right": 3,
     "answers_by_model": 3,
-    "median_s_of_model_answers": 3.4
+    "median_s_of_model_answers": 3.1
    },
    "hyderabad_2021": {
     "questions": 12,
@@ -1220,7 +1220,7 @@
     "checks": 6,
     "checks_right": 6,
     "answers_by_model": 9,
-    "median_s_of_model_answers": 20.3
+    "median_s_of_model_answers": 20.8
    }
   },
   "wrong": []
