@@ -333,7 +333,8 @@ stat_terms:
   max: [highest, maximum, max, peak, hottest]
   min: [lowest, minimum, min, coldest]
 
-# The only things a photo may be used to state. Never people.
+# The only things a photo may be used to state. Never people. "An appliance" was taken out on 2027-01-02:
+# in a trial, a sink, a make-up rack and books were all called one. So was "laundry that dries", for folded clothes.
 visual_categories:
   window_open: a window that looks open
   window_closed: a window that looks closed
@@ -341,8 +342,13 @@ visual_categories:
   door_closed: a door that looks closed
   condensation: condensation on a surface
   haze_or_smoke: haze or smoke
-  appliance_visible: an appliance
-photo_words: [window, windows, door, doors, condensation, haze, smoke, appliance]
+  blinds_closed: blinds or curtains that look closed
+  fan_visible: a fan
+  heater_visible: a heater or radiator
+  air_conditioner_visible: an air conditioner
+  dark_patches: dark patches on a wall or ceiling
+  none_of_these: none of the things I can tell you about
+photo_words: [window, windows, door, doors, condensation, haze, smoke, appliance, blinds, curtains, radiator, patches]
 
 # A short question with one of these, that names nothing itself, leans on the question before it.
 follow_up_terms: [and, what about, how about, also, same, there, then, it, that, why, too]
